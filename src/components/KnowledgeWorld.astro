@@ -1,4 +1,5 @@
 ---
+import KnowledgePlan from './KnowledgePlan.astro';
 import Reconstruction from './Reconstruction.astro';
 import EffectLedger from './EffectLedger.astro';
 import AuthorityField from './AuthorityField.astro';
@@ -24,6 +25,7 @@ const world = getKnowledgeWorld(universe.slug);
       <div class="prose"><h3>{question}</h3><p>{insight}</p>{universe.slug==='appserver' && (id==='identity'||id==='state') && <OrderKnowledge kind={id}/>} {universe.slug==='appserver' && id==='authority' && <AuthorityField/>} {universe.slug==='appserver' && id==='effect' && <EffectLedger/>} {universe.slug==='appserver' && id==='recovery' && <Reconstruction/>} {target && <a class="action" href={'#'+target}>在已有实验中观察 ↗</a>}</div>
     </details>)}
   </div>
+  <KnowledgePlan universe={universe}/>
   <p><a class="text-link" href="#mechanisms">进入完整机制实验室 ↗</a> · <a class="text-link" href="#architecture">原有技术导读 ↗</a></p>
 </section>
 <style>

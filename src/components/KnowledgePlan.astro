@@ -1,0 +1,41 @@
+---
+import { getDomains, planSummary, conceptsFor, getPlanChapter, plannedSeedHref } from '../content/knowledge-plan';
+import { knowledgeHref } from '../content/knowledge-worlds';
+import { universes, type Universe } from '../content/universes';
+interface Props { universe:Universe }
+const {universe}=Astro.props;
+const world=universe.slug;
+const summary=planSummary(world);
+const domains=getDomains(world);
+const concepts=conceptsFor(world);
+const name=(slug:Universe['slug'])=>universes.find(u=>u.slug===slug)!.name;
+---
+<section id="knowledge-plan" data-knowledge-plan={world} aria-labelledby="knowledge-plan-title">
+  <p class="eyebrow">KNOWLEDGE CONSTELLATION / ROADMAP</p>
+  <h3 id="knowledge-plan-title">知识星图 · 建设蓝图</h3>
+  <p><strong data-plan-domains>{summary.domains}</strong> 个领域 · <strong data-plan-chapters>{summary.chapters}</strong> 个规划章节 · <strong data-plan-readable>{summary.readable}</strong> 个现有导读</p>
+  <p class="notice">规划规模不是完成度；现有联合导读可覆盖多个未来章节，不等同于独立场景已完成。</p>
+  {domains.map(([id,title,chapters])=><details data-knowledge-domain={id}>
+    <summary>{title} · {chapters.length} 章</summary>
+    <ul>
+      {chapters.map(([chapter,title,seed])=><li data-planned-chapter={chapter}>{title} · {seed?<a href={knowledgeHref(world,seed)} data-plan-seed={seed}>已有联合导读 ↗</a>:<span>待建设</span>}</li>)}
+    </ul>
+  </details>)}
+  <h3>跨世界知识关联</h3>
+  <p class="notice">主讲世界解释通用原理，应用世界独立讲解领域语义。关联不代表真实产品间已集成。</p>
+  {concepts.map(concept=>{
+    const owner=getPlanChapter(concept.owner);
+    const href=plannedSeedHref(concept.owner);
+    const applies=concept.applications.filter(a=>a[0]===world);
+    return <details data-knowledge-concept={concept.id}>
+      <summary>{concept.title} · {concept.owner[0]===world?'原理主讲':'领域应用'}</summary>
+      <p>主讲：{name(owner.world)} / {owner.title} · {href?<a href={href} data-concept-owner>阅读已有导读 ↗</a>:<span>待建设</span>}</p>
+      <ul>{(concept.owner[0]===world?concept.applications:applies).map(address=>{
+        const chapter=getPlanChapter(address);
+        const link=plannedSeedHref(address);
+        return <li>{name(chapter.world)} / {chapter.title} · {link?<a href={link}>阅读已有导读 ↗</a>:<span>待建设</span>}</li>;
+      })}</ul>
+      <p>{concept.boundary}</p>
+    </details>;
+  })}
+</section>
