@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { universes } from '../src/content/universes.ts';
+import { siteRoutes } from '../src/content/site-routes.ts';
 
 const gate = fileURLToPath(new URL('../scripts/check-dist.mjs', import.meta.url));
 
@@ -18,9 +18,7 @@ async function fixture(t, extra = '') {
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, content);
   };
-  const routes = ['', 'macrocosm', 'microcosm', 'atlas', 'downloads',
-    ...universes.flatMap(({ slug }) => ['macrocosm/' + slug, 'microcosm/' + slug])];
-  for (const route of routes) {
+  for (const route of siteRoutes.map(route => route.slice(1))) {
     await write(join(route, 'index.html'), '<title>Cosmos</title><main id="main">' +
       (route === '' ? extra : '') + '</main>');
   }

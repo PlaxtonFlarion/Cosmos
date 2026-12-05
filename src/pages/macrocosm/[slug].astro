@@ -10,8 +10,34 @@ import ScalePortal from '../../components/ScalePortal.astro';
 import Base from '../../layouts/Base.astro';
 import ChapterNavigation from '../../components/ChapterNavigation.astro';
 import Symbol from '../../components/Symbol.astro';
-import { universes } from '../../content/universes';
-export function getStaticPaths(){return universes.map(u=>({params:{slug:u.slug},props:{u}}));}
-const {u}=Astro.props;
+import { universes, type Universe } from '../../content/universes';
+
+export function getStaticPaths() {
+  return universes.map(u => ({ params: { slug: u.slug }, props: { u } }));
+}
+interface Props { u: Universe }
+const { u } = Astro.props;
+const scenes = {
+  appserver: GravityStages, memrix: LightStages, framix: TimeStages,
+  fabric: SpaceStages, mind: MindStages, aether: ConnectionStages,
+} satisfies Record<Universe['slug'], typeof GravityStages>;
+const Scene = scenes[u.slug];
 ---
-<Base title={u.title+' · '+u.name+' · Cosmos'} active="macro"><article class="detail" style={`--chapter:${u.color}`}><section class="page-head"><a class="text-link" href="/macrocosm/">← 宏观宇宙</a><p class="eyebrow">Chapter {u.number} · {u.theme}</p><Symbol kind={u.symbol}/><h1>{u.title}</h1><p class="eyebrow">{u.en} / {u.name}</p><p class="lead">{u.line}</p></section><section class="section"><p class="story">{u.story}</p><ScalePortal universe={u} mode="macrocosm"/></section>{u.slug === 'appserver' && <GravityStages/>}{u.slug === 'memrix' && <LightStages/>}{u.slug === 'framix' && <TimeStages/>}{u.slug === 'fabric' && <SpaceStages/>}{u.slug === 'mind' && <MindStages/>}{u.slug === 'aether' && <ConnectionStages/>}<ChapterNavigation slug={u.slug} mode="macrocosm"/></article></Base>
+<Base title={u.title + ' · ' + u.name + ' · Cosmos'} active="macro">
+  <article class="detail" style={`--chapter:${u.color}`}>
+    <section class="page-head">
+      <a class="text-link" href="/macrocosm/">← 宏观宇宙</a>
+      <p class="eyebrow">Chapter {u.number} · {u.theme}</p>
+      <Symbol kind={u.symbol}/>
+      <h1>{u.title}</h1>
+      <p class="eyebrow">{u.en} / {u.name}</p>
+      <p class="lead">{u.line}</p>
+    </section>
+    <section class="section">
+      <p class="story">{u.story}</p>
+      <ScalePortal universe={u} mode="macrocosm"/>
+    </section>
+    <Scene/>
+    <ChapterNavigation slug={u.slug} mode="macrocosm"/>
+  </article>
+</Base>

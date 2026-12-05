@@ -30,7 +30,7 @@ const stars = Array.from({ length: 120 }, (_, i) => ({
     ))}
   </nav>
   <p class="atlas-caption">选择星域查看详情。虚线表示阅读旅程，不代表技术依赖关系。</p>
-  <div class="atlas-sectors" aria-label="星域详情">
+  <div class="atlas-sectors" role="region" aria-label="星域详情">
     {atlasSectors.map(({ universe, anchor, macro, micro }) => (
       <article id={anchor} class="atlas-sector" tabindex="-1" style={`--chapter:${universe.color}`} aria-labelledby={`${anchor}-title`}>
         <div class="sector-heading">

@@ -1,0 +1,75 @@
+import { test, expect } from '@playwright/test';
+import { writeFile } from 'node:fs/promises';
+import { siteRoutes } from '../../src/content/site-routes.ts';
+
+for (const width of [390, 1440]) {
+  test('发布验收：全站结构、键盘、布局及实验室证据 ' + width, async ({ page, browser }, testInfo) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    const evidence = [];
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    for (const [index, route] of siteRoutes.entries()) {
+      const response = await page.goto(route);
+      expect(response?.ok(), route).toBe(true);
+      await expect(page.locator('main h1'), route).toHaveCount(1);
+      await expect(page.locator('main h1'), route).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const checks = await page.evaluate(() => {
+        const ids = [...document.querySelectorAll('[id]')].map(node => node.id);
+        const controls = [...document.querySelectorAll('input:not([type="hidden"]), select, textarea')];
+        const visible = controls.filter(node => node.getClientRects().length > 0);
+        const unlabeled = visible.filter(node => !node.labels?.length && !node.getAttribute('aria-label') && !node.getAttribute('aria-labelledby')).map(node => node.id || node.tagName);
+        const duplicates = ids.filter((id, i) => ids.indexOf(id) !== i);
+        const nav = performance.getEntriesByType('navigation')[0];
+        const entries = performance.getEntriesByType('resource');
+        return {
+          duplicates, unlabeled,
+          overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - document.documentElement.clientWidth,
+          navigationMs: nav ? Math.round(nav.domContentLoadedEventEnd) : null,
+          transferBytes: nav?.transferSize ?? null,
+          resourceCount: entries.length,
+        };
+      });
+      expect(checks.duplicates, route + ' 重复 ID').toEqual([]);
+      expect(checks.unlabeled, route + ' 表单缺少标签').toEqual([]);
+      expect(checks.overflow, route + ' 横向溢出').toBeLessThanOrEqual(1);
+      const skip = page.getByRole('link', { name: '跳至正文' });
+      await skip.focus();
+      await expect(skip).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL(/#main$/);
+      await expect(page.locator('main')).toBeFocused();
+      evidence.push({ route, viewport: width, ...checks });
+      if (testInfo.project.name === 'Chromium') {
+        // 收集实际页面和场景画面，供人工验收；截图成功并非视觉质量自动通过。
+        const name = String(index).padStart(2, '0') + '-' + route.split('/').filter(Boolean).join('-');
+        await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); window.scrollTo(0, 0); });
+        await page.screenshot({ path: testInfo.outputPath(name + '-page.png'), animations: 'disabled' });
+        const scene = page.locator('.narrative-stages details[open] svg').first();
+        if (await scene.count()) await scene.screenshot({ path: testInfo.outputPath(name + '-scene.png'), animations: 'disabled' });
+      }
+    }
+    expect(errors).toEqual([]);
+    await writeFile(testInfo.outputPath('navigation-metrics.json'), JSON.stringify({
+      browser: testInfo.project.name, version: browser.version(), mode: 'reduced motion / laboratory',
+      viewport: width, pages: evidence,
+    }, null, 2));
+  });
+}
+
+test.describe('无脚本发布降级', () => {
+  test.use({ javaScriptEnabled: false });
+  test('六章及星图、文档导航保留可访问正文', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const route of siteRoutes) {
+      await page.goto(route);
+      await expect(page.locator('main h1'), route).toBeVisible();
+      if (route.startsWith('/macrocosm/') && route !== '/macrocosm/') {
+        await expect(page.locator('.narrative-stages details[open] svg')).toBeVisible();
+      }
+      if (route.startsWith('/microcosm/') && route !== '/microcosm/') {
+        await expect(page.getByRole('navigation', { name: '技术目录' })).toBeVisible();
+      }
+    }
+  });
+});

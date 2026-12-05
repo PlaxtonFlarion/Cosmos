@@ -1,8 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { universes } from '../../src/content/universes.ts';
-
-const routes = ['/', '/macrocosm/', '/microcosm/', '/atlas/', '/downloads/',
-  ...universes.flatMap(({ slug }) => ['/macrocosm/' + slug + '/', '/microcosm/' + slug + '/'])];
+import { siteRoutes as routes } from '../../src/content/site-routes.ts';
 
 for (const width of [360, 768, 1440]) {
   test('全站响应式布局：' + width + ' CSS px', async ({ page }, testInfo) => {

@@ -26,6 +26,9 @@ npm ci
 npm run dev
 npm run check
 npm run build
+node --experimental-strip-types scripts/check-dist.mjs
+npx playwright install chromium firefox webkit
+npm run test:release
 ```
 
 静态构建产物位于 `dist/`。
@@ -44,8 +47,8 @@ Cloudflare Pages 可直接构建本公开仓库：生产分支为 `main`，构�
 
 ## 建设范围
 
-首个里程碑建立 Horizon 序言、宏观宇宙六章和微观宇宙导航。现阶段技术描述属于编辑摘要，不等同于完整、经验证的使用手册；后续仅导入明确批准的公开资料。不包含任何内网访问、集成或实现。
+已建立 Horizon 序言、宏观宇宙六章、Atlas 星图和微观宇宙技术导读、检索与离线实验。现阶段技术描述属于编辑摘要，不等同于完整、经验证的使用手册；后续仅导入明确批准的公开资料。不包含任何内网访问、集成或实现。
 
 ## 开发规范
 
-详见 [架构设计](ARCHITECTURE.md)、[建设路线](ROADMAP.md)、[质量门禁](QUALITY.md) 和 [协作规范](AGENTS.md)。工程文档与代码注释默认使用简体中文，官方产品名、技术名称及代码标识符保留原文。
+详见 [架构设计](ARCHITECTURE.md)、[建设路线](ROADMAP.md)、[质量门禁](QUALITY.md) 和 [协作规范](AGENTS.md)。发布验收见 [RELEASE.md](RELEASE.md)；工程文档与代码注释默认使用简体中文，官方产品名、技术名称及代码标识符保留原文。

@@ -1,12 +1,11 @@
 import { stat, readFile, readdir } from 'node:fs/promises';
 import { resolve, relative, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { universes } from '../src/content/universes.ts';
+import { siteRoutes as routes } from '../src/content/site-routes.ts';
+import { budgetViolations } from './asset-budgets.mjs';
 
 const root = resolve('dist');
 const origin = 'https://cosmos.invalid';
-const routes = ['/', '/macrocosm/', '/microcosm/', '/atlas/', '/downloads/',
-  ...universes.flatMap(({ slug }) => ['/macrocosm/' + slug + '/', '/microcosm/' + slug + '/'])];
 const htmlCache = new Map();
 
 async function readHtml(file) {
@@ -118,8 +117,12 @@ for (const [file, html] of htmlCache) {
   }
 }
 
-const budget = 150 * 1024;
-if (sum(nonRenderer, 'gzip') > budget) {
-  throw new Error('非渲染器 JS Gzip 超出 150 KiB：' + kib(sum(nonRenderer, 'gzip')));
-}
-console.log('非渲染器 JS 预算与 Horizon 独立分块检查通过。');
+const measurements = {
+  nonRendererJs: sum(nonRenderer, 'gzip'),
+  rendererJs: sum(renderer, 'gzip'),
+  totalCss: sum(cssAssets, 'gzip'),
+  maxPageHtml: Math.max(...htmlAssets.map(asset => asset.gzip)),
+};
+const violations = budgetViolations(measurements);
+if (violations.length) throw new Error('静态产物预算超限：' + violations.join('；'));
+console.log('四项静态产物 Gzip 预算与 Horizon 独立分块检查通过。');

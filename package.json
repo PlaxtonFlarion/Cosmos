@@ -8,7 +8,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "test:release": "playwright test --config playwright.release.config.mjs"
   },
   "engines": {
     "node": ">=22"
