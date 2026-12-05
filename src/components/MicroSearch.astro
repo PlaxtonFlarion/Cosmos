@@ -1,0 +1,42 @@
+---
+import { guideIndex, referenceIndex } from '../content/microcosm-catalog';
+import '../styles/microcosm.css';
+const entries = [...guideIndex, ...referenceIndex];
+---
+<section class="section micro-search" aria-labelledby="search-title">
+  <p class="eyebrow">KNOWLEDGE INDEX</p><h2 id="search-title">技术文档检索</h2>
+  <p>检索本站全部导读正文及命令、产品与旧站参考目录。完整外部手册正文需在原站检索。</p>
+  <div data-guide-controls hidden>
+    <label for="guide-search">搜索技术文档</label>
+    <input id="guide-search" type="search" placeholder="例如：memrix --storm、权限、帧率"/>
+    <label for="guide-product">产品范围</label>
+    <select id="guide-product"><option value="">全部产品</option>{[...new Map(guideIndex.map(entry => [entry.slug, entry.name]))].map(([slug, name]) => <option value={slug}>{name}</option>)}</select>
+    <p role="status" data-guide-count></p>
+  </div>
+  <ul class="micro-reference" data-guide-results>
+    {entries.map(entry => <li data-guide-entry data-product={entry.slug} data-search={entry.text}><a href={entry.href}>{entry.name} · {entry.title}</a><p>{entry.summary}</p><span class="micro-source">{entry.revision ? '文档修订 ' + entry.revision.slice(0, 12) : '通用工程概念'}</span></li>)}
+  </ul>
+</section>
+<script>
+  import { matchesGuide } from '../content/microcosm-search';
+  const controls = document.querySelector<HTMLElement>('[data-guide-controls]');
+  const input = document.querySelector<HTMLInputElement>('#guide-search');
+  const product = document.querySelector<HTMLSelectElement>('#guide-product');
+  const count = document.querySelector<HTMLElement>('[data-guide-count]');
+  const entries = document.querySelectorAll<HTMLElement>('[data-guide-entry]');
+  if (controls && input && product && count) {
+    const filter = () => {
+      let visible = 0;
+      entries.forEach(entry => {
+        const match = (!product.value || entry.dataset.product === product.value) && matchesGuide(entry.dataset.search ?? '', input.value);
+        entry.hidden = !match;
+        if (match) visible++;
+      });
+      count.textContent = visible ? '找到 ' + visible + ' 项' : '没有匹配文档，请调整关键词或产品范围。';
+    };
+    input.addEventListener('input', filter);
+    product.addEventListener('change', filter);
+    filter();
+    controls.hidden = false;
+  }
+</script>

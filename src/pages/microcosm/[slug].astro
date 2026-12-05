@@ -1,4 +1,5 @@
 ---
+import MicroGuide from '../../components/MicroGuide.astro';
 import ScalePortal from '../../components/ScalePortal.astro';
 import Base from '../../layouts/Base.astro';
 import ChapterNavigation from '../../components/ChapterNavigation.astro';
@@ -6,4 +7,4 @@ import { universes } from '../../content/universes';
 export function getStaticPaths(){return universes.map(u=>({params:{slug:u.slug},props:{u}}));}
 const {u}=Astro.props;
 ---
-<Base title={u.name+' 技术导航 · Cosmos'} active="micro"><article class="detail" style={`--chapter:${u.color}`}><section class="page-head"><a class="text-link" href="/microcosm/">← 微观宇宙</a><p class="eyebrow">MICROCOSM / {u.theme}</p><h1>{u.name}</h1><p class="lead">{u.use}</p><div class="concepts">{u.concepts.map(c=><div>{c}</div>)}</div><p class="notice">技术导航预览：以上为概念索引，不代表完整功能清单。经审核的架构文档、教程和 API 参考尚待接入。</p><ScalePortal universe={u} mode="microcosm"/>{u.slug==='mind'&&<a class="action" href="https://github.com/AxionixLabs/ProxyMind">ProxyMind 公开源码 ↗</a>}</section><ChapterNavigation slug={u.slug} mode="microcosm"/></article></Base>
+<Base title={u.name+' 技术导航 · Cosmos'} active="micro"><article class="detail" style={`--chapter:${u.color}`}><section class="page-head"><a class="text-link" href="/microcosm/">← 微观宇宙</a><p class="eyebrow">MICROCOSM / {u.theme}</p><h1>{u.name}</h1><p class="lead">{u.use}</p><div class="concepts">{u.concepts.map(c=><div>{c}</div>)}</div><ScalePortal universe={u} mode="microcosm"/></section><MicroGuide universe={u}/><ChapterNavigation slug={u.slug} mode="microcosm"/></article></Base>

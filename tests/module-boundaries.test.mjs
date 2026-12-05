@@ -18,7 +18,7 @@ function filesIn(dir) {
 // 仅约束当前真实存在的内容与渲染模块，不提前创造通用场景层。
 function layer(name) {
   if (name.startsWith('content/')) return 'content';
-  if (name.startsWith('engine/shaders/') || ['engine/render-policy.ts', 'engine/gravity-field.ts', 'engine/light-field.ts', 'engine/narrative-playback.ts', 'engine/time-field.ts', 'engine/space-field.ts', 'engine/narrative-progress.ts', 'engine/mind-field.ts', 'engine/connection-field.ts'].includes(name)) return 'pure';
+  if (name.startsWith('engine/shaders/') || ['engine/render-policy.ts', 'engine/gravity-field.ts', 'engine/light-field.ts', 'engine/narrative-playback.ts', 'engine/time-field.ts', 'engine/space-field.ts', 'engine/narrative-progress.ts', 'engine/mind-field.ts', 'engine/connection-field.ts', 'engine/micro-labs.ts'].includes(name)) return 'pure';
   if (name.startsWith('engine/')) return 'engine';
   return 'other';
 }
@@ -99,6 +99,8 @@ test('内容与渲染模块遵守依赖方向且不存在循环依赖', () => {
 test('依赖规则拒绝反向依赖、内容层 Three.js 和纯逻辑层渲染器', () => {
   assert.equal(allowed('engine/horizon.ts', 'engine/shaders/horizon.ts'), true);
   assert.equal(allowed('engine/horizon.ts', 'three'), true);
+  assert.equal(allowed('engine/micro-labs.ts', 'content/microcosm-guides.ts'), false);
+  assert.equal(allowed('engine/micro-labs.ts', 'three'), false);
   assert.equal(allowed('engine/horizon.ts', 'content/universes.ts'), false);
   assert.equal(allowed('content/universes.ts', 'three'), false);
   assert.equal(allowed('content/universes.ts', 'engine/horizon.ts'), false);
