@@ -1,9 +1,17 @@
-# Cosmos architecture
-## Authority and boundaries
-Cosmos owns public narratives, visual presentation, routes and shared rendering. The six products own their technical facts and runtime code. SoftwareCenter owns software releases and approved public document snapshots. Horizon is a generic narrative viewpoint only; do not import intranet URLs, screenshots, code, names, credentials, deployment details or service integrations.
-## Static site
-Astro builds static HTML; all chapter routes are generated from a typed registry. The core experience works with JavaScript disabled. WebGL is optional decorative enhancement, not navigation. The renderer caps pixels, pauses outside the viewport or hidden tab, respects reduced motion, and releases GPU resources. Each scene should have a static fallback.
-## Release
-The public Cosmos repository can be connected directly to Cloudflare Pages, reducing duplicate source and build artifacts. Use preview deployment and verify legacy URL redirects before switching the existing production hostname. SoftwareCenter remains the public release distribution source.
-## Next gates
-Lock dependency versions, pass type checks and static build; then validate real browsers at mobile and desktop widths, keyboard navigation, contrast, reduced motion and WebGL fallback. Before replacing the current Mind website, migrate public docs with source revision metadata and preserve legacy anchors. No production domain migration or deletion of previous sites in the initial milestone.
+# Cosmos 架构设计
+
+## 权威来源与系统边界
+
+Cosmos 负责公开品牌叙事、视觉呈现、路由与共享渲染。六个产品各自维护技术事实和运行时代码。SoftwareCenter 负责软件发布与经批准的公开文档快照。Horizon 仅是通用叙事视角，禁止导入内网 URL、截图、代码、内部名称、凭据、部署细节或服务集成。
+
+## 静态站点
+
+Astro 构建静态 HTML，所有章节路由由类型化注册表生成。禁用 JavaScript 时，核心体验仍可使用。WebGL 只是可选视觉增强，不承担导航职责。渲染器限制像素预算，在离开视口或页面隐藏时暂停，遵守减少动态效果偏好并释放 GPU 资源。每个场景都应提供静态降级方案。
+
+## 发布
+
+公开的 Cosmos 仓库可直接连接 Cloudflare Pages，减少重复源码和构建产物。先进行预览部署，正式域名切换前验证旧链接重定向。SoftwareCenter 仍然是公开软件发布来源。
+
+## 后续质量门禁
+
+锁定依赖版本，通过类型检查和静态构建，再验证桌面与移动端真实浏览器、键盘导航、对比度、减少动态效果和 WebGL 降级。替换现有 Mind 网站前，迁移公开文档并记录来源版本，保留历史锚点。初始里程碑不迁移正式域名或删除旧站。
