@@ -1,4 +1,4 @@
-import { access, readFile, readdir } from 'node:fs/promises';
+import { stat, readFile, readdir } from 'node:fs/promises';
 import { resolve, relative, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { universes } from '../src/content/universes.ts';
@@ -14,22 +14,26 @@ async function readHtml(file) {
   return htmlCache.get(file);
 }
 
+async function requireFile(file) {
+  if (!(await stat(file)).isFile()) throw new Error('目标不是静态文件：' + relative(root, file));
+}
+
 async function resolveTarget(url) {
   const pathname = decodeURIComponent(url.pathname);
   const file = resolve(root, '.' + pathname);
   if (file !== root && !file.startsWith(root + sep)) throw new Error('非法站内路径：' + pathname);
   if (pathname.endsWith('/')) {
     const index = resolve(file, 'index.html');
-    await access(index);
+    await requireFile(index);
     return index;
   }
   // 支持无尾部斜杠的文档地址，静态资源仍按实际文件检查。
   try {
     const index = resolve(file, 'index.html');
-    await access(index);
+    await requireFile(index);
     return index;
   } catch {
-    await access(file);
+    await requireFile(file);
     return file;
   }
 }
@@ -42,7 +46,12 @@ for (const route of routes) {
   if (!html.includes('<title>') || !html.includes('id="main"')) {
     throw new Error('缺失页面基本结构：' + route);
   }
-  for (const [, href] of html.matchAll(/\bhref="([^"]*)"/g)) {
+  // 静态脚本入口与导航链接同样必须指向实际构建文件。
+  const references = [
+    ...html.matchAll(/\bhref="([^"]*)"/g),
+    ...html.matchAll(/<script\b[^>]*?\ssrc="([^"]+)"/gi),
+  ];
+  for (const [, href] of references) {
     const target = new URL(href, sourceUrl);
     if (target.origin !== origin) continue;
     try {
@@ -59,7 +68,7 @@ for (const route of routes) {
     }
   }
 }
-console.log('已校验 ' + routes.length + ' 个静态页面及 ' + linkCount + ' 个站内链接。');
+console.log('已校验 ' + routes.length + ' 个静态页面及 ' + linkCount + ' 个站内链接与脚本入口。');
 
 // 按实际静态产物计算压缩体积，不依赖构建日志或固定哈希文件名。
 async function collectAssets(dir) {
