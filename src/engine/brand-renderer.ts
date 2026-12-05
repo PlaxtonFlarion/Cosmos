@@ -6,7 +6,7 @@ import { createSculpture, type Sculpture } from './brand-sculptures';
 import { adaptiveQuality } from './render-policy';
 import {createGpuTiming} from './gpu-timing';
 import {cinemaRig,blendRig} from './brand-world';
-import { brandOptics } from './brand-choreography';
+import { brandOptics,cinemaFraming,blendFraming,framingOffset } from './brand-choreography';
 import type { BrandFrame, BrandRenderer } from './brand-stage';
 
 /** 六个标识共享一张透明画布和一个 WebGL 上下文；当前与最近一个雕塑共用有限缓存。 */
@@ -80,7 +80,6 @@ export function createBrandRenderer(): BrandRenderer {
         renderer.setPixelRatio(dpr);
         renderer.setSize(w,h,false);
         camera.aspect = w/h;
-        camera.updateProjectionMatrix();
         width=w; height=h; ratio=dpr;
       }
       const signature = [key,w,h,dpr,frame.progress,frame.x,frame.y,frame.inspection?.yaw,frame.inspection?.pitch,frame.inspection?.zoom].join(':');
@@ -89,10 +88,13 @@ export function createBrandRenderer(): BrandRenderer {
         if(shot)sculpture?.reveal(shot.solid);
         let rig=cinemaRig(frame.kind,target?1:frame.progress),transition=0;
         let optics=brandOptics(frame.kind,target?1:frame.progress,camera.aspect,Boolean(frame.inspection));
+        let framing=cinemaFraming(frame.kind,target?1:frame.progress,camera.aspect,Boolean(frame.inspection));
         if(target&&pair&&fusion){
           const p=fusion.pose(frame.progress),end=brandOptics(target.kind,1,camera.aspect);
           optics={fov:optics.fov+(end.fov-optics.fov)*p.mix,distance:optics.distance+(end.distance-optics.distance)*p.mix,focus:optics.focus+(end.focus-optics.focus)*p.mix,filmOffset:0};
           transition=p.mix;
+          framing=blendFraming(framing,cinemaFraming(target.kind,1,camera.aspect),transition);
+          fusion.focus(optics.focus,framing[2]);
           rig=blendRig(rig,cinemaRig(target.kind,1),transition);
           fusion.light(rig);
           pair[0].root.visible=p.source>.001;pair[1].root.visible=p.target>.001;
@@ -101,13 +103,15 @@ export function createBrandRenderer(): BrandRenderer {
         }
         camera.position.z=optics.distance;
         const zoom=frame.inspection?.zoom??1;
-        // 单次更新投影；宽高比仍在尺寸变化时独立更新。
-        if(camera.fov!==optics.fov||camera.filmOffset!==optics.filmOffset||camera.zoom!==zoom){
-          camera.fov=optics.fov;camera.filmOffset=optics.filmOffset;camera.zoom=zoom;
-          camera.updateProjectionMatrix();
+        // 偏轴构图只修改投影，避免移动场景导致粒子、雕塑及融合坐标不一致。
+        const [offsetX,offsetY]=framingOffset(framing,w,h),view=camera.view;
+        if(camera.fov!==optics.fov||camera.zoom!==zoom||!view||
+          view.fullWidth!==w||view.fullHeight!==h||view.offsetX!==offsetX||view.offsetY!==offsetY){
+          camera.fov=optics.fov;camera.zoom=zoom;camera.filmOffset=0;
+          camera.setViewOffset(w,h,offsetX,offsetY,w,h);
         }
         sculpture?.focus(optics.focus);sculpture?.light(rig);
-        environment.pose(frame,camera.aspect,optics.distance,optics.focus,dpr,rig,transition);
+        environment.pose(frame,camera.aspect,optics.distance,optics.focus,dpr,rig,transition,framing);
         drawnQuality=quality.name;
         const gpuMs=timing.begin(performance.now());
         let cpuMs:number|null=null;

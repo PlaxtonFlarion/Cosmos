@@ -1,6 +1,7 @@
 import { Mesh, PlaneGeometry, ShaderMaterial, Color, Vector2, Vector4, Group, Points, BufferGeometry, Float32BufferAttribute, AdditiveBlending } from 'three';
 import { brandWorlds, cinemaLight, cinemaDepth, type LightRig } from './brand-world';
 import { worldVertex, worldFragment, cinemaDustVertex, cinemaDustFragment } from './shaders/brand-world';
+import type {CinemaFraming} from './brand-choreography';
 import type { BrandFrame } from './brand-stage';
 
 /** 背景在实体之前绘制，不写深度；一张网格供六章复用。 */
@@ -11,7 +12,7 @@ export function createBrandEnvironment() {
     depthTest:false,depthWrite:false,toneMapped:false,
     uniforms:{
       uMode:{value:0},uNextMode:{value:0},uTransition:{value:0},uNextAccent:{value:new Color()},uNextTint:{value:new Color()},uRig:{value:new Vector4()},uProgress:{value:0},uAspect:{value:1},
-      uLook:{value:new Vector2()},uDepth:{value:new Vector4()},uTint:{value:new Color()},uAccent:{value:new Color()},uCinema:{value:new Vector4()},
+      uFraming:{value:new Vector4()},uLook:{value:new Vector2()},uDepth:{value:new Vector4()},uTint:{value:new Color()},uAccent:{value:new Color()},uCinema:{value:new Vector4()},
     },
   });
   const root=new Group();
@@ -30,13 +31,13 @@ export function createBrandEnvironment() {
   dustGeometry.setAttribute('position',new Float32BufferAttribute(positions,3));
   dustGeometry.setAttribute('aLight',new Float32BufferAttribute(lights,1));
   const dustMaterial=new ShaderMaterial({vertexShader:cinemaDustVertex,fragmentShader:cinemaDustFragment,transparent:true,depthTest:true,depthWrite:false,blending:AdditiveBlending,
-    uniforms:{uRatio:{value:1},uFocus:{value:5.8},uDistance:{value:5.8},uCinema:material.uniforms.uCinema,uTint:{value:new Color()}}});
+    uniforms:{uRatio:{value:1},uFocus:{value:5.8},uDistance:{value:5.8},uCinema:material.uniforms.uCinema,uFraming:material.uniforms.uFraming,uTint:{value:new Color()}}});
   const dust=new Points(dustGeometry,dustMaterial);dust.frustumCulled=false;root.add(dust);
   let key='';
   const nextTint=new Color();
   return {
     root,
-    pose(frame:BrandFrame,aspect:number,distance:number,focus:number,ratio:number,rig:LightRig,transition:number){
+    pose(frame:BrandFrame,aspect:number,distance:number,focus:number,ratio:number,rig:LightRig,transition:number,framing:CinemaFraming){
       const u=material.uniforms;
       const next=frame.kind+':'+frame.color+'>'+String(frame.fusion?.kind)+':'+String(frame.fusion?.color);
       if(next!==key){
@@ -55,6 +56,7 @@ export function createBrandEnvironment() {
       u.uProgress.value=progress;
       u.uTransition.value=transition;
       u.uRig.value.set(...rig);
+      u.uFraming.value.set(...framing);
       const lighting=cinemaLight(frame.kind,progress),depth=cinemaDepth(frame.kind,progress,distance);
       if(frame.fusion){
         const nextLight=cinemaLight(frame.fusion.kind,1),nextDepth=cinemaDepth(frame.fusion.kind,1,distance);

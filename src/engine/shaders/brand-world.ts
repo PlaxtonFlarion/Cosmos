@@ -16,6 +16,7 @@ uniform vec4 uRig;
 uniform float uProgress;
 uniform float uAspect;
 uniform vec2 uLook;
+uniform vec4 uFraming;
 uniform vec4 uDepth;
 uniform vec3 uTint;
 uniform vec3 uAccent;
@@ -95,7 +96,7 @@ vec2 pattern(float mode,vec2 q,float progress,vec3 accent,out vec3 spectral){
 }
 void main(){
   vec2 uv=vUv*2.0-1.0;
-  vec2 q=uv*vec2(max(1.0,uAspect),max(1.0,1.0/uAspect));
+  vec2 q=(uv-uFraming.xy)*vec2(max(1.0,uAspect),max(1.0,1.0/uAspect));
   q+=uLook*vec2(.10,-.08);
   vec3 spectral;
   vec2 shape=pattern(uMode,q,uProgress,uAccent,spectral);
@@ -124,15 +125,20 @@ void main(){
   // 远处柔雾与近处细纤维使用现有两次噪声采样；前景密度调制中景散射。
   float filament=smoothstep(.42,.86,nearCloud);
   float depthVeil=veil*(.35+.65*farCloud)*uDepth.z;
-  float scatterBand=halation*filament*uDepth.z*uDepth.w;
+  // 主体留白随真实偏轴取景移动；光幕只在中景边缘逐渐显现。
+  float surround=smoothstep(.32,1.02,length(q*vec2(.95,1.15)));
+  float scatterBand=halation*filament*uDepth.z*uDepth.w*mix(.45,1.0,surround);
+  float curtain=filament*surround*wash*uFraming.w;
+  float distantAir=farCloud*(1.0-uFraming.z*.35);
   float vignette=1.0-smoothstep(.58,1.42,length(uv*vec2(.93,.98)));
   float fade=(1.0-smoothstep(.74,1.0,abs(uv.x)))*(1.0-smoothstep(.73,1.0,abs(uv.y)));
   vec3 color=vec3(.006,.010,.022);
   color+=spectral*field*(.025+.08*cloud)+tint*detail*.037;
-  color+=accent*cloud*.009*vignette+tint*(farStars+nearStars)*.22;
+  color+=accent*distantAir*.012*vignette+tint*(farStars*(1.0-uFraming.z*.30)+nearStars)*.22;
   color+=spectral*veil*.15+mix(spectral,tint,.36)*halation*.085;
   color+=mix(spectral,tint,.24)*depthVeil*.11+mix(tint,vec3(.88,.94,1.0),.34)*scatterBand*.065;
   color+=mix(accent,tint,.35)*wash*(.025+.055*uRig.w);
+  color+=mix(spectral,tint,.55)*curtain*.052;
   color*=uCinema.x;
   color=color/(1.0+color*.36);
   float alpha=fade*(.45+.48*vignette);
@@ -149,16 +155,18 @@ uniform float uRatio;
 uniform float uFocus;
 uniform float uDistance;
 uniform vec4 uCinema;
+uniform vec4 uFraming;
 attribute float aLight;
 varying float vLight;
 varying float vBlur;
 void main(){
   vec4 view=modelViewMatrix*vec4(position,1.0);
   float distance=max(.5,-view.z);
-  vBlur=clamp(abs(distance-uFocus)*uCinema.w*.72,0.0,1.0);
+  // 以焦点相对距离控制散景，避免远摄与广角切换造成突变。
+  vBlur=clamp(abs(distance-uFocus)/max(1.0,uFocus)*5.2*uFraming.z*uCinema.w,0.0,1.0);
   vLight=aLight;
   gl_Position=projectionMatrix*view;
-  gl_PointSize=clamp((1.5+aLight*2.2+vBlur*6.0)*uRatio*uDistance/distance,1.0,14.0);
+  gl_PointSize=clamp((1.5+aLight*2.2+vBlur*8.0)*uRatio*uDistance/distance,1.0,14.0);
 }
 `;
 export const cinemaDustFragment = `
@@ -170,7 +178,7 @@ void main(){
   float r=length(gl_PointCoord-.5)*2.0;
   float halo=exp(-r*r*4.8)*(1.0-smoothstep(.65,1.0,r));
   float core=1.0-smoothstep(.04,.3+vBlur*.22,r);
-  float alpha=(halo*.58+core*.42)*vLight*(1.0-vBlur*.65)*uCinema.z*.65;
+  float alpha=(halo*.58+core*.42)*vLight*(1.0-vBlur*.78)*uCinema.z*.65;
   gl_FragColor=vec4(mix(uTint,vec3(.91,.96,1.0),core*.65),alpha);
   #include <colorspace_fragment>
 }

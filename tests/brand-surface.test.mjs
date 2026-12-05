@@ -9,13 +9,18 @@ test('扫掠曲面出生相位与顶点一一对应，端盖与闭环连续',()=
       assert.equal(g.pathPhase.length,g.positions.length/3);
       const phases=g.pathPhase.map(t=>ribbonBirth(kind,variant,t));
       assert.ok(phases.every(p=>Number.isFinite(p)&&p>=.14-1e-12&&p<=.82+1e-12));
-      for(let i=0;i<phases.length;i+=12)assert.ok(phases.slice(i,i+12).every(v=>v===phases[i]));
+      const closed=kind==='space'||kind==='mind',ringLength=phases.length-(closed?0:2);
+      for(let i=0;i<ringLength;i+=12)assert.ok(phases.slice(i,i+12).every(v=>v===phases[i]));
       if(kind==='space'||kind==='mind'){
         assert.ok(Math.abs(ribbonBirth(kind,variant,0)-ribbonBirth(kind,variant,1))<1e-10);
         assert.ok(Math.abs(phases[0]-phases.at(-1))<.02);
       }else{
-        assert.equal(g.pathPhase.at(-24),0);
-        assert.equal(g.pathPhase.at(-1),1);
+        assert.ok(g.pathPhase.slice(-26,-14).every(v=>v===0));
+        assert.ok(g.pathPhase.slice(-14,-2).every(v=>v===1));
+        assert.deepEqual(g.pathPhase.slice(-2),[0,1]);
+        // 两个新增端盖中心必须和其真实端盖的全部面共享出生相位。
+        const caps=g.indices.slice(-72);
+        for(let i=0;i<caps.length;i+=3){const phase=g.pathPhase[caps[i]];assert.ok(caps.slice(i,i+3).every(v=>g.pathPhase[v]===phase));}
       }
     }
   }

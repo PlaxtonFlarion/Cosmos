@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { brandKinds, brandShot, brandOptics, brandShotStops, brandOrigin, writeBrandParticle } from '../src/engine/brand-choreography.ts';
+import { brandKinds, brandShot, brandOptics, brandShotStops, brandOrigin, writeBrandParticle,cinemaFraming,blendFraming,framingOffset } from '../src/engine/brand-choreography.ts';
 
 test('六章镜头独立且连续，粒子汇聚和实体成形单调可逆',()=>{
   assert.equal(new Set(brandKinds.map(kind=>JSON.stringify(brandShot(kind,.35)))).size,6);

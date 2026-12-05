@@ -83,3 +83,29 @@ export function writeBrandParticle(out: Float32Array, offset: number, origin: Ve
   out[offset+1] = origin[1]+(ty-origin[1])*t+Math.sin(angle)*curve;
   out[offset+2] = origin[2]+(tz-origin[2])*t+Math.sin(angle*.7)*curve;
 }
+
+/** 画面中心偏移（NDC）、离焦幅度、前景光幕权重；不是物理镜头标定。 */
+export type CinemaFraming=[number,number,number,number];
+const framingProfiles={
+  orbit:[-.18,.04,.62,.54],light:[-.15,-.035,.92,.78],time:[.14,.055,.44,.42],
+  space:[.11,-.045,.58,.68],mind:[-.07,.075,.82,.64],connection:[.06,-.025,.70,.74],
+} as const satisfies Record<BrandKind,readonly [number,number,number,number]>;
+export function cinemaFraming(kind:BrandKind,raw:number,aspect:number,inspection=false):CinemaFraming{
+  const p=clamp(raw),a=Number.isFinite(aspect)&&aspect>0?aspect:1;
+  const [x,y,aperture,foreground]=framingProfiles[kind];
+  const pulse=Math.sin(Math.PI*p)**2,settle=ease(p);
+  // 窄屏让出横向构图空间，宽屏保留品牌独立留白；观察模式回到中心。
+  const wide=clamp((a-.85)/1.05);
+  if(inspection)return [0,0,aperture*.34,foreground*.32];
+  return [x*wide*(.30+.70*pulse),y*(.5+.5*pulse),
+    aperture*(.52+.48*pulse),foreground*(.72+.28*pulse)*(1-.18*settle)];
+}
+export function blendFraming(a:CinemaFraming,b:CinemaFraming,raw:number):CinemaFraming{
+  const p=clamp(raw);
+  if(p===0)return [...a];if(p===1)return [...b];
+  return [a[0]+(b[0]-a[0])*p,a[1]+(b[1]-a[1])*p,a[2]+(b[2]-a[2])*p,a[3]+(b[3]-a[3])*p];
+}
+/** Three.js 偏轴视口偏移，以实际 CSS 画幅为基准，不随自适应 DPR 漂移。 */
+export function framingOffset(frame:CinemaFraming,width:number,height:number):[number,number]{
+  return [-frame[0]*width*.5,frame[1]*height*.5];
+}
