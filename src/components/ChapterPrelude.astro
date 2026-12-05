@@ -2,6 +2,7 @@
 import { universes, type Universe } from '../content/universes';
 import { chapterLinks } from '../content/chapter-links';
 import ScalePortal from './ScalePortal.astro';
+import ArtSignature from './ArtSignature.astro';
 interface Props { universe: Universe; mode:'macrocosm'|'microcosm' }
 const { universe,mode }=Astro.props;
 const macro=mode==='macrocosm';
@@ -26,6 +27,7 @@ const links=chapterLinks(universe.slug);
       <p class="chapter-translation">{macro?universe.en+' / '+universe.name:universe.title+' / '+universe.en}</p>
       <p class="chapter-manifesto">{macro?universe.line:universe.use}</p>
       {macro?<p class="chapter-opening-story">{universe.story}</p>:<ul class="chapter-concepts" aria-label="核心概念">{universe.concepts.map(concept=><li>{concept}</li>)}</ul>}
+      <ArtSignature universe={universe} mode={mode}/>
     </div>
     <ScalePortal universe={universe} mode={mode}/>
   </div>

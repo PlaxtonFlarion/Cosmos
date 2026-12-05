@@ -1,5 +1,6 @@
 ---
 import Symbol from './Symbol.astro';
+import ArtSignature from './ArtSignature.astro';
 import BrandGallery from './BrandGallery.astro';
 import { universes } from '../content/universes';
 import { brandAct } from '../engine/brand-world';
@@ -70,6 +71,7 @@ const scenes = {
           <p class="voyage-english">{u.en}</p>
           <p class="voyage-headline">{story.headline}</p>
           <p>{story.intro}</p>
+          <ArtSignature universe={u}/>
           </div>
           <div class="voyage-console">
           <div class="voyage-control" data-voyage-control hidden>

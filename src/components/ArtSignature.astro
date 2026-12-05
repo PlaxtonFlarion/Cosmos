@@ -1,0 +1,17 @@
+---
+import { artDirections } from '../content/art-direction';
+import type { Universe } from '../content/universes';
+interface Props { universe:Universe; mode?:'macrocosm'|'microcosm'|'gallery' }
+const { universe,mode='macrocosm' }=Astro.props;
+const art=artDirections[universe.slug];
+---
+<aside class="art-signature" data-art-signature={universe.slug} data-art-mode={mode} style={`--art-angle:${art.angle}deg`}>
+  <svg class="art-motif" viewBox="0 0 120 64" aria-hidden="true" focusable="false">
+    {art.motif.map(path=><path d={path}/>)}
+  </svg>
+  <div class="art-signature-copy">
+    <span class="art-coordinate">{universe.number} / {art.name}</span>
+    <strong>{art.principle}</strong>
+    <span class="art-reading">{mode==='microcosm'?art.micro:art.macro}</span>
+  </div>
+</aside>

@@ -3,6 +3,7 @@ import { universes } from '../content/universes';
 import { brandFilm } from '../content/brand-film';
 import { chapterStories } from '../content/chapter-stories';
 import SpatialAtlas from './SpatialAtlas.astro';
+import ArtSignature from './ArtSignature.astro';
 import '../styles/brand-gallery.css';
 ---
 <dialog class="brand-gallery" data-brand-gallery aria-labelledby="gallery-title">
@@ -30,6 +31,7 @@ import '../styles/brand-gallery.css';
           <h3>{chapterStories[u.slug].headline}</h3>
           <div class="gallery-captions">{brandFilm[u.slug].map((cue,i)=><p data-gallery-cue={i} hidden>{cue}</p>)}</div>
           <p class="gallery-description">{chapterStories[u.slug].bridge}</p>
+          <ArtSignature universe={u} mode="gallery"/>
           <div class="gallery-links"><a href={'/macrocosm/'+u.slug+'/'}>完整故事 ↗</a><a href={'/microcosm/'+u.slug+'/'}>技术世界 ↘</a></div>
         </section>)}
         <div class="gallery-controls">

@@ -35,3 +35,19 @@
 .nav nav a{padding:6px 0;}
 @media(max-width:760px){.chapter-rail{grid-template-columns:repeat(3,minmax(0,1fr));}.chapter-index .chapter{grid-template-columns:clamp(84px,22vw,132px) minmax(0,1fr);gap:10px 16px;}.chapter-number{grid-column:1/-1;font-size:20px;display:flex;gap:9px;align-items:center;}.chapter-number small{display:inline;}.chapter-index-enter{grid-column:2;}.nav nav{gap:2px 12px;}}
 @media(max-width:650px){.chapter-opening{grid-template-columns:1fr;gap:18px;}.chapter-prelude{padding-top:136px;}.chapter-translation{font-size:12px;}.chapter-coordinate span{letter-spacing:.04em;}.chapter-index .chapter h3{font-size:25px;}}
+
+/* GENESIS：全站共用的艺术坐标、编辑式排版与材质层级。 */
+:root{--cosmos-gutter:clamp(20px,5vw,64px);--cosmos-reading:38em;--cosmos-frame:1240px;--cosmos-measure:1.85}
+.section,.page-head{max-width:var(--cosmos-frame);padding-inline:var(--cosmos-gutter)}
+.section h2,.page-head h1,.chapter-opening-copy h1{text-wrap:balance}
+.lead,.chapter-opening-story,.essay-grid p{max-width:var(--cosmos-reading);line-height:var(--cosmos-measure)}
+.art-signature{position:relative;isolation:isolate;display:grid;grid-template-columns:clamp(74px,9vw,118px) minmax(0,1fr);align-items:center;gap:clamp(12px,2vw,24px);margin:24px 0 0;padding:18px 0;border-block:1px solid var(--line);min-width:0;background:linear-gradient(var(--art-angle),color-mix(in srgb,var(--chapter) 5%,transparent),transparent 74%)}
+.art-motif{display:block;width:100%;max-height:78px;overflow:visible;color:var(--chapter)}
+.art-motif path{fill:none;stroke:currentColor;stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.art-signature-copy{display:grid;gap:5px;min-width:0}
+.art-coordinate,.chapter-index-direction{color:var(--chapter);font-size:10px;letter-spacing:.12em;line-height:1.6;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.art-signature strong{color:var(--ink);font-size:clamp(15px,1.7vw,19px);font-weight:500;line-height:1.55}
+.art-reading{color:var(--muted);font-size:13px;line-height:1.8;overflow-wrap:anywhere}
+.chapter-index-direction{display:block;letter-spacing:.08em}
+.chapter-opening-copy .art-signature{margin-top:30px}
+@media(max-width:450px){.art-signature{grid-template-columns:64px minmax(0,1fr);gap:12px;padding:14px 0}.art-coordinate{letter-spacing:.04em}}

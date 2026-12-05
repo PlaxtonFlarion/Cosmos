@@ -79,3 +79,21 @@ test('五组匹配剪辑真实形态随滚动变化并保留减少动效回退',
   await expect(cuts.last().locator('.cut-static')).toBeVisible();
   await expect(cuts.last().locator('.cut-continuum')).toBeHidden();
 });
+
+test('六章艺术指导在首页、双尺度与展厅保持同一品牌身份',async({page},info)=>{
+  test.skip(info.project.name!=='桌面 Chromium','跨页面艺术指导专项');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/');
+  for(const u of universes){
+    const signature=page.locator('#voyage-'+u.slug+' [data-art-signature]');
+    await expect(signature).toHaveAttribute('data-art-signature',u.slug);
+    await expect(signature.locator('svg path').first()).toHaveAttribute('d',/^M/);
+  }
+  await page.locator('#voyage-appserver [data-gallery-open]').click();
+  await expect(page.getByRole('dialog').locator('[data-gallery-panel]:visible [data-art-signature]')).toHaveAttribute('data-art-signature','appserver');
+  await page.keyboard.press('Escape');
+  for(const mode of ['macrocosm','microcosm']){
+    await page.goto('/'+mode+'/appserver/');
+    await expect(page.locator('[data-chapter-prelude] [data-art-signature]')).toHaveAttribute('data-art-mode',mode);
+  }
+});
