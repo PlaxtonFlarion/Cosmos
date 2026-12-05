@@ -24,28 +24,26 @@ const links = chapterLinks(universe.slug);
   </div>
 </nav>
 <style>
+  /* 双尺度使用同一个标识及构图，链接始终走浏览器原生导航。 */
   .scale-portal {
-    display: grid; grid-template-columns: 116px minmax(0, 1fr); align-items: center; gap: 24px;
-    max-width: 800px; padding: 24px; margin: 32px 0; border: 1px solid var(--line); border-radius: 20px;
-    background: radial-gradient(ellipse at 10% 50%, color-mix(in srgb, var(--chapter) 11%, transparent), transparent 58%), #0d1420;
+    display:grid;grid-template-columns:1fr;justify-items:center;gap:16px;min-width:0;
+    align-self:stretch;text-align:center;padding:20px 12px;margin:0;
+    background:radial-gradient(ellipse at 50% 33%,color-mix(in srgb,var(--chapter) 10%,transparent),transparent 68%);
   }
   .scale-mark {
-    width: 104px; height: 104px; position: relative; display: grid; place-items: center;
-    border-radius: 50%; color: var(--chapter);
-    background: radial-gradient(circle, color-mix(in srgb, var(--chapter) 15%, #080d18), #080d18 70%);
-    border: 1px solid color-mix(in srgb, var(--chapter) 45%, transparent);
+    width:clamp(132px,21vw,228px);aspect-ratio:1;position:relative;display:grid;place-items:center;isolation:isolate;color:var(--chapter);
   }
-  .scale-orbit { position: absolute; inset: 8px; border: 1px dashed color-mix(in srgb, var(--chapter) 38%, transparent); border-radius: 50%; pointer-events: none; }
-  .scale-mark :global(.symbol) { width: 62px; height: 62px; float: none; margin: 0; }
-  .scale-copy { min-width: 0; }
-  .scale-copy p { margin: 0 0 10px; }
-  .scale-direction { font-size: clamp(19px, 3vw, 27px); color: var(--chapter); }
-  .scale-note { font-size: 14px; line-height: 1.8; color: var(--muted); }
-  .scale-actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
-  .scale-actions .action { padding-inline: 16px; text-align: center; }
-  @media (max-width: 560px) {
-    .scale-portal { grid-template-columns: 1fr; gap: 16px; padding: 18px; }
-    .scale-mark { width: 84px; height: 84px; }
-    .scale-mark :global(.symbol) { width: 48px; height: 48px; }
-  }
+  .scale-mark::before,.scale-orbit {content:"";position:absolute;pointer-events:none;border-radius:50%;inset:3%;border:1px solid color-mix(in srgb,var(--chapter) 23%,transparent);}
+  .scale-orbit{inset:12%;border-style:dashed;}
+  .scale-mark::before{transform:rotate(-28deg) scaleY(.7);}
+  .scale-mark :global(.symbol){width:70%;height:70%;float:none;margin:0;--symbol-phase:.64;}
+  .scale-portal:focus-within .scale-mark :global(.symbol),.scale-portal:hover .scale-mark :global(.symbol){--symbol-phase:.9;}
+  .scale-copy{min-width:0;max-width:390px;}
+  .scale-copy p{margin:0 0 10px;}
+  .scale-direction{font-size:clamp(18px,2.4vw,26px);color:var(--chapter);}
+  .scale-note{font-size:14px;line-height:1.8;color:var(--muted);}
+  .scale-actions{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:center;}
+  .scale-actions .action{padding-inline:16px;text-align:center;}
+  .scale-actions .text-link{display:inline-flex;align-items:center;min-height:44px;white-space:normal;}
+  @media(max-width:650px){.scale-portal{padding:16px 0 0;border-top:1px solid var(--line);}.scale-mark{width:150px;}}
 </style>

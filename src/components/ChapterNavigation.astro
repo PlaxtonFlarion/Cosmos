@@ -27,11 +27,11 @@ const chapterLabel = (universe: Universe) => mode === 'macrocosm' ? universe.tit
   .chapter-navigation { max-width: 1240px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 64px) 64px; }
   .chapter-navigation-overview { display: flex; justify-content: space-between; align-items: center; gap: 16px; border-top: 1px solid var(--line); padding: 20px 0; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
   .chapter-navigation-overview a { text-decoration: underline; text-underline-offset: 4px; }
-  .chapter-navigation-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .chapter-navigation-links a { display: flex; flex-direction: column; gap: 8px; padding: 20px; border: 1px solid var(--line); border-radius: 12px; min-width: 0; background: #0d1420; }
+  .chapter-navigation-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(12px,4vw,48px); }
+  .chapter-navigation-links a { display: flex; flex-direction: column; gap: 8px; padding: 24px 0; border-block: 1px solid var(--line); min-width: 0; background: transparent; }
   .chapter-navigation-links a:hover { border-color: var(--chapter); }
   .chapter-navigation-links span { color: var(--muted); font-size: 12px; }
-  .chapter-navigation-links strong { font-weight: 500; font-size: 20px; overflow-wrap: anywhere; }
+  .chapter-navigation-links strong { font-weight: 500; font-size: clamp(20px,3vw,32px); color: var(--chapter); overflow-wrap: anywhere; }
   .next { grid-column: 2; text-align: right; }
   @media (max-width: 450px) {
     .chapter-navigation-links { grid-template-columns: 1fr; }

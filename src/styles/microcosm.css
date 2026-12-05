@@ -20,3 +20,18 @@
 [data-lab-control] input { width: 100%; accent-color: var(--chapter); min-height: 44px; }
 .micro-result { color: var(--chapter, #b9d6ff) !important; font-weight: 600; }
 @media (max-width: 600px) { .micro-flow { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+
+/* 长篇文档与交互实验采用不同表面层级；桌面目录随阅读保留，窄屏回归自然文档流。 */
+.micro-docs{max-width:1240px;gap:24px;}
+.micro-reading{display:grid;gap:30px;min-width:0;}
+.micro-reading>.micro-panel:not([data-engineering]):not([data-micro-lab]){padding:28px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;}
+.micro-reading>.micro-panel:not([data-engineering]):not([data-micro-lab])>p{max-width:76ch;}
+.micro-toc a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;border-bottom:1px solid var(--line);}
+.micro-toc a:hover,.micro-toc a:focus-visible{border-color:var(--chapter);}
+@media(min-width:1100px){
+  .micro-docs{grid-template-columns:190px minmax(0,1fr);align-items:start;column-gap:clamp(24px,4vw,56px);}
+  .micro-docs>.notice{grid-column:1/-1;}
+  .micro-toc{position:sticky;top:24px;display:grid;gap:0;padding:0 12px 0 0;max-height:calc(100svh - 48px);overflow:auto;}
+  .micro-toc a{font-size:13px;}
+  .micro-reading{grid-column:2;}
+}
