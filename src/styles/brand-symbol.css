@@ -30,3 +30,23 @@
 @media (prefers-reduced-motion: reduce) {
   .brand-symbol { --symbol-phase: .5 !important; }
 }
+
+/* 同一滚动相位控制标识内部机械运动与观察视角；六章有各自的空间姿态。 */
+[data-motion-art]{--motion-roll:12deg;--motion-yaw:19deg;--motion-pitch:10deg;--motion-depth:8px;}
+[data-motion-art=light]{--motion-roll:-19deg;--motion-yaw:28deg;--motion-pitch:7deg;}
+[data-motion-art=time]{--motion-roll:8deg;--motion-yaw:-32deg;--motion-depth:13px;}
+[data-motion-art=space]{--motion-roll:24deg;--motion-yaw:15deg;--motion-pitch:19deg;}
+[data-motion-art=mind]{--motion-roll:-15deg;--motion-yaw:-18deg;--motion-pitch:-16deg;}
+[data-motion-art=connection]{--motion-roll:6deg;--motion-yaw:25deg;--motion-depth:11px;}
+.scale-horizon{position:absolute;inset:47% 0;pointer-events:none;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--chapter) 23%,transparent),transparent);height:1px;transform:rotate(-12deg);}
+@media(prefers-reduced-motion:no-preference){
+  :is(.scale-mark,.chapter-art)[data-motion-art][data-motion-ready]>.brand-symbol{--symbol-phase:var(--motion-phase,.6);transform:perspective(600px) translateY(calc(var(--motion-travel)*var(--motion-depth))) rotateX(calc(var(--motion-travel)*var(--motion-pitch) - var(--motion-y)*13deg)) rotateY(calc(var(--motion-travel)*var(--motion-yaw) + var(--motion-x)*20deg)) rotateZ(calc(var(--motion-travel)*var(--motion-roll))) scale(var(--motion-scale));transition:none;}
+  [data-motion-art][data-motion-ready] .brand-body{transition:none;transform:none;}
+  :is(.scale-mark,.chapter-art)[data-motion-art][data-motion-ready]::before{transform:translate(calc(var(--motion-x)*-6px),calc(var(--motion-y)*-4px)) rotate(calc(-24deg + var(--motion-travel)*24deg)) scaleY(.7);}
+  [data-motion-art][data-motion-ready] .scale-orbit{transform:rotate(calc(var(--motion-travel)*42deg + var(--motion-x)*12deg)) scaleX(calc(.88 + var(--motion-phase)*.12));}
+  [data-motion-art][data-motion-ready] .scale-horizon{transform:translateY(calc(var(--motion-travel)*-12px)) rotate(calc(-12deg + var(--motion-travel)*16deg));}
+  .chapter:focus-visible :is(.scale-mark,.chapter-art)[data-motion-art][data-motion-ready]>.brand-symbol,.scale-portal:focus-within :is(.scale-mark,.chapter-art)[data-motion-art][data-motion-ready]>.brand-symbol{--symbol-phase:.94;}
+  .chapter-index .chapter-index-enter span{display:inline-block;transition:transform 120ms ease-out;}
+  .chapter-index .chapter:hover .chapter-index-enter span,.chapter-index .chapter:focus-visible .chapter-index-enter span{transform:translate(3px,-3px);}
+  .action:active{transform:scale(.98);}
+}

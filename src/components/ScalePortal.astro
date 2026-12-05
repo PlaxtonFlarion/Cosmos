@@ -9,8 +9,9 @@ const inward = mode === 'macrocosm';
 const links = chapterLinks(universe.slug);
 ---
 <nav class="scale-portal" data-scale-portal={universe.slug} aria-label="尺度跃迁">
-  <div class="scale-mark" aria-hidden="true">
+  <div class="scale-mark" data-motion-art={universe.symbol} aria-hidden="true">
     <span class="scale-orbit"></span>
+    <span class="scale-horizon"></span>
     <Symbol kind={universe.symbol} instance="portal"/>
   </div>
   <div class="scale-copy">
@@ -37,7 +38,7 @@ const links = chapterLinks(universe.slug);
   .scale-orbit{inset:12%;border-style:dashed;}
   .scale-mark::before{transform:rotate(-28deg) scaleY(.7);}
   .scale-mark :global(.symbol){width:70%;height:70%;float:none;margin:0;--symbol-phase:.64;}
-  .scale-portal:focus-within .scale-mark :global(.symbol),.scale-portal:hover .scale-mark :global(.symbol){--symbol-phase:.9;}
+  .scale-portal:focus-within .scale-mark:not([data-motion-ready]) :global(.symbol),.scale-portal:hover .scale-mark:not([data-motion-ready]) :global(.symbol){--symbol-phase:.9;}
   .scale-copy{min-width:0;max-width:390px;}
   .scale-copy p{margin:0 0 10px;}
   .scale-direction{font-size:clamp(18px,2.4vw,26px);color:var(--chapter);}
@@ -47,3 +48,8 @@ const links = chapterLinks(universe.slug);
   .scale-actions .text-link{display:inline-flex;align-items:center;min-height:44px;white-space:normal;}
   @media(max-width:650px){.scale-portal{padding:16px 0 0;border-top:1px solid var(--line);}.scale-mark{width:150px;}}
 </style>
+
+<script>
+  import { mountChapterMotion } from '../engine/chapter-motion';
+  mountChapterMotion();
+</script>

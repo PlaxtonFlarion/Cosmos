@@ -25,7 +25,7 @@
 .chapter-art{min-width:0;display:grid;place-items:center;aspect-ratio:1;max-width:174px;position:relative;isolation:isolate;background:radial-gradient(circle,color-mix(in srgb,var(--chapter) 12%,transparent),transparent 68%);}
 .chapter-art::before{content:"";position:absolute;inset:9%;border-radius:50%;border:1px solid color-mix(in srgb,var(--chapter) 20%,transparent);transform:scaleY(.75) rotate(-20deg);pointer-events:none;}
 .chapter-art .symbol{width:82%;height:auto;--symbol-phase:.6;}
-.chapter:hover .chapter-art .symbol,.chapter:focus-visible .chapter-art .symbol{--symbol-phase:.94;}
+.chapter:hover .chapter-art:not([data-motion-ready]) .symbol,.chapter:focus-visible .chapter-art:not([data-motion-ready]) .symbol{--symbol-phase:.94;}
 .chapter-index-copy{min-width:0;display:grid;gap:8px;}
 .chapter-index-copy .eyebrow{letter-spacing:.09em;line-height:1.6;}
 .chapter-index .chapter h3{font-size:clamp(25px,3.5vw,42px);line-height:1.2;overflow-wrap:anywhere;}
