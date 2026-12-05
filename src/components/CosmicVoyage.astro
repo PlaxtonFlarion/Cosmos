@@ -1,4 +1,5 @@
 ---
+import Symbol from './Symbol.astro';
 import { universes } from '../content/universes';
 import { chapterStories } from '../content/chapter-stories';
 import GravityField from './GravityField.astro';
@@ -40,10 +41,11 @@ const scenes = {
     const initialStage = scene.stages[Math.round(scene.initial * (scene.stages.length - 1))];
     return <article class="voyage-chapter" id={'voyage-' + u.slug} data-voyage-chapter={u.slug} style={`--chapter:${u.color};--voyage-progress:${scene.initial}`} aria-labelledby={'voyage-title-' + u.slug}>
       <div class="voyage-viewport">
-        <div class="voyage-visual">
+        <div class="voyage-visual" data-voyage-visual>
           <div class="voyage-nebula" aria-hidden="true"></div>
           <div class="voyage-grid" aria-hidden="true"></div>
           <span class="voyage-index" aria-hidden="true">{u.number}</span>
+          <div class="voyage-mark" aria-hidden="true"><Symbol kind={u.symbol} instance="voyage"/></div>
           <div class="voyage-scene" data-voyage-scene aria-hidden="true">
             {u.slug === 'appserver' && <GravityField stage="order" timeline initialProgress={0.5} instance="voyage"/>}
             {u.slug === 'memrix' && <LightField stage="propagation" timeline initialProgress={0.3333333333333333} instance="voyage"/>}
@@ -62,7 +64,7 @@ const scenes = {
           <p class="voyage-headline">{story.headline}</p>
           <p>{story.intro}</p>
           <div class="voyage-control" data-voyage-control hidden>
-            <label for={'voyage-progress-' + u.slug}>场景进度</label>
+            <label for={'voyage-progress-' + u.slug}>场景进度</label><p class="voyage-gesture-hint">横向拖动标识或拖动滑块，直接接管场景。</p>
             <input id={'voyage-progress-' + u.slug} data-voyage-progress type="range" min="0" max={(scene.stages.length - 1) * 100} step="1" value={Math.round(scene.initial * (scene.stages.length - 1) * 100)} aria-valuetext={initialStage.title}/>
             <div class="voyage-control-row"><span data-voyage-percent>{Math.round(scene.initial * 100)}%</span><button type="button" data-voyage-follow aria-pressed="true">跟随滚动</button></div>
           </div>

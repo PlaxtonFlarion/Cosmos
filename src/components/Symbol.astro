@@ -1,11 +1,128 @@
 ---
-const { kind } = Astro.props;
+import type { Universe } from '../content/universes';
+import '../styles/brand-symbol.css';
+
+interface Props { kind: Universe['symbol']; instance?: string }
+const { kind, instance = 'mark' } = Astro.props;
+const prefix = 'glyph-' + kind + '-' + instance;
+const paint = (name: string) => 'url(#' + prefix + '-' + name + ')';
 ---
-<svg class="symbol" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width=".9" aria-hidden="true">
-{kind==='orbit' && <><circle cx="50" cy="50" r="11"/>{Array.from({length:8},(_,i)=><ellipse cx="50" cy="50" rx={22+i*3} ry={8+i*3} transform={`rotate(${i*23} 50 50)`} opacity=".65"/>)}</>}
-{kind==='light' && <><circle cx="50" cy="50" r="8" fill="currentColor"/>{Array.from({length:32},(_,i)=><path d={`M50 38V${7+i%4*5}`} transform={`rotate(${i*360/32} 50 50)`} opacity=".75"/>)}</>}
-{kind==='time' && <>{Array.from({length:11},(_,i)=><ellipse cx={22+i*5.6} cy="50" rx="14" ry="31" transform={`rotate(-24 ${22+i*5.6} 50)`} opacity={.3+i*.06}/>)}</>}
-{kind==='space' && <>{Array.from({length:12},(_,i)=><><path d={`M7 ${20+i*5} Q35 ${i*5-8},52 ${25+i*5} T93 ${20+i*5}`}/><path d={`M${8+i*7.6} 20 Q${20+i*5.3} 48,${8+i*7.6} 80`} opacity=".5"/></>)}</>}
-{kind==='mind' && <>{Array.from({length:44},(_,i)=>{const x=50+Math.cos(i*2.4)*Math.sqrt(i/44)*40,y=50+Math.sin(i*2.4)*Math.sqrt(i/44)*40;return <><path d={`M${x} ${y} Q50 50 ${50+Math.cos((i+8)*2.4)*34} ${50+Math.sin((i+8)*2.4)*34}`} opacity=".45"/><circle cx={x} cy={y} r="1" fill="currentColor"/></>})}<circle cx="50" cy="50" r="4" fill="currentColor"/></>}
-{kind==='connection' && <><circle cx="17" cy="25" r="8"/><circle cx="83" cy="75" r="10"/>{Array.from({length:12},(_,i)=><path d={`M17 25 Q${30+i*4} ${i*8-10},83 75`} opacity=".55"/>)}</>}
+<svg class="symbol brand-symbol" data-brand-symbol={kind} viewBox="0 0 160 160" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id={prefix + '-metal'} x1=".12" y1="0" x2=".88" y2="1">
+      <stop stop-color="#f5f8ff"/><stop offset=".19" stop-color="currentColor"/><stop offset=".48" stop-color="#536580"/><stop offset=".7" stop-color="currentColor"/><stop offset="1" stop-color="#233245"/>
+    </linearGradient>
+    <linearGradient id={prefix + '-dark'} x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="currentColor" stop-opacity=".85"/><stop offset=".45" stop-color="#24374e"/><stop offset="1" stop-color="#0a111e"/>
+    </linearGradient>
+    <linearGradient id={prefix + '-glass'} x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#f4fbff" stop-opacity=".88"/><stop offset=".32" stop-color="currentColor" stop-opacity=".55"/><stop offset=".64" stop-color="currentColor" stop-opacity=".16"/><stop offset="1" stop-color="#37536e" stop-opacity=".52"/>
+    </linearGradient>
+    <radialGradient id={prefix + '-core'} cx=".34" cy=".28" r=".8">
+      <stop stop-color="#fff"/><stop offset=".28" stop-color="currentColor"/><stop offset=".72" stop-color="#536580"/><stop offset="1" stop-color="#101b30"/>
+    </radialGradient>
+    <linearGradient id={prefix + '-beam'}>
+      <stop stop-color="currentColor" stop-opacity=".08"/><stop offset=".48" stop-color="#fff" stop-opacity=".92"/><stop offset="1" stop-color="currentColor" stop-opacity=".18"/>
+    </linearGradient>
+  </defs>
+  <!-- 每枚标识有独立轮廓、负空间及可动部件；共用材质而非共用形状。 -->
+  <g class="brand-body">
+  {kind === 'orbit' && <>
+    <!-- 引力：两条在核心前后交错的倾斜实体轨道。 -->
+    <g class="brand-orbit-back brand-articulation">
+      <path d="M24 110 C-1 72 45 22 105 21 C135 21 149 40 139 61 C130 25 84 33 52 55 C24 74 17 96 24 110Z" fill={paint('dark')}/>
+      <path d="M24 110 C-1 72 45 22 105 21 C135 21 149 40 139 61" fill="none" stroke="currentColor" stroke-opacity=".65" stroke-width="1.3"/>
+      <path d="M36 30 C75 4 142 43 139 93 C137 113 122 129 106 131 C127 108 118 73 92 49 C70 29 50 25 36 30Z" fill={paint('metal')}/>
+    </g>
+    <circle cx="80" cy="80" r="25" fill="#080e1b" stroke="currentColor" stroke-opacity=".3" stroke-width="1"/>
+    <circle cx="80" cy="80" r="18" fill={paint('core')}/>
+    <path d="M66 76 Q72 61 86 65" stroke="#fff" stroke-opacity=".8" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <g class="brand-orbit-front brand-counter">
+      <path d="M139 61 C164 104 102 147 49 139 C22 135 12 120 24 98 C31 122 67 125 102 108 C130 94 143 75 139 61Z" fill={paint('metal')}/>
+      <path d="M24 98 C31 122 67 125 102 108 C130 94 143 75 139 61" stroke="#eef4ff" stroke-opacity=".7" stroke-width="1.2" fill="none"/>
+      <path d="M106 131 C65 156 13 106 20 65 C22 48 29 38 36 30 C24 58 42 96 68 116 C83 127 95 133 106 131Z" fill={paint('dark')} stroke="currentColor" stroke-opacity=".55" stroke-width=".8"/>
+    </g>
+  </>}
+  {kind === 'light' && <>
+    <!-- 光：一颗切割棱镜，而非太阳式放射线。 -->
+    <g class="brand-articulation brand-prism-rays" fill="none" stroke-linecap="round">
+      <path d="M9 105 L62 84" stroke={paint('beam')} stroke-width="3.5"/>
+      <path d="M97 70 L150 21 M100 77 L151 52 M102 84 L151 84 M98 91 L148 114" stroke="currentColor" stroke-width="1.5" stroke-opacity=".7"/>
+      <path d="M97 70 L150 21 L151 52 L100 77Z" fill="currentColor" fill-opacity=".1" stroke="none"/>
+      <path d="M100 77 L151 52 L151 84 L102 84Z" fill="#fff" fill-opacity=".09" stroke="none"/>
+    </g>
+    <g class="brand-prism brand-counter">
+      <path d="M76 16 L127 105 L76 136 L24 105Z" fill={paint('dark')} stroke="currentColor" stroke-width="1.2"/>
+      <path d="M76 16 L127 105 L79 91Z" fill={paint('glass')} stroke="#fff" stroke-opacity=".48"/>
+      <path d="M76 16 L79 91 L24 105Z" fill={paint('metal')} stroke="currentColor" stroke-opacity=".9"/>
+      <path d="M24 105 L79 91 L76 136Z" fill={paint('dark')} stroke="currentColor" stroke-opacity=".45"/>
+      <path d="M79 91 L127 105 L76 136Z" fill={paint('glass')} stroke="currentColor" stroke-opacity=".45"/>
+      <path d="M24 105 L79 91 L127 105 M79 91 L76 16" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.4"/>
+      <path d="M61 84 L79 91 L98 77" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    </g>
+  </>}
+  {kind === 'time' && <>
+    <!-- 时间：三片不同深度的折叠时窗，逐层错开形成连续负空间。 -->
+    <g class="brand-time-rear brand-articulation">
+      <path d="M87 17 L141 44 V106 L112 123 V62 L58 35Z M94 39 L122 53 V87 L112 93 V62Z" fill={paint('dark')} fill-rule="evenodd" stroke="currentColor" stroke-opacity=".65"/>
+      <path d="M87 17 L141 44 L131 50 L77 23Z" fill={paint('metal')}/>
+    </g>
+    <g class="brand-time-middle brand-counter">
+      <path d="M66 28 L120 55 V117 L91 134 V73 L37 46Z M73 50 L101 64 V98 L91 104 V73Z" fill={paint('glass')} fill-rule="evenodd" stroke="currentColor" stroke-opacity=".8"/>
+      <path d="M66 28 L120 55 L110 61 L56 34Z" fill={paint('metal')}/>
+    </g>
+    <g class="brand-time-front">
+      <path d="M45 39 L99 66 V128 L70 145 V84 L16 57Z M52 61 L80 75 V109 L70 115 V84Z" fill={paint('metal')} fill-rule="evenodd" stroke="currentColor" stroke-width="1"/>
+      <path d="M16 57 L70 84 V145" fill="none" stroke="#f4f8ff" stroke-opacity=".84" stroke-width="1.3"/>
+    </g>
+    <path class="brand-time-trace" d="M26 110 L54 94 L80 80 L109 64 L137 48" fill="none" stroke={paint('beam')} stroke-width="2.8" stroke-linecap="round"/>
+  </>}
+  {kind === 'space' && <>
+    <!-- 空间：两条有厚度的织带穿过同一结点，前后遮挡产生拓扑感。 -->
+    <g class="brand-articulation brand-weave">
+      <path d="M79 14 C108 13 143 38 144 65 C145 89 119 109 96 103 C75 98 65 74 44 73 C32 73 22 80 16 93 C13 64 37 42 64 49 C88 55 98 83 116 80 C130 78 127 58 113 43 C104 32 91 20 79 14Z" fill={paint('metal')} stroke="currentColor" stroke-width=".9"/>
+      <path d="M79 14 C108 13 143 38 144 65 C145 89 119 109 96 103" stroke="#f6fbff" stroke-opacity=".7" fill="none" stroke-width="1.1"/>
+      <path d="M16 93 C24 126 52 145 80 145 C108 145 132 122 127 99 C121 77 94 70 80 85 C64 103 49 107 39 95 C29 83 40 67 54 64 C41 54 26 65 19 77Z" fill={paint('dark')} stroke="currentColor" stroke-opacity=".8"/>
+    </g>
+    <g class="brand-counter brand-weave-front">
+      <path d="M80 145 C106 144 132 122 127 99 C122 78 96 70 80 85 C61 105 43 105 32 89 C35 117 57 134 76 124 C93 116 94 101 106 103 C121 108 107 133 80 145Z" fill={paint('glass')} stroke="currentColor" stroke-opacity=".85"/>
+      <path d="M32 89 C43 105 61 105 80 85 C96 70 122 78 127 99" fill="none" stroke="#e8fff9" stroke-opacity=".8" stroke-width="1.3"/>
+      <path d="M51 31 L80 45 L110 31 L80 17Z" fill={paint('dark')} stroke="currentColor" stroke-opacity=".4"/>
+    </g>
+  </>}
+  {kind === 'mind' && <>
+    <!-- 意识：三个候选晶体围绕空心决策核，只有一条路径穿过边界。 -->
+    <g class="brand-articulation brand-mind-branches">
+      <path d="M80 10 L108 48 L80 65 L52 48Z" fill={paint('metal')} stroke="currentColor" stroke-opacity=".8"/>
+      <path d="M80 10 V43 L108 48 M80 43 L52 48" fill="none" stroke="#fff" stroke-opacity=".6"/>
+      <path d="M12 105 L33 61 L65 76 L63 108Z" fill={paint('dark')} stroke="currentColor" stroke-opacity=".8"/>
+      <path d="M12 105 L43 92 L33 61 M43 92 L63 108" fill="none" stroke="currentColor" stroke-opacity=".6"/>
+      <path d="M148 105 L127 61 L95 76 L97 108Z" fill={paint('glass')} stroke="currentColor" stroke-opacity=".8"/>
+      <path d="M148 105 L117 92 L127 61 M117 92 L97 108" fill="none" stroke="#fff" stroke-opacity=".6"/>
+    </g>
+    <g class="brand-counter brand-mind-core">
+      <path d="M80 49 L108 65 V96 L80 113 L52 96 V65Z M80 68 L68 75 V88 L80 95 L92 88 V75Z" fill={paint('metal')} fill-rule="evenodd" stroke="currentColor" stroke-width="1"/>
+      <path d="M80 68 L92 75 V88 L80 95 L68 88 V75Z" fill="#0a111d" stroke="#fff" stroke-opacity=".7"/>
+      <path d="M80 113 V137" fill="none" stroke={paint('beam')} stroke-width="3"/>
+      <path d="M69 130 L80 145 L91 130" stroke="currentColor" stroke-width="1.4" fill="none"/>
+    </g>
+    <path d="M35 126 H65 M95 126 H125" stroke="currentColor" stroke-opacity=".55" stroke-dasharray="2 3" stroke-width="1.1"/>
+  </>}
+  {kind === 'connection' && <>
+    <!-- 连接：双体对称的实体弧面围绕共同的桥，区别于普通链条图标。 -->
+    <g class="brand-articulation brand-binary-left">
+      <path d="M70 29 C41 16 13 39 13 70 C13 103 43 123 70 110 L70 91 C51 103 32 88 32 70 C32 51 52 40 70 49Z" fill={paint('metal')} stroke="currentColor" stroke-opacity=".8"/>
+      <path d="M70 29 C41 16 13 39 13 70 C13 103 43 123 70 110" fill="none" stroke="#fff" stroke-opacity=".64"/>
+      <circle cx="48" cy="70" r="6" fill={paint('core')}/>
+    </g>
+    <g class="brand-counter brand-binary-right">
+      <path d="M90 50 C119 37 147 60 147 91 C147 124 117 144 90 131 L90 112 C109 124 128 109 128 91 C128 72 108 61 90 70Z" fill={paint('glass')} stroke="currentColor" stroke-width="1.1"/>
+      <path d="M90 50 C119 37 147 60 147 91 C147 124 117 144 90 131" stroke="#fff" stroke-opacity=".55" fill="none"/>
+      <circle cx="112" cy="91" r="6" fill={paint('core')}/>
+    </g>
+    <path d="M47 65 C73 65 75 87 113 87 L113 96 C81 96 73 74 47 74Z" fill={paint('metal')}/>
+    <path class="brand-signal" d="M48 70 C73 70 80 91 112 91" fill="none" stroke="#f1fdff" stroke-width="2" stroke-dasharray="5 42" stroke-linecap="round"/>
+    <path d="M73 57 L86 57 M74 105 L87 105" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".7"/>
+  </>}
+  </g>
 </svg>

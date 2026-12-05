@@ -35,7 +35,7 @@ const stars = Array.from({ length: 120 }, (_, i) => ({
       <article id={anchor} class="atlas-sector" tabindex="-1" style={`--chapter:${universe.color}`} aria-labelledby={`${anchor}-title`}>
         <div class="sector-heading">
           <div><p class="eyebrow">CHAPTER {universe.number} / {universe.name}</p><h2 id={`${anchor}-title`}>{universe.title}</h2></div>
-          <Symbol kind={universe.symbol}/>
+          <Symbol kind={universe.symbol} instance="atlas"/>
         </div>
         <p class="sector-story">{universe.story}</p>
         <p class="sector-concepts">{universe.concepts.join(' · ')}</p>

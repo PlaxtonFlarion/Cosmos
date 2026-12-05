@@ -1,0 +1,32 @@
+@property --symbol-phase {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: .5;
+}
+/* 统一实体材质，按产品语义定义不同的机械运动；默认姿态可独立作为品牌标识。 */
+.brand-symbol { overflow: visible; display: block; color: var(--chapter, #d6e2f8); --symbol-phase: .5; }
+.brand-body, .brand-articulation, .brand-counter, .brand-time-front { transform-box: view-box; transform-origin: 50% 50%; }
+.brand-symbol[data-brand-symbol="orbit"] .brand-articulation { transform: rotate(calc((var(--symbol-phase) - .5) * 42deg)); }
+.brand-symbol[data-brand-symbol="orbit"] .brand-counter { transform: rotate(calc((var(--symbol-phase) - .5) * -32deg)); }
+.brand-symbol[data-brand-symbol="light"] .brand-prism-rays { transform: rotate(calc((var(--symbol-phase) - .5) * 24deg)); opacity: calc(.55 + var(--symbol-phase) * .45); }
+.brand-symbol[data-brand-symbol="light"] .brand-prism { transform: rotate(calc((var(--symbol-phase) - .5) * -13deg)); }
+.brand-symbol[data-brand-symbol="time"] .brand-time-rear { transform: translate(calc((var(--symbol-phase) - .5) * 17px),calc((var(--symbol-phase) - .5) * -12px)); }
+.brand-symbol[data-brand-symbol="time"] .brand-time-front { transform: translate(calc((var(--symbol-phase) - .5) * -17px),calc((var(--symbol-phase) - .5) * 12px)); }
+.brand-symbol[data-brand-symbol="time"] .brand-time-trace { opacity: calc(.3 + var(--symbol-phase) * .7); }
+.brand-symbol[data-brand-symbol="space"] .brand-weave { transform: rotate(calc((var(--symbol-phase) - .5) * 29deg)) scale(calc(.9 + var(--symbol-phase) * .2)); }
+.brand-symbol[data-brand-symbol="space"] .brand-weave-front { transform: rotate(calc((var(--symbol-phase) - .5) * -22deg)); }
+.brand-symbol[data-brand-symbol="mind"] .brand-mind-branches { transform: rotate(calc((var(--symbol-phase) - .5) * 34deg)) scale(calc(1.1 - var(--symbol-phase) * .2)); }
+.brand-symbol[data-brand-symbol="mind"] .brand-mind-core { transform: scale(calc(.85 + var(--symbol-phase) * .3)); }
+.brand-symbol[data-brand-symbol="connection"] .brand-binary-left { transform: translateX(calc((var(--symbol-phase) - .5) * 14px)); }
+.brand-symbol[data-brand-symbol="connection"] .brand-binary-right { transform: translateX(calc((var(--symbol-phase) - .5) * -14px)); }
+.brand-symbol[data-brand-symbol="connection"] .brand-signal { stroke-dashoffset: calc(-42 * var(--symbol-phase)); }
+@media (prefers-reduced-motion: no-preference) {
+  /* 仅在静态目录的主动悬停/焦点时活动；旅程的姿态直接受输入控制，不叠加 CSS 延迟。 */
+  .chapter .brand-symbol { transition: --symbol-phase 180ms cubic-bezier(.2,.8,.2,1); }
+  .chapter:hover .brand-symbol, .chapter:focus-visible .brand-symbol { --symbol-phase: .86; }
+  .chapter .brand-body { transition: transform 160ms cubic-bezier(.2,.8,.2,1); }
+  .chapter:hover .brand-body, .chapter:focus-visible .brand-body { transform: scale(1.08) rotate(-5deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-symbol { --symbol-phase: .5 !important; }
+}
