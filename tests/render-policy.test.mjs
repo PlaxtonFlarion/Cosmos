@@ -54,3 +54,16 @@ test('画质滞回、连续慢帧降级、较长稳定快帧恢复，像素预�
   }
   assert.equal(feed(24,5),1);assert.equal(q.name,'ultra');
 });
+
+test('CPU 提交耗时只允许保守降档，不作为 GPU 恢复证据',()=>{
+  const q=adaptiveQuality();
+  for(let i=0;i<60;i++)q.sample(28,'cpu-submit');
+  assert.equal(q.name,'performance');assert.equal(q.detail,.45);
+  for(let i=0;i<500;i++)q.sample(2,'cpu-submit');
+  assert.equal(q.name,'performance');
+  for(let i=0;i<26;i++)q.sample(2,'gpu');
+  assert.equal(q.name,'performance');
+  assert.equal(q.sample(2,'gpu'),true);assert.equal(q.name,'balanced');assert.equal(q.detail,.75);
+  for(let i=0;i<39;i++)q.sample(2,'gpu');
+  assert.equal(q.name,'ultra');assert.equal(q.detail,1);
+});

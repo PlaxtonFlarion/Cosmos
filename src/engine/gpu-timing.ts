@@ -37,7 +37,7 @@ export function createGpuTiming(gl:WebGL2RenderingContext){
     },
     end(now:number):number|null{
       if(started&&extension&&!gl.isContextLost()){gl.endQuery(extension.TIME_ELAPSED_EXT);started=false;submitted=now;epoch=0;}
-      return extension?null:Math.max(0,now-cpuStart);
+      return extension||gl.isContextLost()?null:Math.max(0,now-cpuStart);
     },
     dispose(){release();extension=null;},
   };

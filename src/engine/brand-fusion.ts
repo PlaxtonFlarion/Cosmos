@@ -19,7 +19,7 @@ export function createBrandFusion(){
   geometry.setAttribute('aCenterFrom',centerFrom);geometry.setAttribute('aCenterTo',centerTo);
   const material=new ShaderMaterial({
     side:DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true,
-    uniforms:{uMix:{value:0},uArc:{value:0},uOpacity:{value:0},uFocus:{value:5.8},uAperture:{value:.5},uRig:{value:new Vector4(0,0,1,.25)},uRadiance:{value:new Vector4(.08,.2,.4,1)},uFrom:{value:new Color()},uTo:{value:new Color()}},
+    uniforms:{uMix:{value:0},uArc:{value:0},uOpacity:{value:0},uFocus:{value:5.8},uAperture:{value:.5},uRig:{value:new Vector4(0,0,1,.25)},uRadiance:{value:new Vector4(.08,.2,.4,1)},uDetail:{value:1},uFrom:{value:new Color()},uTo:{value:new Color()}},
     vertexShader:`
       attribute vec3 aTo;attribute vec3 aArc;attribute vec3 aCenterFrom;attribute vec3 aCenterTo;
       uniform float uMix;uniform float uArc;
@@ -56,7 +56,7 @@ export function createBrandFusion(){
       }
       material.uniforms.uFrom.value.set(a);material.uniforms.uTo.value.set(b);},
     focus(distance:number,aperture:number){material.uniforms.uFocus.value=distance;material.uniforms.uAperture.value=aperture;},
-    light(rig:LightRig,radiance:Radiance){material.uniforms.uRig.value.set(...rig);material.uniforms.uRadiance.value.set(...radiance);},
+    light(rig:LightRig,radiance:Radiance,detail:number){material.uniforms.uRig.value.set(...rig);material.uniforms.uRadiance.value.set(...radiance);material.uniforms.uDetail.value=detail;},
     pose(progress:number){const p=fusionPhase(progress);material.uniforms.uMix.value=p.mix;material.uniforms.uArc.value=p.arc;material.uniforms.uOpacity.value=p.opacity;root.visible=p.opacity>.001;return p;},
     dispose(){geometry.dispose();material.dispose();}
   };

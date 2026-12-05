@@ -8,24 +8,25 @@ export type BrandFrame = {
   inspection?: InspectionView;
   fusion?:{kind:BrandKind;color:string};
 };
-export type BrandRenderer = { show: (frame: BrandFrame | null) => void; dispose: () => void };
+export type BrandRenderer = { show: (frame: BrandFrame | null,wake?:()=>void) => void; dispose: () => void };
 export function isBrandKind(value: string | undefined): value is BrandKind {
   return brandKinds.some(kind => kind === value);
 }
 
 export function createBrandStage(load: () => Promise<{ createBrandRenderer: () => BrandRenderer }>) {
   let latest: BrandFrame | null = null;
+  let wake:(()=>void)|undefined;
   let renderer: BrandRenderer | undefined;
   let requested = false;
   let factory:(()=>BrandRenderer)|undefined;
   let disposed = false;
   function fail(error:unknown){if(disposed)return;factory=undefined;renderer?.dispose();renderer=undefined;console.warn('三维标识不可用，保留矢量标识。',error);}
-  function mount(){if(!latest||!factory||disposed)return;try{renderer=factory();renderer.show(latest);}catch(error){fail(error);}}
+  function mount(){if(!latest||!factory||disposed)return;try{renderer=factory();renderer.show(latest,wake);}catch(error){fail(error);}}
   return {
-    show(frame: BrandFrame | null) {
+    show(frame: BrandFrame | null,requestFrame?:()=>void) {
       if (disposed) return;
-      latest = frame;
-      if (renderer) { renderer.show(frame); return; }
+      latest = frame;wake=frame?requestFrame:undefined;
+      if (renderer) { renderer.show(frame,wake); return; }
       if(!frame)return;
       if(factory){mount();return;}
       if(requested)return;
@@ -39,7 +40,7 @@ export function createBrandStage(load: () => Promise<{ createBrandRenderer: () =
     },
     dispose() {
       disposed = true;
-      latest = null;
+      latest = null;wake=undefined;
       factory=undefined;renderer?.dispose();renderer=undefined;
     },
   };

@@ -32,3 +32,12 @@ test('加载调用保持原时序，最新帧在已完成 Promise 的下一微�
   await pending;await Promise.resolve();assert.deepEqual(frames,[b]);
   stage.dispose();
 });
+
+test('异步挂载使用最新帧队列唤醒回调，离屏清除旧回调',async()=>{
+  let resolve;const frames=[],a=()=>{},b=()=>{};
+  const stage=createBrandStage(()=>new Promise(r=>resolve=r));
+  stage.show({kind:'orbit'},a);stage.show({kind:'light'},b);
+  resolve({createBrandRenderer:()=>({show:(frame,wake)=>frames.push([frame,wake]),dispose(){}})});
+  await flush();assert.deepEqual(frames,[[{kind:'light'},b]]);
+  stage.show(null,a);assert.deepEqual(frames.at(-1),[null,undefined]);stage.dispose();
+});

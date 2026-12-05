@@ -19,7 +19,7 @@ export function createBrandEnvironment() {
     depthTest:false,depthWrite:false,toneMapped:false,
     uniforms:{
       uMode:{value:0},uNextMode:{value:0},uTransition:{value:0},uNextAccent:{value:new Color()},uNextTint:{value:new Color()},uRig:{value:new Vector4()},uProgress:{value:0},uAspect:{value:1},
-      uForm:{value:new Vector4()},uNextForm:{value:new Vector4()},uDimension:{value:new Vector4()},uLayerSpace:{value:new Vector4()},uDimensionLens:{value:new Vector4()},uTraversal:{value:new Vector4()},uRadiance:{value:new Vector4()},uFraming:{value:new Vector4()},uLook:{value:new Vector2()},uDepth:{value:new Vector4()},uTint:{value:new Color()},uAccent:{value:new Color()},uCinema:{value:new Vector4()},
+      uForm:{value:new Vector4()},uNextForm:{value:new Vector4()},uDimension:{value:new Vector4()},uLayerSpace:{value:new Vector4()},uDimensionLens:{value:new Vector4()},uTraversal:{value:new Vector4()},uRadiance:{value:new Vector4()},uDetail:{value:1},uFraming:{value:new Vector4()},uLook:{value:new Vector2()},uDepth:{value:new Vector4()},uTint:{value:new Color()},uAccent:{value:new Color()},uCinema:{value:new Vector4()},
     },
   });
   const root=new Group();
@@ -51,14 +51,14 @@ export function createBrandEnvironment() {
   shellGeometry.setAttribute('aAcross',new Float32BufferAttribute(topology.across,1));shellGeometry.setIndex(Array.from(topology.index));
   const shellMaterial=new ShaderMaterial({vertexShader:structureVertex,fragmentShader:structureFragment,side:DoubleSide,transparent:true,depthWrite:false,depthTest:true,
     uniforms:{uTint:dustMaterial.uniforms.uTint,uRig:material.uniforms.uRig,uCinema:material.uniforms.uCinema,uProgress:material.uniforms.uProgress,
-      uRadiance:material.uniforms.uRadiance,uProtection:{value:new Vector4()},uArchitecture:{value:new Vector4()},uDimension:material.uniforms.uDimension,uDimensionLens:material.uniforms.uDimensionLens}});
+      uRadiance:material.uniforms.uRadiance,uDetail:material.uniforms.uDetail,uProtection:{value:new Vector4()},uArchitecture:{value:new Vector4()},uDimension:material.uniforms.uDimension,uDimensionLens:material.uniforms.uDimensionLens}});
   shellMaterial.forceSinglePass=true;
   const shell=new Mesh(shellGeometry,shellMaterial);shell.frustumCulled=false;shell.renderOrder=-5;field.add(shell);
   let key='';
   const nextTint=new Color();
   return {
     root,
-    pose(frame:BrandFrame,aspect:number,distance:number,focus:number,ratio:number,rig:LightRig,transition:number,framing:CinemaFraming,projectionX:number,projectionY:number,flight:[number,number,number,number],radiance:Radiance){
+    pose(frame:BrandFrame,aspect:number,distance:number,focus:number,ratio:number,rig:LightRig,transition:number,framing:CinemaFraming,projectionX:number,projectionY:number,flight:[number,number,number,number],radiance:Radiance,detail:number){
       const u=material.uniforms;
       const next=frame.kind+':'+frame.color+'>'+String(frame.fusion?.kind)+':'+String(frame.fusion?.color);
       if(next!==key){
@@ -73,7 +73,7 @@ export function createBrandEnvironment() {
         key=next;
       }
       u.uAspect.value=aspect;
-      u.uTraversal.value.set(...flight);u.uRadiance.value.set(...radiance);
+      u.uTraversal.value.set(...flight);u.uRadiance.value.set(...radiance);u.uDetail.value=detail;
       const progress=frame.fusion?1:frame.progress;
       u.uProgress.value=progress;
       const targetKind=frame.fusion?.kind;

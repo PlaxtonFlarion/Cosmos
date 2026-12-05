@@ -5,12 +5,12 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
   test.setTimeout(210_000);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.addInitScript(()=>{
-    window.brandContexts=0;window.brandDraws=0;window.brandPointDraws=0;window.cinemaPointDraws=0;window.brandTrailDraws=0;window.deformationUniforms=[];window.depthUniforms=[];window.rigUniforms=[];window.machiningAttributes=0;window.framingUniforms=[];window.lifeUniforms=[];window.generationUniforms=[];window.packedAttributes=[];window.worldForms=[];window.worldStructureDraws=0;window.worldProtection=[];window.architectureMaterials=[];window.dimensionFields=[];window.layerSpaces=[];window.energyPrograms=new Set();window.dimensionLenses=[];window.radiancePrograms=new Set();window.radianceValues=new Map();
+    window.brandContexts=0;window.brandDraws=0;window.brandPointDraws=0;window.cinemaPointDraws=0;window.brandTrailDraws=0;window.deformationUniforms=[];window.depthUniforms=[];window.rigUniforms=[];window.machiningAttributes=0;window.framingUniforms=[];window.lifeUniforms=[];window.generationUniforms=[];window.packedAttributes=[];window.worldForms=[];window.worldStructureDraws=0;window.worldProtection=[];window.architectureMaterials=[];window.dimensionFields=[];window.layerSpaces=[];window.energyPrograms=new Set();window.dimensionLenses=[];window.radiancePrograms=new Set();window.radianceValues=new Map();window.detailValues=[];
     const names=new WeakMap();
     const locate=WebGL2RenderingContext.prototype.getUniformLocation;
     WebGL2RenderingContext.prototype.getUniformLocation=function(program,name){const location=locate.call(this,program,name);if(location&&this.canvas.classList.contains('brand-webgl')){names.set(location,name);if(name==='uRadiance'){window.radiancePrograms.add(program);window.radianceValues.set(location,undefined);}}return location;};
     const uniform=WebGL2RenderingContext.prototype.uniform1f;
-    WebGL2RenderingContext.prototype.uniform1f=function(location,value){if(location&&names.get(location)==='uDeformation')window.deformationUniforms.push(value);if(location&&names.get(location)==='uGeneration')window.generationUniforms.push(value);return uniform.call(this,location,value);};
+    WebGL2RenderingContext.prototype.uniform1f=function(location,value){if(location&&names.get(location)==='uDeformation')window.deformationUniforms.push(value);if(location&&names.get(location)==='uGeneration')window.generationUniforms.push(value);if(location&&names.get(location)==='uDetail')window.detailValues.push(value);return uniform.call(this,location,value);};
     const uniform4=WebGL2RenderingContext.prototype.uniform4f;
     WebGL2RenderingContext.prototype.uniform4f=function(location,x,y,z,w){
       if(location&&names.get(location)==='uDepth')window.depthUniforms.push([x,y,z,w]);
@@ -117,6 +117,7 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
   expect(await page.evaluate(()=>window.machiningAttributes)).toBeGreaterThan(0);
   expect(await page.evaluate(()=>window.energyPrograms.size)).toBeGreaterThanOrEqual(2);
   expect(await page.evaluate(()=>window.radiancePrograms.size)).toBeGreaterThanOrEqual(3);
+  expect(await page.evaluate(()=>window.detailValues.length>0&&window.detailValues.every(v=>[1,.75,.45].some(x=>Math.abs(v-x)<1e-5)))).toBe(true);
   expect(await page.evaluate(()=>new Set(window.packedAttributes).size)).toBeGreaterThanOrEqual(4);
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(page.locator('[data-brand-ready]')).toHaveCount(0);

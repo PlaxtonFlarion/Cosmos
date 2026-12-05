@@ -1,3 +1,5 @@
+import {releaseAll} from './render-resources.ts';
+
 /** 最多两个实体；成组预约先保留命中的端点，再释放非本组资源，绝不临时持有第三个。 */
 export function createBrandCache<T>(create:(key:string)=>T,release:(value:T)=>void) {
   const entries=new Map<string,T>();
@@ -26,6 +28,6 @@ export function createBrandCache<T>(create:(key:string)=>T,release:(value:T)=>vo
     get size(){return entries.size;},
     acquire,
     get(key:string){return acquire([key])[0];},
-    clear(){for(const key of entries.keys())evict(key);},
+    clear(){releaseAll([...entries.keys()].map(key=>()=>evict(key)));},
   };
 }

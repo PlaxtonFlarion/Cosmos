@@ -241,7 +241,7 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
     if (suspended || document.hidden || signal.aborted) return;
     if(gallery?.open){
       items.forEach(item=>item.pause());
-      brand?.show(gallery.frame(now));
+      brand?.show(gallery.frame(now),schedule);
       return;
     }
     const height = window.innerHeight;
@@ -282,7 +282,7 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
       best=visible;
       nextBrand={host:node,kind,color:node.dataset.fusionColor??'#d6e2f8',width:rect.width,height:rect.height,progress:continuumProgress(rect.top,rect.height,height),x:0,y:0,fusion:{kind:to,color:node.dataset.fusionTarget??'#d6e2f8'}};
     }
-    brand?.show(nextBrand);
+    brand?.show(nextBrand,schedule);
     if (animating) schedule();
     if (nearest !== active) {
       active = nearest;

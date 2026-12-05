@@ -9,6 +9,7 @@ import {cinemaRig,blendRig} from './brand-world';
 import {blendDimensionOptics} from './dimension-lens';
 import {traversalCamera,traversalFlight} from './traversal-camera';
 import {radianceState} from './radiance';
+import {releaseAll} from './render-resources';
 import { brandOptics,cinemaFraming,blendFraming,framingOffset } from './brand-choreography';
 import type { BrandFrame, BrandRenderer } from './brand-stage';
 
@@ -38,6 +39,7 @@ export function createBrandRenderer(): BrandRenderer {
   let fusion:ReturnType<typeof createBrandFusion>|undefined;
   let fusionKey='';
   let active: BrandFrame | null = null;
+  let wake:(()=>void)|undefined;
   let model = '';
   let last = '';
   let width = 0, height = 0, ratio = 0;
@@ -56,11 +58,13 @@ export function createBrandRenderer(): BrandRenderer {
     model = '';
   }
   function clearModel() {
-    detachModel();cache.clear();
-    if(fusion){scene.remove(fusion.root);fusion.dispose();fusion=undefined;fusionKey='';}
+    detachModel();
+    const old=fusion;fusion=undefined;fusionKey='';
+    releaseAll([()=>cache.clear(),()=>{if(old){scene.remove(old.root);old.dispose();}}]);
   }
   function park(){
-    timing.reset();quality.reset();clearModel();renderer.renderLists.dispose();
+    timing.reset();quality.reset();
+    try{clearModel();}finally{renderer.renderLists.dispose();}
     // 离屏不保留大绘制缓冲区；上下文及轻量环境仍可复用。
     if(!lost)renderer.setDrawingBufferSize(1,1,1);
     width=height=ratio=0;last='';
@@ -96,7 +100,7 @@ export function createBrandRenderer(): BrandRenderer {
         camera.aspect = w/h;
         width=w; height=h; ratio=dpr;
       }
-      const signature = [key,w,h,dpr,frame.progress,frame.x,frame.y,frame.inspection?.yaw,frame.inspection?.pitch,frame.inspection?.zoom].join(':');
+      const signature = [key,w,h,dpr,quality.tier,frame.progress,frame.x,frame.y,frame.inspection?.yaw,frame.inspection?.pitch,frame.inspection?.zoom].join(':');
       if (signature !== last) {
         const shot=sculpture?.pose(frame.progress,frame.x,frame.y,dpr,frame.inspection);
         if(shot)sculpture?.reveal(shot.solid);
@@ -127,15 +131,16 @@ export function createBrandRenderer(): BrandRenderer {
           camera.setViewOffset(w,h,offsetX,offsetY,w,h);
         }
         const radiance=radianceState(frame.kind,target?1:frame.progress,target?.kind,transition);
-        sculpture?.focus(optics.focus,framing[2]);sculpture?.light(rig,radiance);
-        if(target){fusion?.light(rig,radiance);pair?.forEach(item=>item.light(rig,radiance));}
-        environment.pose(frame,camera.aspect,optics.distance,optics.focus,dpr,rig,transition,framing,camera.projectionMatrix.elements[0],camera.projectionMatrix.elements[5],flight,radiance);
+        sculpture?.focus(optics.focus,framing[2]);sculpture?.light(rig,radiance,quality.detail);
+        if(target){fusion?.light(rig,radiance,quality.detail);pair?.forEach(item=>item.light(rig,radiance,quality.detail));}
+        environment.pose(frame,camera.aspect,optics.distance,optics.focus,dpr,rig,transition,framing,camera.projectionMatrix.elements[0],camera.projectionMatrix.elements[5],flight,radiance,quality.detail);
         drawnQuality=quality.name;
         const gpuMs=timing.begin(performance.now());
         let cpuMs:number|null=null;
         try{renderer.render(scene,camera);}finally{cpuMs=timing.end(performance.now());}
         const ms=gpuMs??cpuMs;
-        if(ms!==null&&quality.sample(ms)){timing.reset();}
+        // GPU 证据与 CPU 提交耗时不可混作同一种采样；画质变化复用上层帧队列。
+        if(ms!==null&&quality.sample(ms,gpuMs!==null?'gpu':'cpu-submit')){timing.reset();wake?.();}
         if (failed) throw new Error('标识 Shader 编译失败');
         last=signature;
       }
@@ -159,24 +164,20 @@ export function createBrandRenderer(): BrandRenderer {
   canvas.addEventListener('webglcontextrestored',onRestored);
   function dispose() {
     if (disposed) return;
-    hide(); disposed=true;
-    clearModel();
-    scene.remove(environment.root);
-    environment.dispose();
+    hide(); disposed=true;active=null;wake=undefined;
     canvas.removeEventListener('webglcontextlost',onLost);
     canvas.removeEventListener('webglcontextrestored',onRestored);
-    timing.dispose();
-    renderer.dispose();
-    canvas.remove();
-    active=null;
+    try{releaseAll([clearModel,()=>{scene.remove(environment.root);environment.dispose();},()=>timing.dispose(),()=>renderer.dispose()]);}
+    catch(error){console.warn('渲染资源释放异常',error);}
+    finally{canvas.remove();}
   }
   return {
-    show(frame) {
+    show(frame,requestFrame) {
       if (disposed) return;
       if (!frame || frame.host !== active?.host) { hide(); last=''; }
       if(!frame&&!active)return;
-      active=frame;
-      if (!frame) { park(); return; }
+      active=frame;wake=frame?requestFrame:undefined;
+      if (!frame) { try{park();}catch(error){console.warn('渲染挂起失败',error);dispose();}return; }
       draw(frame);
     },
     dispose,
