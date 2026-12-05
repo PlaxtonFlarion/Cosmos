@@ -1,7 +1,7 @@
 import type { InspectionView } from './brand-inspection';
 import { Group, Mesh, BufferGeometry, Float32BufferAttribute, ShaderMaterial, DoubleSide, Color, Points, AdditiveBlending, DynamicDrawUsage, Vector3, Vector4, LineSegments } from 'three';
 import type { MeshData } from './brand-geometry';
-import { artRibbon,cutCrystal,partFormation,type ArtRibbon } from './brand-art';
+import { artRibbon,cutCrystal,partFormation,partBirthPhase,ribbonBirth,type ArtRibbon } from './brand-art';
 import type { BrandKind } from './brand-stage';
 import { brandWorlds, cinemaLight } from './brand-world';
 import { brandShot, brandOrigin } from './brand-choreography.ts';
@@ -32,12 +32,15 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
   const metal = material(0, 1);
   const dark = material(.15, .43);
   const crystal = material(1, .83);
-  function mesh(data: MeshData, surface = metal) {
+  function mesh(data: MeshData & {pathPhase?:number[]}, surface = metal, ribbon?:ArtRibbon, variant=0) {
     const g = new BufferGeometry();
     g.setAttribute('position', new Float32BufferAttribute(data.positions, 3));
     g.setIndex(data.indices);
     const birth=new Float32Array(data.positions.length/3);
-    for(let i=0;i<birth.length;i++)birth[i]=surfaceBirth(kind,data.positions[i*3],data.positions[i*3+1],data.positions[i*3+2],parts.length);
+    for(let i=0;i<birth.length;i++){
+      const local=ribbon&&data.pathPhase?ribbonBirth(ribbon,variant,data.pathPhase[i]):surfaceBirth(kind,data.positions[i*3],data.positions[i*3+1],data.positions[i*3+2],parts.length);
+      birth[i]=partBirthPhase(kind,parts.length,local);
+    }
     g.setAttribute('aBirth',new Float32BufferAttribute(birth,1));
     samplers.push(surfaceSampler(data.positions,data.indices));
     g.computeVertexNormals();
@@ -47,7 +50,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
     parts.push(node);
     return node;
   }
-  const band = (form:ArtRibbon, variant=0, surface=metal) => mesh(artRibbon(form,variant),surface);
+  const band = (form:ArtRibbon, variant=0, surface=metal) => mesh(artRibbon(form,variant),surface,form,variant);
   const gem = (radius: number, top: number, bottom: number, sides = 5, surface = crystal) => mesh(cutCrystal(radius, top, bottom, sides), surface);
   // 几何组装与运动编舞解耦；顺序是纯模型的部件身份契约。
   switch(kind){

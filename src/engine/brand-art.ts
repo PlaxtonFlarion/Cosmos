@@ -1,6 +1,6 @@
 /** 六枚标识的实体轮廓：正交扫掠截面、收尖端部与多层切割晶体。 */
 type Vec = readonly [number,number,number];
-type MeshData = {positions:number[];indices:number[]};
+type MeshData = {positions:number[];indices:number[];pathPhase?:number[]};
 type Ribbon = {center:(t:number)=>Vec;closed:boolean;segments:number;width:number;depth:number;twist?:number;taper?:number};
 const tau=2*Math.PI;
 const unit=(v:Vec):Vec=>{const l=Math.hypot(...v)||1;return [v[0]/l,v[1]/l,v[2]/l];};
@@ -10,7 +10,7 @@ const rounded=(v:number,power:number)=>Math.sign(v)*Math.abs(v)**power;
 /** 沿真实中心线的切向构造正交截面，避免非圆轨道的径向截面挤压。 */
 export function sweepRibbon({center,closed,segments,width,depth,twist=0,taper=0}:Ribbon):MeshData {
   const sides=12,rings=closed?segments:segments+1;
-  const positions:number[]=[],indices:number[]=[];
+  const positions:number[]=[],indices:number[]=[],pathPhase:number[]=[];
   for(let i=0;i<rings;i++){
     const t=i/segments,p=center(t),a=center(t-.0001),b=center(t+.0001);
     const tangent=unit([b[0]-a[0],b[1]-a[1],b[2]-a[2]]);
@@ -22,6 +22,7 @@ export function sweepRibbon({center,closed,segments,width,depth,twist=0,taper=0}
       const angle=tau*j/sides,u=rounded(Math.cos(angle),.58)*width*.5*taperScale,v=rounded(Math.sin(angle),.58)*depth*.5*taperScale;
       const x=u*c-v*s,y=u*s+v*c;
       positions.push(p[0]+radial[0]*x+vertical[0]*y,p[1]+radial[1]*x+vertical[1]*y,p[2]+radial[2]*x+vertical[2]*y);
+      pathPhase.push(t);
     }
   }
   for(let i=0;i<segments;i++)for(let j=0;j<sides;j++){
@@ -31,9 +32,11 @@ export function sweepRibbon({center,closed,segments,width,depth,twist=0,taper=0}
   if(!closed){
     const first=positions.length/3;positions.push(...positions.slice(0,sides*3));
     const last=positions.length/3;positions.push(...positions.slice(segments*sides*3,(segments+1)*sides*3));
+    for(let j=0;j<sides;j++)pathPhase.push(0);
+    for(let j=0;j<sides;j++)pathPhase.push(1);
     for(let j=1;j<sides-1;j++)indices.push(first,first+j,first+j+1,last,last+j+1,last+j);
   }
-  return {positions,indices};
+  return {positions,indices,pathPhase};
 }
 export type ArtRibbon='orbit'|'light'|'time'|'space'|'mind'|'connection'|'bridge';
 /** 七类曲线（其中连接桥为 Aether 的独立部件），每类保留不同的轮廓语言。 */
@@ -60,6 +63,27 @@ export function cutCrystal(radius:number,top:number,bottom:number,sides:number):
   return {positions,indices};
 }
 const delays:Record<string,readonly number[]>={orbit:[.12,.24,0],light:[0,.12,.22,.28,.34,.4],time:[.05,.19,.33,.42],space:[0,.28],mind:[.14,.18,.24,.3,0],connection:[0,.08,.32,.44]};
+/** 沿真实扫掠中心线传播；闭合曲线使用周期场，端点与接缝保持连续。 */
+export function ribbonBirth(kind:ArtRibbon,variant:number,phase:number){
+  const t=Math.max(0,Math.min(1,Number.isFinite(phase)?phase:0));
+  let field:number;
+  switch(kind){
+    case 'orbit':field=variant===0?t:1-t;break;
+    case 'light':field=t;break;
+    case 'time':field=variant%2===0?t:1-t;break;
+    case 'space':field=.5-.5*Math.cos(t*tau*(variant===0?3:1));break;
+    case 'mind':field=.5-.5*Math.cos(t*tau*3);break;
+    case 'connection':field=variant===0?1-t:t;break;
+    case 'bridge':field=2*Math.abs(t-.5);break;
+  }
+  return .14+.68*field;
+}
+/** 将局部表面出生时间映射到真实部件的形成时间窗。 */
+export function partBirthPhase(kind:string,index:number,birth:number){
+  const delay=delays[kind]?.[index]??0;
+  const local=Math.max(0,Math.min(1,Number.isFinite(birth)?birth:0));
+  return delay+(1-delay)*local;
+}
 /** 部件以不同节拍形成；终点精确为 1，逆向可复现。 */
 export function partFormation(kind:string,index:number,solid:number){
   const delay=delays[kind]?.[index]??0;

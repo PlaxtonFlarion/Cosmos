@@ -32,8 +32,12 @@ varying vec3 vLocal;
 void main() {
   // 表面出生相位以真实插值推进，不透明片段仍参加深度测试。
   float frontier=uFormation-vBirth;
+  // 在 discard 前计算屏幕导数，避免片段分支导致未定义导数。
+  float edgeWidth=clamp(fwidth(vBirth)*1.5,.012,.045);
   if(frontier<0.0) discard;
-  float birthEdge=(1.0-smoothstep(0.0,.055,frontier))*(1.0-smoothstep(.82,1.0,uFormation));
+  float unfinished=1.0-smoothstep(.90,1.0,uFormation);
+  float birthEdge=(1.0-smoothstep(0.0,edgeWidth,frontier))*unfinished;
+  float anneal=(1.0-smoothstep(edgeWidth,.11,frontier))*unfinished;
   vec3 n = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0);
   vec3 eye = normalize(vEye);
   vec3 r = reflect(-eye, n);
@@ -62,7 +66,10 @@ void main() {
   float depth=max(0.0,vEye.z-uFocus);
   float aerial=1.0-exp(-depth*uCinema.y*.28);
   color=mix(color,mix(uAccent,vec3(.018,.026,.048),.82),aerial);
-  color += mix(uAccent,vec3(.92,.97,1.0),.62)*birthEdge*.85;
+  // 新生成的表面先保留低反射色，再恢复既有材质；前沿不改变透明度或深度写入。
+  color=mix(color,uTint*.42+uAccent*.18,anneal*.35);
+  color+=uAccent*anneal*.24;
+  color += mix(uAccent,vec3(.92,.97,1.0),.72)*birthEdge*1.15;
   color *= (0.62 + 0.38 * uFormation)*uCinema.x;
   color = color / (vec3(0.65) + color);
   gl_FragColor = vec4(color, 1.0);
