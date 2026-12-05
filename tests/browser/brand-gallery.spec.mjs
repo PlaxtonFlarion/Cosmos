@@ -121,7 +121,7 @@ test('同一星域跨尺度保留演绎相位，并进入真实教学回放观�
   await expect(page.locator('[data-engineering]')).toHaveAttribute('data-engineering-mode','normal');
   await page.locator('[data-scale-portal] a[href*="gallery="]').click();
   await expect(dialog.locator('[data-gallery-phase]')).toHaveValue('660');
-  await dialog.locator('[data-gallery-panel]:visible [data-scale-phase]').click();
+  await dialog.locator('[data-gallery-panel]:visible [data-scale-phase][href*="/macrocosm/"]').click();
   await expect(page).toHaveURL(/\/macrocosm\/appserver\/\?phase=660$/);
   // 减少动效仍吸附到最近的叙事关键帧，而非启动自动播放。
   await expect(page.locator('.narrative-timeline input')).toHaveValue('75');
@@ -151,8 +151,9 @@ test('展厅会话六章各自保存观察状态，星图目标链接继承所�
   await page.goto('/?gallery=appserver&phase=660#voyage-appserver');
   const dialog=page.getByRole('dialog'),stage=dialog.locator('[data-gallery-stage]'),phase=dialog.locator('[data-gallery-phase]');
   await dialog.getByRole('button',{name:'向右旋转'}).click();
-  await dialog.locator('[data-gallery-zoom]').fill('145');
+  await dialog.locator('input[data-gallery-zoom]').fill('145');
   await expect(stage).toHaveAttribute('data-gallery-zoom','1.450');
+  await expect(dialog.locator('[data-gallery-panel]:visible a[href*="/atlas/"]')).toHaveAttribute('href','/atlas/?phase=660&sector=appserver#sector-appserver');
   const yaw=await stage.getAttribute('data-gallery-yaw');
   await dialog.locator('[data-gallery-select="memrix"]').click();
   await expect(phase).toHaveValue('1000');
