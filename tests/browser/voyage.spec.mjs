@@ -293,3 +293,24 @@ test('六章材质高光宽度跟随三维粗糙度，静态和动态共用三�
     await expect(scene.locator('[data-miniature-layer]')).toHaveCount(9);
   }
 });
+
+test('同一帧多次手动输入与失焦保留最新相位，恢复后不被滚动接管',async({page},info)=>{
+  test.skip(info.project.name!=='桌面 Chromium','待提交相位专项');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/#voyage-appserver');
+  const chapter=page.locator('#voyage-appserver'),slider=chapter.locator('[data-voyage-progress]');
+  await slider.fill('0');
+  await expect(chapter.locator('[data-voyage-percent]')).toHaveText('0%');
+  await slider.evaluate(input=>{
+    for(const value of ['100','230','320']){
+      input.value=value;
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    window.dispatchEvent(new Event('blur'));
+  });
+  await expect(chapter.locator('[data-voyage-percent]')).toHaveText('80%');
+  await expect(slider).toHaveValue('320');
+  await chapter.locator('[data-voyage-visual]').scrollIntoViewIfNeeded();
+  await expect(chapter.locator('[data-voyage-follow]')).toHaveAttribute('aria-pressed','false');
+  await expect(slider).toHaveValue('320');
+});

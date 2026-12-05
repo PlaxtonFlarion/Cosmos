@@ -46,15 +46,16 @@ export function miniatureCameraTransform([x,y,r,z]:ReturnType<typeof miniatureCa
 }
 export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<Layer,string>{
   // 首屏保留完整材质层，以较少采样点输出静态矢量；交互帧恢复正常细分。
+  const density=(n:number)=>compact?Math.max(3,Math.ceil(n*.25)):n;
   const samples=(fn:(t:number)=>Point,n=24)=>{
-    n=compact?Math.max(3,Math.ceil(n*.25)):n;
+    n=density(n);
     return Array.from({length:n+1},(_,i)=>fn(i/n));
   };
   const line=(fn:(t:number)=>Point,n=24)=>trace(samples(fn,n));
   const band=(fn:(t:number)=>Point,width:(t:number)=>number,n=24)=>{
     // 每个截面只求值一次中心与切线，两侧共享同一法向，避免重复采样。
     const left:Point[]=[],right:Point[]=[];
-    const count=compact?Math.max(3,Math.ceil(n*.25)):n;
+    const count=density(n);
     for(let i=0;i<=count;i++){
       const t=i/count,[x,y]=fn(t),a=fn(Math.max(0,t-.001)),b=fn(Math.min(1,t+.001));
       const dx=b[0]-a[0],dy=b[1]-a[1],w=width(t)/(Math.hypot(dx,dy)||1);

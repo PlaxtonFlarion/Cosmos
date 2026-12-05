@@ -78,8 +78,8 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
     let current = input.valueAsNumber / max;
     const visual = scene.section.querySelector<HTMLElement>('[data-voyage-visual]');
     let gesture: { id: number; x: number; y: number; width: number; initial: number; dragging: boolean } | undefined;
-    let dragTarget: number | undefined;
-    let inputTarget: number | undefined;
+    // 滑块与指针共用一个待绘制槽位，后发生的输入覆盖前一项。
+    let target: number | undefined;
     const film = Array.from(scene.section.querySelectorAll<HTMLElement>('[data-film-cue]'));
     let lastAct = -1;
     const checkpoints = Array.from(scene.section.querySelectorAll<HTMLButtonElement>('[data-voyage-seek]'));
@@ -125,15 +125,14 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
       }
     };
     const stop=()=>{if(director.pause(id))syncButton();};
-    const takeOver = () => { follows = false; stop(); syncButton(); };
-    const cancelGesture=()=>{const id=gesture?.id;gesture=undefined;dragTarget=undefined;if(visual){delete visual.dataset.dragging;if(id!==undefined&&visual.hasPointerCapture(id))visual.releasePointerCapture(id);}};
+    const takeOver = () => { follows = false; director.pause(id); syncButton(); };
+    const cancelGesture=()=>{const id=gesture?.id;gesture=undefined;if(visual){delete visual.dataset.dragging;if(id!==undefined&&visual.hasPointerCapture(id))visual.releasePointerCapture(id);}};
     const flushDrag=()=>{
-      const target=dragTarget??inputTarget;
-      inputTarget=dragTarget=undefined;
-      if(target!==undefined)render(target);
+      if(target!==undefined){render(target);target=undefined;}
     };
+    const pause=()=>{flushDrag();cancelGesture();stop();};
     const seek = (progress: number) => {
-      cancelGesture(); takeOver(); inputTarget = progress; schedule();
+      cancelGesture(); takeOver(); target = progress; schedule();
     };
     input.addEventListener('input', () => seek(input.valueAsNumber / max), { signal });
     for (const checkpoint of checkpoints) checkpoint.addEventListener('click', () => seek(Number(checkpoint.dataset.voyageSeek) / scene.segments), { signal });
@@ -161,26 +160,25 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
         takeOver();
         visual.dataset.dragging = '';
       }
-      dragTarget = dragProgress(gesture.initial, event.clientX-gesture.x, gesture.width);
+      target = dragProgress(gesture.initial, event.clientX-gesture.x, gesture.width);
       schedule();
     }, { signal });
     const endDrag = (event: PointerEvent) => {
       if (gesture?.id !== event.pointerId) return;
-      if (gesture.dragging && event.type === 'pointerup') dragTarget = dragProgress(gesture.initial, event.clientX - gesture.x, gesture.width);
+      if (gesture.dragging && event.type === 'pointerup') target = dragProgress(gesture.initial, event.clientX - gesture.x, gesture.width);
       // 最后一帧也走原队列，避免事件回调中重复渲染；取消事件保留已采样位置。
       gesture = undefined;
       if (visual) delete visual.dataset.dragging;
       schedule();
     };
-    visual?.addEventListener('pointerup', endDrag, { signal });
-    visual?.addEventListener('pointercancel', endDrag, { signal });
-    visual?.addEventListener('lostpointercapture', endDrag, { signal });
+    for(const event of ['pointerup','pointercancel','lostpointercapture'] as const)
+      visual?.addEventListener(event,endDrag,{signal});
     visual?.addEventListener('pointerleave', event => {
       hover = null;
       schedule();
       if (!gesture?.dragging) endDrag(event);
     }, { signal });
-    button.addEventListener('click', () => { cancelGesture(); inputTarget = undefined; stop(); follows = !follows; syncButton(); schedule(); }, { signal });
+    button.addEventListener('click', () => { cancelGesture(); target = undefined; director.pause(id); follows = !follows; syncButton(); schedule(); }, { signal });
     play?.addEventListener('click', () => {
       if (motion.matches) return;
       flushDrag();
@@ -195,22 +193,22 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
     }, { signal });
     const syncMotion = () => {
       // 优先保存尚未绘制的手动输入；减少动效不改变控制权。
-      const target=inputTarget??dragTarget??current;
-      stop();
+      const phase=target??current;
+      target=undefined;
+      director.pause(id);
       cancelGesture();
-      inputTarget = undefined;
       hover = null;
       syncButton();
-      render(motion.matches?Math.round(target*scene.segments)/scene.segments:target);
+      render(motion.matches?Math.round(phase*scene.segments)/scene.segments:phase);
       schedule();
     };
     motion.addEventListener('change', syncMotion, { signal });
-    window.addEventListener('blur',()=>{stop();cancelGesture();hover=null;schedule();},{signal});
+    window.addEventListener('blur',()=>{pause();hover=null;schedule();},{signal});
     syncButton();
     render(input.valueAsNumber / max);
     control.hidden = false;
     return [{ section: scene.section, follows: () => follows, render,playing,syncButton,stop,
-      pause: () => { cancelGesture();stop(); },
+      pause,
       tick: (now: number) => {
         if(motion.matches)return false;
         const progress=director.tick(id,now);
