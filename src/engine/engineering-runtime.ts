@@ -150,6 +150,20 @@ export function mountEngineering(root:HTMLElement){
   following.addEventListener('click',()=>seek(step+1),{signal});
   root.querySelector('[data-engineering-reset]')?.addEventListener('click',()=>seek(0),{signal});
   input.addEventListener('input',()=>seek(input.valueAsNumber),{signal});
+  // 图面拖动复用同一离散事件时钟；同一步内不重复重绘，触屏保留原生滚动。
+  const surface=chart.ownerSVGElement;
+  function scrub(event:PointerEvent){
+    if(!surface)return;
+    const rect=surface.getBoundingClientRect();
+    if(!rect.width)return;
+    const target=Math.max(0,Math.min(engineeringSteps,Math.round(((event.clientX-rect.left)/rect.width*480-24)/440*engineeringSteps)));
+    if(target!==step)seek(target);else pause();
+  }
+  surface?.addEventListener('pointerdown',event=>{
+    if(event.button!==0||event.pointerType==='touch')return;
+    surface.setPointerCapture(event.pointerId);scrub(event);
+  },{signal});
+  surface?.addEventListener('pointermove',event=>{if(surface.hasPointerCapture(event.pointerId))scrub(event);},{signal});
   select.addEventListener('change',()=>{scenario=select.value as Scenario;seek(0);},{signal});
   function syncSandbox(activate:boolean){
     pause();

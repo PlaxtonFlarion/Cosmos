@@ -15,6 +15,7 @@ const notes=nodeNotes[slug];
 const samples=replayModes.map(mode=>engineeringFrame(slug,mode,0));
 const arrow='engineering-arrow-'+slug;
 const knobs=sandboxControls[slug];
+const isOrder=slug==='appserver';
 ---
 <section id="mechanisms" class="micro-panel engineering" data-engineering={slug} aria-labelledby="mechanism-title">
   <p class="eyebrow">ENGINEERING STUDIO / {lesson.subtitle}</p>
@@ -40,10 +41,14 @@ const knobs=sandboxControls[slug];
   </div>
   <div class="engineering-stage">
     <div class="engineering-map">
-      <div class="engineering-map-header"><span>INTERACTIVE TOPOLOGY</span><span data-engineering-route-status>等待事件</span></div>
+      <div class="engineering-map-header"><span>{isOrder ? 'CAUSAL ORBIT / 因果轨道' : 'INTERACTIVE TOPOLOGY'}</span><span data-engineering-route-status>等待事件</span></div>
       <div class="engineering-graph">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
           <defs><marker id={arrow} markerWidth="3" markerHeight="3" refX="2.5" refY="1.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L3 1.5 L0 3Z" fill="#9bb5d8"/></marker></defs>
+          {isOrder && <g data-causal-orbits fill="none" stroke="currentColor" stroke-opacity=".17" vector-effect="non-scaling-stroke">
+          <ellipse cx="50" cy="50" rx="37" ry="33" stroke-width=".45"/><ellipse cx="50" cy="50" rx="30" ry="27" stroke-width=".35" stroke-dasharray="1 2"/><ellipse cx="50" cy="50" rx="18" ry="16" stroke-width=".4"/><circle cx="50" cy="50" r="4" stroke-width=".5"/>
+          <path d="M50 30V70 M30 50H70" stroke-width=".3" stroke-dasharray="1 2"/>
+        </g>}
           {topology.edges.map(([from,to])=><path class="engineering-edge" data-engineering-edge={edgeKey(from,to)} d={topologyPath(topology.positions[from],topology.positions[to])} marker-end={'url(#'+arrow+')'} vector-effect="non-scaling-stroke"/>)}
         </svg>
         {lesson.nodes.map((name,i)=><button type="button" data-engineering-node={i} data-node-title={name} data-node-role={notes[i][0]} data-node-note={notes[i][1]} data-node-invariant={notes[i][2]} class:list={['engineering-graph-node',{'is-active':i===0}]} style={`left:${topology.positions[i][0]}%;top:${topology.positions[i][1]}%`} aria-pressed={i===0?'true':'false'} disabled><span class="engineering-node-index">{String(i+1).padStart(2,'0')}</span><span>{name}</span><strong data-engineering-state>{initial.nodes[i]}</strong></button>)}
@@ -59,7 +64,7 @@ const knobs=sandboxControls[slug];
       {initial.metrics.map(m=><div><dt data-engineering-label>{m.label}</dt><dd data-engineering-value>{m.value}</dd></div>)}
     </dl>
     <figure class="engineering-trace">
-      <figcaption>{initial.trend} · 统一量程的合成序列</figcaption>
+      <figcaption>{initial.trend} · 统一量程的合成序列。鼠标或触控笔可直接拖动图面回溯事件；触屏与键盘使用下方时间轴。</figcaption>
       <div class="engineering-compare-control" data-engineering-controls hidden><label><input type="checkbox" data-engineering-compare checked/> 显示三场景对照</label></div>
       <div class="engineering-legend" data-engineering-comparison hidden>{lesson.scenarios.map((name,i)=><span data-engineering-legend={replayModes[i]}><i aria-hidden="true"></i><span data-engineering-legend-name={replayModes[i]}>{String.fromCharCode(65+i)} / {name}</span></span>)}</div>
       <svg viewBox="0 0 480 132" role="img" aria-label={initial.trend+' 初始 '+initial.trace[0]}>
