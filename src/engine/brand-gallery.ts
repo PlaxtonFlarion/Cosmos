@@ -47,11 +47,11 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
   function returnSymbol(){
     if(borrowed){borrowed.parent.append(borrowed.node);borrowed=undefined;}
   }
-  function select(i:number){
+  function select(i:number,initial=1){
     returnSymbol();
     index=(i+panels.length)%panels.length;
     clearPointers();
-    progress=1;view=initialInspection();lastAct=-1;
+    progress=initial;view=initialInspection();lastAct=-1;
     panels.forEach((panel,n)=>{panel.hidden=n!==index;});
     marks.forEach((mark,n)=>{mark.hidden=n!==index;});
     const slug=panels[index].dataset.galleryPanel;
@@ -61,7 +61,8 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
     selectors.forEach((button,n)=>button.setAttribute('aria-pressed',String(n===index)));
     title.textContent=panels[index].dataset.galleryTitle??'宇宙展厅';
     dialog.style.setProperty('--chapter',panels[index].dataset.galleryColor??'#d6e2f8');
-    changed();
+    // 离散章节选择同步提交内容与链接，连续手势仍交给原帧队列。
+    changed();update();
   }
   const mapRoot=map?.querySelector<HTMLElement>('[data-spatial-atlas]');
   const spatial=mapRoot?mountSpatialAtlas(mapRoot,schedule,signal,motion,i=>{select(i);setMap(false);host.focus({preventScroll:true});}):undefined;
@@ -115,13 +116,11 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
       const i=panels.findIndex(panel=>panel.dataset.galleryPanel===button.dataset.galleryOpen);
       if(i<0||dialog.open)return;
       trigger=button;
-      select(i);
       const slider=button.closest('[data-voyage-chapter]')?.querySelector<HTMLInputElement>('[data-voyage-progress]');
       const incoming=deepLinked?readPhase(new URLSearchParams(location.search).get('phase')):undefined;
-      progress=incoming??(!deepLinked&&slider?slider.valueAsNumber/Number(slider.max):1);
+      select(i,incoming??(!deepLinked&&slider?slider.valueAsNumber/Number(slider.max):1));
       setMap(false);
       dialog.showModal();
-      update();
       schedule();
     },{signal});
   }

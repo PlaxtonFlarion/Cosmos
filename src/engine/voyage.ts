@@ -41,7 +41,6 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
   let suspended = false;
   let active = '';
   const director=createVoyageDirector();
-  let refresh=()=>{};
   const cuts = Array.from(root.querySelectorAll<HTMLElement>('[data-voyage-cut]')).flatMap(node=>{
     const id=node.dataset.voyageCut;
     const paths=Array.from(node.querySelectorAll<SVGPathElement>('[data-continuum-path]'));
@@ -189,7 +188,7 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
         render(director.start(id,kind,current));
         mark?.scrollIntoView({block:'nearest',behavior:'instant'});
       }
-      refresh();schedule();
+      items.forEach(item=>item.syncButton());schedule();
     }, { signal });
     const syncMotion = () => {
       follows = !motion.matches;
@@ -236,7 +235,6 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
     } }];
   });
 
-  refresh=()=>items.forEach(item=>item.syncButton());
   const gallery=mountBrandGallery(root,schedule,signal,motion);
   function frame(now: number) {
     pending = 0;

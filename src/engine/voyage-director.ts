@@ -24,9 +24,8 @@ export function directorTime(kind:BrandKind,raw:number){
     if(p===brandShotStops[i])return start;
     if(p<brandShotStops[i+1]){
       const u=(p-brandShotStops[i])/(brandShotStops[i+1]-brandShotStops[i]);
-      let lo=0,hi=1;
-      for(let j=0;j<28;j++){const mid=(lo+hi)*.5;if(ease(mid)<u)lo=mid;else hi=mid;}
-      return start+(lo+hi)*.5*d[i];
+      // 三次 smoothstep 的解析反函数，避免起播时迭代搜索。
+      return start+(.5-Math.sin(Math.asin(1-2*u)/3))*d[i];
     }
     start+=d[i];
   }

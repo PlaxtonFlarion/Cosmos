@@ -118,9 +118,11 @@ test('导演只允许一个自动场景，手动输入与失焦立即接管',asy
   await first.click();
   await expect(first).toHaveAttribute('aria-pressed','true');
   // 同一事件循环发起另一个演绎，不能依赖离屏暂停来满足单一所有权。
-  await next.evaluate(button=>button.click());
+  const ownership=await next.evaluate(button=>{
+    button.click();return Array.from(document.querySelectorAll('[data-voyage-play][aria-pressed="true"]'),node=>node.closest('[data-voyage-chapter]').id);
+  });
+  expect(ownership).toEqual(['voyage-memrix']);
   await expect(first).toHaveAttribute('aria-pressed','false');
-  await expect(next).toHaveAttribute('aria-pressed','true');
   const slider=b.locator('[data-voyage-progress]');
   await slider.fill('100');
   await expect(next).toHaveAttribute('aria-pressed','false');
