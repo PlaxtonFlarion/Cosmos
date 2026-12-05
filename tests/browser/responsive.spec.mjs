@@ -15,6 +15,11 @@ for (const width of [360, 768, 1440]) {
       expect(response?.ok(), route).toBe(true);
       await expect(page.locator('main h1'), route).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
+      if (route === '/') {
+        await expect(page.getByRole('heading', { name: 'HORIZON', exact: true })).toBeInViewport({ ratio: 1 });
+        await expect(page.locator('.horizon-emblem')).toBeInViewport({ ratio: 1 });
+        await expect(page.getByRole('link', { name: 'Cosmos 首页', exact: true })).toBeVisible();
+      }
       const layout = await page.evaluate(() => {
         const root = document.documentElement;
         const outside = [...document.querySelectorAll('header.nav a, main h1, main a.action, main .chapter-navigation a')]

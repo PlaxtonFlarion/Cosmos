@@ -66,7 +66,7 @@ test('Shader 编译失败时隐藏画布并保留可阅读的静态内容', asyn
   await page.goto('/');
   await failed;
   await expect(page.locator('#horizon-sky')).toBeHidden();
-  await expect(page.getByRole('heading', { name: 'COSMOS', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'HORIZON', exact: true })).toBeVisible();
   await expect(page.locator('a.action[href="/macrocosm/"]')).toBeVisible();
 });
 
