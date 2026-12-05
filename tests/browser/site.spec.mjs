@@ -1,0 +1,63 @@
+import { test, expect } from '@playwright/test';
+
+const chapters = ['appserver', 'memrix', 'framix', 'fabric', 'mind', 'aether'];
+
+test('首页可阅读、无横向溢出，并能通过链接切换宇宙尺度', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'COSMOS', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '站在地平线，仰望星空' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  await page.locator('a.action[href="/macrocosm/"]').click();
+  await expect(page).toHaveURL(/\/macrocosm\/$/);
+  await page.locator('a.chapter[href="/macrocosm/appserver/"]').click();
+  await expect(page.getByRole('heading', { name: '引力的秩序', exact: true })).toBeVisible();
+  await page.locator('a.action[href="/microcosm/appserver/"]').click();
+  await expect(page.getByRole('heading', { name: 'AppServer', exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('所有章节保留双向尺度入口', async ({ page }) => {
+  for (const slug of chapters) {
+    await page.goto('/macrocosm/' + slug + '/');
+    await expect(page.locator('main h1')).toBeVisible();
+    await expect(page.locator('a.action[href="/microcosm/' + slug + '/"]')).toBeVisible();
+    await page.goto('/microcosm/' + slug + '/');
+    await expect(page.locator('main h1')).toBeVisible();
+    await expect(page.locator('a.action[href="/macrocosm/' + slug + '/"]')).toBeVisible();
+  }
+});
+
+test('无 WebGL 时保留静态内容和导航', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+      if (kind === 'webgl' || kind === 'webgl2' || kind === 'experimental-webgl') return null;
+      return original.call(this, kind, ...args);
+    };
+  });
+  await page.goto('/');
+  await expect(page.locator('#horizon-sky')).toBeHidden();
+  await expect(page.locator('main h1')).toBeVisible();
+  await expect(page.locator('a.action[href="/microcosm/"]')).toBeVisible();
+});
+
+test.describe('无 JavaScript 的静态体验', () => {
+  test.use({ javaScriptEnabled: false });
+  test('正文与真实链接不依赖客户端渲染', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('main h1')).toBeVisible();
+    await page.locator('a.action[href="/microcosm/"]').click();
+    await expect(page).toHaveURL(/\/microcosm\/$/);
+    await expect(page.locator('a.chapter')).toHaveCount(6);
+  });
+});
+
+test('键盘可以访问跳过导航入口', async ({ page }) => {
+  await page.goto('/');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('a.skip')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#main$/);
+});
