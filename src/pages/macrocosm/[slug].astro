@@ -1,4 +1,5 @@
 ---
+import GravityStages from '../../components/GravityStages.astro';
 import Base from '../../layouts/Base.astro';
 import ChapterNavigation from '../../components/ChapterNavigation.astro';
 import Symbol from '../../components/Symbol.astro';
@@ -6,13 +7,4 @@ import { universes } from '../../content/universes';
 export function getStaticPaths(){return universes.map(u=>({params:{slug:u.slug},props:{u}}));}
 const {u}=Astro.props;
 ---
-<Base title={u.title+' · '+u.name+' · Cosmos'} active="macro"><article class="detail" style={`--chapter:${u.color}`}><section class="page-head"><a class="text-link" href="/macrocosm/">← 宏观宇宙</a><p class="eyebrow">Chapter {u.number} · {u.theme}</p><Symbol kind={u.symbol}/><h1>{u.title}</h1><p class="eyebrow">{u.en} / {u.name}</p><p class="lead">{u.line}</p></section><section class="section"><p class="story">{u.story}</p><a class="action primary" href={`/microcosm/${u.slug}/`}>尺度跃迁 · 进入微观宇宙 ↘</a></section>{u.slug === 'appserver' && <section class="section gravity-stages" aria-labelledby="gravity-stages-title"><p class="eyebrow">GRAVITY / FIVE MOVEMENTS</p><h2 id="gravity-stages-title">秩序如何诞生</h2><p class="lead">展开五个叙事片段，观察从混沌到重建的变化。这是艺术隐喻，而非物理模拟。</p><ol><li><details open><summary>01 · 混沌</summary><p>散落的星尘尚未形成稳定轨道，变化没有共同的节律。</p></details></li><li><details><summary>02 · 引力</summary><p>微弱的相互作用逐渐汇聚物质，局部结构开始显现。</p></details></li><li><details><summary>03 · 秩序</summary><p>轨道形成可辨认的节律；秩序不是静止，而是变化中的规律。</p></details></li><li><details><summary>04 · 失序</summary><p>扰动改变原有轨迹，稳定结构也可能瓦解。</p></details></li><li><details><summary>05 · 重建</summary><p>物质重新分布，新的结构从旧有秩序的残余中形成。</p></details></li></ol></section>}<ChapterNavigation slug={u.slug} mode="macrocosm"/></article></Base>
-
-<style>
-  .gravity-stages ol { list-style: none; padding: 0; max-width: 720px; margin: 32px 0; }
-  .gravity-stages li { border-top: 1px solid var(--line); }
-  .gravity-stages li:last-child { border-bottom: 1px solid var(--line); }
-  .gravity-stages summary { cursor: pointer; padding: 18px 8px; color: var(--chapter); font-size: 18px; }
-  .gravity-stages summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .gravity-stages details p { color: var(--muted); line-height: 1.9; margin: 0; padding: 0 8px 24px; }
-</style>
+<Base title={u.title+' · '+u.name+' · Cosmos'} active="macro"><article class="detail" style={`--chapter:${u.color}`}><section class="page-head"><a class="text-link" href="/macrocosm/">← 宏观宇宙</a><p class="eyebrow">Chapter {u.number} · {u.theme}</p><Symbol kind={u.symbol}/><h1>{u.title}</h1><p class="eyebrow">{u.en} / {u.name}</p><p class="lead">{u.line}</p></section><section class="section"><p class="story">{u.story}</p><a class="action primary" href={`/microcosm/${u.slug}/`}>尺度跃迁 · 进入微观宇宙 ↘</a></section>{u.slug === 'appserver' && <GravityStages/>}<ChapterNavigation slug={u.slug} mode="macrocosm"/></article></Base>

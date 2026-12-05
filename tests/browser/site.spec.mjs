@@ -173,3 +173,35 @@ test.describe('Horizon 至第一章的静态叙事过渡', () => {
     await expect(page.locator('a.action[href="/microcosm/appserver/"]')).toBeVisible();
   });
 });
+
+
+test.describe('AppServer 静态引力叙事', () => {
+  test.use({ javaScriptEnabled: false });
+  test('五阶段可通过键盘展开和折叠，其他章节不展示引力叙事', async ({ page }) => {
+    await page.goto('/macrocosm/appserver/');
+    const region = page.getByRole('region', { name: '秩序如何诞生' });
+    const stages = region.locator('details');
+    await expect(stages).toHaveCount(5);
+    const titles = ['混沌', '引力', '秩序', '失序', '重建'];
+    for (let index = 0; index < titles.length; index++) {
+      const stage = stages.nth(index);
+      const summary = stage.locator('summary');
+      const description = stage.locator('p');
+      await expect(summary).toHaveText(String(index + 1).padStart(2, '0') + ' · ' + titles[index]);
+      if (index === 0) await expect(description).toBeVisible();
+      else await expect(description).toBeHidden();
+      await summary.focus();
+      await expect(summary).toBeFocused();
+      await page.keyboard.press('Enter');
+      if (index === 0) await expect(description).toBeHidden();
+      else await expect(description).toBeVisible();
+      await page.keyboard.press('Enter');
+      if (index === 0) await expect(description).toBeVisible();
+      else await expect(description).toBeHidden();
+    }
+    for (const slug of chapters.filter(slug => slug !== 'appserver')) {
+      await page.goto('/macrocosm/' + slug + '/');
+      await expect(page.getByRole('region', { name: '秩序如何诞生' })).toHaveCount(0);
+    }
+  });
+});

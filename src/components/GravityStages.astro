@@ -1,0 +1,22 @@
+---
+import { gravityStages } from '../content/gravity-stages';
+---
+<section class="section gravity-stages" aria-labelledby="gravity-stages-title"><p class="eyebrow">GRAVITY / FIVE MOVEMENTS</p><h2 id="gravity-stages-title">秩序如何诞生</h2><p class="lead">展开五个叙事片段，观察从混沌到重建的变化。这是艺术隐喻，而非物理模拟。</p><ol>
+    {gravityStages.map((stage, index) => (
+      <li>
+        <details open={index === 0}>
+          <summary>{String(index + 1).padStart(2, '0')} · {stage.title}</summary>
+          <p>{stage.description}</p>
+        </details>
+      </li>
+    ))}
+  </ol></section>
+
+<style>
+  .gravity-stages ol { list-style: none; padding: 0; max-width: 720px; margin: 32px 0; }
+  .gravity-stages li { border-top: 1px solid var(--line); }
+  .gravity-stages li:last-child { border-bottom: 1px solid var(--line); }
+  .gravity-stages summary { cursor: pointer; padding: 18px 8px; color: var(--chapter); font-size: 18px; }
+  .gravity-stages summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .gravity-stages details p { color: var(--muted); line-height: 1.9; margin: 0; padding: 0 8px 24px; }
+</style>
