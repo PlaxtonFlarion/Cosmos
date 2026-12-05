@@ -188,3 +188,15 @@ test('减少动效时首页微电影仍完整位于画幅内',async({page})=>{
     expect(scene.y+scene.height).toBeLessThanOrEqual(visual.y+visual.height+1);
   }
 });
+
+test('减少动效切换保留手动接管，恢复后仍可显式跟随',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/#voyage-appserver');
+  const section=page.locator('#voyage-appserver'),slider=section.locator('[data-voyage-progress]'),follow=section.locator('[data-voyage-follow]');
+  await slider.fill('100');await expect(section.locator('[data-voyage-percent]')).toHaveText('25%');
+  await page.emulateMedia({reducedMotion:'reduce'});await expect(follow).toBeDisabled();
+  await page.emulateMedia({reducedMotion:'no-preference'});await expect(follow).toBeEnabled();
+  await expect(follow).toHaveAttribute('aria-pressed','false');await expect(slider).toHaveValue('100');
+  await section.locator('[data-voyage-visual]').scrollIntoViewIfNeeded();await expect(slider).toHaveValue('100');
+  await follow.click();await expect(follow).toHaveAttribute('aria-pressed','true');
+});

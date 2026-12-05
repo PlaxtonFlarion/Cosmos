@@ -1,6 +1,7 @@
 import { Mesh, PlaneGeometry, ShaderMaterial, Color, Vector2, Vector4, Group, Points, BufferGeometry, Float32BufferAttribute, DynamicDrawUsage, AdditiveBlending, DoubleSide } from 'three';
 import {worldForm,worldLandmarkCount,writeWorldLandmarks} from './genesis-world';
 import {structureVertices,structureTopology,writeWorldStructure} from './genesis-structure';
+import {refineSurface,surfaceSteps,surfaceVertices} from './eternity-surface';
 import {worldProtection,architectureMaterial} from './genesis-composition';
 import {dimensionField} from './dimension-field';
 import {dimensionLensFromField} from './dimension-lens';
@@ -43,10 +44,11 @@ export function createBrandEnvironment() {
   const dust=new Points(dustGeometry,dustMaterial);dust.frustumCulled=false;
   // 四角截面的真实空间建筑：六章共享一个索引网格、一个材质及固定缓冲区。
   const field=new Group();root.add(field);field.add(dust);
-  const shellGeometry=new BufferGeometry(),topology=structureTopology();
-  const shellPositions=new Float32BufferAttribute(new Float32Array(structureVertices*3),3).setUsage(DynamicDrawUsage);
-  const shellStrength=new Float32BufferAttribute(new Float32Array(structureVertices),1).setUsage(DynamicDrawUsage);
-  const meshEnergy=new Float32BufferAttribute(new Float32Array(structureVertices),1).setUsage(DynamicDrawUsage);
+  const shellGeometry=new BufferGeometry(),topology=structureTopology(surfaceSteps);
+  const coarsePositions=new Float32Array(structureVertices*3),coarseStrength=new Float32Array(structureVertices),coarseEnergy=new Float32Array(structureVertices);
+  const shellPositions=new Float32BufferAttribute(new Float32Array(surfaceVertices*3),3).setUsage(DynamicDrawUsage);
+  const shellStrength=new Float32BufferAttribute(new Float32Array(surfaceVertices),1).setUsage(DynamicDrawUsage);
+  const meshEnergy=new Float32BufferAttribute(new Float32Array(surfaceVertices),1).setUsage(DynamicDrawUsage);
   shellGeometry.setAttribute('aEnergy',meshEnergy);
   shellGeometry.setAttribute('position',shellPositions);shellGeometry.setAttribute('aStrength',shellStrength);
   shellGeometry.setAttribute('aAcross',new Float32BufferAttribute(topology.across,1));shellGeometry.setIndex(Array.from(topology.index));
@@ -89,8 +91,9 @@ export function createBrandEnvironment() {
       const geometryKey=frame.kind+':'+progress+'>'+targetKind+':'+transition;
       if(landmarkKey!==geometryKey){
         writeWorldLandmarks(landmarks.array as Float32Array,frame.kind,progress,targetKind,transition);
-        writeWorldStructure(shellPositions.array as Float32Array,shellStrength.array as Float32Array,frame.kind,progress,targetKind,transition);
-        applyDimensionLayers(landmarks.array as Float32Array,shellPositions.array as Float32Array,pointEnergy.array as Float32Array,meshEnergy.array as Float32Array,frame.kind,progress,targetKind,transition);
+        writeWorldStructure(coarsePositions,coarseStrength,frame.kind,progress,targetKind,transition);
+        applyDimensionLayers(landmarks.array as Float32Array,coarsePositions,pointEnergy.array as Float32Array,coarseEnergy,frame.kind,progress,targetKind,transition);
+        refineSurface(coarsePositions,coarseStrength,coarseEnergy,shellPositions.array as Float32Array,shellStrength.array as Float32Array,meshEnergy.array as Float32Array,frame.kind,targetKind,transition);
         landmarks.needsUpdate=true;shellPositions.needsUpdate=true;shellStrength.needsUpdate=true;
         pointEnergy.needsUpdate=true;meshEnergy.needsUpdate=true;landmarkKey=geometryKey;
       }

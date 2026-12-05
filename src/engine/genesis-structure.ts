@@ -69,9 +69,9 @@ function opacity(kind:BrandKind,group:number,segment:number,p:number){
   if(kind==='connection'&&group===6&&segment===3)return ease((p-.30)/.55);
   return .52+.48*ease(p);
 }
-export function structureTopology(){
-  const index=new Uint16Array(structureIndices),across=new Float32Array(structureVertices);
-  for(let i=0;i<structureSegments;i++){
+export function structureTopology(steps=1){
+  const index=new Uint16Array(structureIndices*steps),across=new Float32Array(structureVertices*steps);
+  for(let i=0;i<structureSegments*steps;i++){
     const v=i*structureStride;
     for(let face=0;face<structureSectionSize;face++){
       const next=(face+1)%structureSectionSize,a=v+face,b=v+next,c=a+structureSectionSize,d=b+structureSectionSize;

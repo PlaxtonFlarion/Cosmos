@@ -46,7 +46,7 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
     };
     const draw=WebGL2RenderingContext.prototype.drawElements;
     WebGL2RenderingContext.prototype.drawElements=function(...args){
-      if(this.canvas.classList.contains('brand-webgl')){window.brandDraws++;if(args[0]===this.TRIANGLES&&args[1]===1344)window.worldStructureDraws++;}
+      if(this.canvas.classList.contains('brand-webgl')){window.brandDraws++;if(args[0]===this.TRIANGLES&&args[1]===4032)window.worldStructureDraws++;}
       return draw.apply(this,args);
     };
   });

@@ -8,6 +8,7 @@ import { artRibbon,cutCrystal,partFormation,partBirthPhase,ribbonBirth,type ArtR
 import type { BrandKind } from './brand-stage';
 import { brandWorlds, cinemaLight, surfaceLight, type LightRig } from './brand-world';
 import {radianceState,type Radiance} from './radiance';
+import {formationScale} from './eternity-surface';
 import { brandShot, brandOrigin } from './brand-choreography.ts';
 import { deformationOffsets } from './brand-deform';
 import {generatedOffsets,shapeWeights} from './brand-generative';
@@ -192,6 +193,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
         lastProgress=progress;
       }
       dustMaterial.uniforms.uRatio.value=ratio;
+      root.scale.setScalar(formationScale(progress,Boolean(inspection)));
       root.rotation.set(shot.pitch-y*.34+(inspection?.pitch??0), shot.yaw+x*.54+(inspection?.yaw??0), shot.roll);
       return shot;
     },

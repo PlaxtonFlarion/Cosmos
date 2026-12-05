@@ -71,7 +71,7 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
     const percent = scene.section.querySelector<HTMLElement>('[data-voyage-percent]');
     if (!input || !button || !control || !stage || !percent) return [];
     const max = scene.segments * 100;
-    let follows = !motion.matches;
+    let follows = true;
     const id=scene.section.id;
     const playing=()=>director.owns(id);
     let last = -1;
@@ -115,7 +115,7 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
       }
     };
     const syncButton = () => {
-      button.setAttribute('aria-pressed', String(follows));
+      button.setAttribute('aria-pressed', String(follows&&!motion.matches));
       button.disabled = motion.matches;
       input.step = motion.matches ? '100' : '1';
       if (play) {
@@ -191,7 +191,7 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
       items.forEach(item=>item.syncButton());schedule();
     }, { signal });
     const syncMotion = () => {
-      follows = !motion.matches;
+      // 减少动效是播放约束，不覆盖用户原有跟随/手动意图。
       stop();
       cancelGesture();
       inputTarget = undefined;
