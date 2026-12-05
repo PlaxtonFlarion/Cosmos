@@ -1,4 +1,4 @@
-// Horizon scene art; no browser or renderer lifecycle dependencies.
+// Horizon 场景的视觉实现，不依赖浏览器或渲染器生命周期。
 export const horizonFragmentShader = `
 precision highp float;
 uniform vec2 uSize;
@@ -29,7 +29,7 @@ void main(){
   vec3 earth=mix(vec3(.009,.014,.026),vec3(.04,.055,.08),smoothstep(-.14,0.,height));
   color=mix(earth,color,ground);
   color+=vec3(.28,.22,.18)*exp(-abs(height)*600.)*.6;
-  // A small human silhouette: a point of view, never a product UI.
+  // 微小的人物剪影代表观察者视角，不承载产品界面。
   vec2 h=vec2(p.x,uv.y-horizon);
   float body=min(segment(h,vec2(0,.024),vec2(0,.011)),min(segment(h,vec2(0,.011),vec2(-.004,.001)),segment(h,vec2(0,.011),vec2(.004,.001))));
   body=min(body,min(segment(h,vec2(0,.021),vec2(-.005,.013)),segment(h,vec2(0,.021),vec2(.005,.013))));
