@@ -12,7 +12,7 @@ import { gravityStages } from '../content/gravity-stages';
 
 <script>
   import { mountNarrativeTimeline, setSceneAttribute as set } from '../engine/narrative-timeline';
-  import { gravityFieldAt } from '../engine/gravity-field';
+  import { gravityFieldAt, gravityDiskTransform } from '../engine/gravity-field';
   import { gravityStages } from '../content/gravity-stages';
 
   const root = document.querySelector<HTMLElement>('[data-gravity-timeline]');
@@ -22,8 +22,9 @@ import { gravityStages } from '../content/gravity-stages';
     const orbits = svg?.querySelectorAll<SVGEllipseElement>('[data-orbits] ellipse');
     const particles = svg?.querySelectorAll<SVGCircleElement>('[data-particles] circle');
     const halo = svg?.querySelector<SVGCircleElement>('[data-halo]');
+    const disk = svg?.querySelector<SVGGElement>('[data-disk]');
     const core = svg?.querySelector<SVGCircleElement>('[data-core]');
-    if (orbitGroup && orbits?.length === 4 && particles?.length === 72 && halo && core) {
+    if (orbitGroup && orbits?.length === 4 && particles?.length === 72 && halo && core && disk) {
       mountNarrativeTimeline(root, 4, progress => {
         const frame = gravityFieldAt(progress);
         set(orbitGroup, 'transform', `rotate(${frame.tiltDegrees.toFixed(3)} 240 120)`);
@@ -36,6 +37,8 @@ import { gravityStages } from '../content/gravity-stages';
           set(particles[i], 'cx', particle.x);
           set(particles[i], 'cy', particle.y);
         });
+        set(disk, 'transform', gravityDiskTransform(frame));
+        set(disk, 'opacity', frame.diskOpacity);
         set(halo, 'r', frame.haloRadius);
         set(halo, 'opacity', frame.aura);
         set(core, 'r', frame.core);

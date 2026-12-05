@@ -133,13 +133,37 @@ test('静态图与时间轴光学层一致，SVG 渐变标识隔离且远景不�
   await slider.fill('75');
   await expect(halo).toHaveAttribute('opacity', '0.380');
   const ids = await page.locator('svg[data-gravity-field] radialGradient, svg[data-timeline-field] radialGradient').evaluateAll(elements => elements.map(el => el.id));
-  expect(ids).toHaveLength(12);
+  expect(ids).toHaveLength(18);
   expect(new Set(ids).size).toBe(ids.length);
   const references = await page.locator('svg[data-gravity-field], svg[data-timeline-field]').evaluateAll(fields => fields.every(field =>
-    [...field.querySelectorAll('[data-halo], [data-core]')].every(el => {
+    [...field.querySelectorAll('[data-halo], [data-core], [data-disk-glow]')].every(el => {
       const id = el.getAttribute('fill')?.match(/^url\(#(.+)\)$/)?.[1];
       return !!id && [...field.querySelectorAll('radialGradient')].some(gradient => gradient.id === id);
     })
   ));
   expect(references).toBe(true);
+});
+
+
+test('星尘盘在五个关键帧与静态参考一致，纹理固定且可逆', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/macrocosm/appserver/');
+  const timeline = page.getByRole('region', { name: '引力时间轴' });
+  const slider = timeline.getByRole('slider');
+  const disk = timeline.locator('[data-disk]');
+  const dust = disk.locator('[data-disk-dust]');
+  const original = await dust.getAttribute('d');
+  const initial = await disk.getAttribute('transform');
+  const stages = ['chaos', 'gravity', 'order', 'disorder', 'reconstruction'];
+  for (const [i, stage] of stages.entries()) {
+    await slider.fill(String(i * 25));
+    const still = page.locator('svg[data-gravity-field="' + stage + '"] [data-disk]');
+    await expect(disk).toHaveAttribute('transform', await still.getAttribute('transform'));
+    await expect(disk).toHaveAttribute('opacity', Number(await still.getAttribute('opacity')).toFixed(3));
+    await expect(dust).toHaveAttribute('d', original);
+    await expect(still.locator('[data-disk-dust]')).toHaveAttribute('d', original);
+  }
+  await slider.fill('0');
+  await expect(disk).toHaveAttribute('transform', initial);
+  await expect(disk).toHaveAttribute('opacity', '0.080');
 });

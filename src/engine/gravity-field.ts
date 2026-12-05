@@ -2,11 +2,11 @@ import { narrativeProgress } from './narrative-progress.ts';
 
 /** 五个艺术状态共享固定画布与粒子身份，不模拟真实物理。 */
 export const gravityFieldPresets = {
-  chaos: { spread: 1, order: 0.08, tilt: -0.24, rings: 0, core: 3, aura: 0.24 },
-  gravity: { spread: 0.78, order: 0.45, tilt: -0.24, rings: 2, core: 8, aura: 0.66 },
-  order: { spread: 0.85, order: 0.96, tilt: -0.24, rings: 4, core: 11, aura: 0.92 },
-  disorder: { spread: 1, order: 0.18, tilt: 0.42, rings: 1, core: 5, aura: 0.38 },
-  reconstruction: { spread: 0.72, order: 0.75, tilt: 0.12, rings: 3, core: 9, aura: 0.78 },
+  chaos: { spread: 1, order: 0.08, tilt: -0.24, rings: 0, core: 3, aura: 0.24, disk: 0.08 },
+  gravity: { spread: 0.78, order: 0.45, tilt: -0.24, rings: 2, core: 8, aura: 0.66, disk: 0.46 },
+  order: { spread: 0.85, order: 0.96, tilt: -0.24, rings: 4, core: 11, aura: 0.92, disk: 0.88 },
+  disorder: { spread: 1, order: 0.18, tilt: 0.42, rings: 1, core: 5, aura: 0.38, disk: 0.22 },
+  reconstruction: { spread: 0.72, order: 0.75, tilt: 0.12, rings: 3, core: 9, aura: 0.78, disk: 0.72 },
 } as const;
 
 export type GravityFieldStage = keyof typeof gravityFieldPresets;
@@ -32,7 +32,9 @@ export function gravityField(stage: GravityFieldStage) {
     rx: (40 + index * 43) * preset.spread,
     ry: (40 + index * 43) * preset.spread * (0.55 - 0.25 * preset.order),
   }));
-  return { particles, orbits, core: preset.core, haloRadius: preset.core * 5, aura: preset.aura, tiltDegrees: preset.tilt * 180 / Math.PI };
+  const diskRx = 182 * preset.spread;
+  const diskRy = diskRx * (0.55 - 0.25 * preset.order);
+  return { particles, orbits, core: preset.core, haloRadius: preset.core * 5, aura: preset.aura, diskRx, diskRy, diskOpacity: preset.disk, tiltDegrees: preset.tilt * 180 / Math.PI };
 }
 
 export const gravityFieldStages = Object.keys(gravityFieldPresets) as GravityFieldStage[];
@@ -62,6 +64,9 @@ export function gravityFieldAt(progress: number) {
     core: mix(a.core, b.core),
     haloRadius: mix(a.haloRadius, b.haloRadius),
     aura: mix(a.aura, b.aura),
+    diskRx: mix(a.diskRx, b.diskRx),
+    diskRy: mix(a.diskRy, b.diskRy),
+    diskOpacity: mix(a.diskOpacity, b.diskOpacity),
     tiltDegrees: mix(a.tiltDegrees, b.tiltDegrees),
   };
 }
@@ -74,4 +79,17 @@ export function gravityBackdrop() {
     const y = 4 + ((seed * seed * 71 + seed * 37) % 232);
     return { x, y };
   }));
+}
+
+/** 固定单位盘上的星尘纹理，仅在构建时生成；帧循环只更新整个盘。 */
+export function gravityDiskDust() {
+  return Array.from({ length: 96 }, (_, i) => {
+    const angle = i * 2.399963229728653;
+    const radius = 0.34 + 0.60 * Math.sqrt((i + 0.5) / 96);
+    return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
+  });
+}
+
+export function gravityDiskTransform(frame: { diskRx: number; diskRy: number; tiltDegrees: number }) {
+  return `translate(240 120) rotate(${frame.tiltDegrees.toFixed(3)}) scale(${frame.diskRx.toFixed(3)} ${frame.diskRy.toFixed(3)})`;
 }
