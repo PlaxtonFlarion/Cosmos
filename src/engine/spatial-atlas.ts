@@ -1,4 +1,4 @@
-import { atlasHome,atlasTurn,atlasPoint,atlasFocus,atlasFlight,projectAtlas,type AtlasCamera,type SpacePoint } from './atlas-space.ts';
+import { atlasHome,atlasTurn,atlasPoint,atlasFocus,atlasFlight,atlasRoutePoint,atlasRouteFlight,routeProgress,projectAtlas,type AtlasCamera,type SpacePoint } from './atlas-space.ts';
 
 /** 同一投影模型用于独立星图与展厅；Canvas 只绘制光场，星域仍是可操作的原生按钮。 */
 export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:AbortSignal,motion:MediaQueryList,onEnter?:(index:number)=>void){
@@ -7,6 +7,7 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
   const nodes=Array.from(root.querySelectorAll<HTMLButtonElement>('[data-space-node]'));
   const picks=Array.from(root.querySelectorAll<HTMLButtonElement>('[data-space-pick]'));
   const summary=root.querySelector<HTMLElement>('[data-space-panel]');
+  const tourButton=root.querySelector<HTMLButtonElement>('[data-space-tour]');
   if(!viewport||!canvas||!summary||nodes.length!==6||picks.length!==nodes.length)return;
   const panel=summary;
   const name=panel.querySelector<HTMLElement>('[data-space-name]');
@@ -28,8 +29,10 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
     const a=i/48*Math.PI*2;
     return [Math.cos(a)*radius,Math.sin(a)*radius*.53,Math.sin(a)*.26];
   }));
-  let camera=atlasHome(),selected=0,dirty=true;
-  let flight:{from:AtlasCamera;to:AtlasCamera;start:number|null}|undefined;
+  const routes=points.slice(1).map((_,leg)=>Array.from({length:25},(_,i)=>atlasRoutePoint(points,leg,i/24)));
+  let camera=atlasHome(),selected=0,dirty=true,touring=false;
+  let beacon:SpacePoint|undefined;
+  let flight:{from:AtlasCamera;to:AtlasCamera;start:number|null;leg?:number}|undefined;
   let drag:{id:number;x:number;y:number;size:number}|undefined;
   let lastWidth=0,lastHeight=0,lastRatio=0;
   const changed=()=>{dirty=true;schedule();};
@@ -38,8 +41,15 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
     if(id!==undefined&&stage.hasPointerCapture(id))stage.releasePointerCapture(id);
     delete stage.dataset.dragging;
   }
-  function select(index:number,animate=true){
+  function stopFlight(){
+    flight=undefined;beacon=undefined;touring=false;
+    if(tourButton){tourButton.textContent=motion.matches?'下一星域':'连续航行';tourButton.setAttribute('aria-pressed','false');}
+    changed();
+  }
+  function select(index:number,animate=true,keepTour=false){
     if(!Number.isInteger(index)||index<0||index>=points.length)return;
+    const previous=selected;
+    if(!keepTour){stopFlight();stopDrag();}
     selected=index;
     nodes.forEach((node,i)=>node.setAttribute('aria-pressed',String(i===index)));
     picks.forEach((node,i)=>node.setAttribute('aria-pressed',String(i===index)));
@@ -54,12 +64,20 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
     if(detail&&node.dataset.anchor)detail.href='#'+node.dataset.anchor;
     if(gallery)gallery.href='/?gallery='+encodeURIComponent(slug)+'#voyage-'+slug;
     const target=atlasFocus(points[index]);
-    if(animate&&!motion.matches)flight={from:camera,to:target,start:null};
+    if(animate&&!motion.matches)flight={from:camera,to:target,start:null,leg:index===previous+1?previous:undefined};
     else {flight=undefined;camera=target;}
     changed();
   }
   function reset(){
-    flight=undefined;camera=atlasHome();changed();
+    stopFlight();stopDrag();camera=atlasHome();changed();
+  }
+  function beginTour(){
+    if(touring){stopFlight();return;}
+    if(motion.matches){select((selected+1)%points.length,false);return;}
+    stopDrag();touring=true;
+    if(tourButton){tourButton.textContent='停止航行';tourButton.setAttribute('aria-pressed','true');}
+    // 先从当前观察姿态平滑聚焦当前星域；末站重播从首站开始，不伪造闭环航线。
+    select(selected===points.length-1?0:selected,true,true);
   }
   function frame(now:number){
     if(root.hidden||!stage.getClientRects().length)return false;
@@ -68,10 +86,16 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
     const ratio=Math.min(1.5,window.devicePixelRatio||1,Math.sqrt(750000/(w*h)));
     if(flight){
       if(flight.start===null)flight.start=now;
-      const progress=motion.matches?1:Math.max(0,Math.min(1,(now-flight.start)/480));
-      camera=atlasFlight(flight.from,flight.to,progress);
+      const leg=flight.leg;
+      const progress=motion.matches?1:Math.max(0,Math.min(1,(now-flight.start)/(leg===undefined?480:1250)));
+      camera=leg===undefined?atlasFlight(flight.from,flight.to,progress):atlasRouteFlight(points,leg,flight.from,progress);
+      beacon=leg===undefined?undefined:atlasRoutePoint(points,leg,routeProgress(progress));
       dirty=true;
-      if(progress===1)flight=undefined;
+      if(progress===1){
+        flight=undefined;beacon=undefined;
+        if(touring&&selected<points.length-1&&!motion.matches)select(selected+1,true,true);
+        else if(touring)stopFlight();
+      }
     }
     if(!dirty&&w===lastWidth&&h===lastHeight&&ratio===lastRatio)return !!flight;
     dirty=false;
@@ -90,6 +114,7 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
     stage.dataset.cameraPitch=camera.pitch.toFixed(3);
     stage.dataset.spaceSelected=nodes[selected].dataset.spaceNode??'';
     stage.dataset.cameraFlight=flight?'active':'idle';
+    stage.dataset.spaceTour=touring?'active':'idle';
     if(ctx){
       if(resize){surface.width=Math.round(w*ratio);surface.height=Math.round(h*ratio);}
       ctx.setTransform(ratio,0,0,ratio,0,0);
@@ -106,11 +131,16 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
         ctx.strokeStyle='#99b3de20';ctx.lineWidth=1;ctx.stroke();
       }
       ctx.setLineDash([3,6]);ctx.lineWidth=1.2;
-      positions.slice(1).forEach((pos,i)=>{
-        ctx.beginPath();ctx.moveTo(positions[i].x,positions[i].y);ctx.lineTo(pos.x,pos.y);
-        ctx.strokeStyle=i===selected||i+1===selected?colors[selected]+'90':'#9bb5db40';ctx.stroke();
+      routes.forEach((route,i)=>{
+        ctx.beginPath();route.forEach((point,j)=>{const pos=projectAtlas(point,camera,w,h);if(j===0)ctx.moveTo(pos.x,pos.y);else ctx.lineTo(pos.x,pos.y);});
+        ctx.strokeStyle=i===flight?.leg?colors[selected]+'e0':'#9bb5db40';ctx.stroke();
       });
       ctx.setLineDash([]);
+      if(beacon){
+        const pos=projectAtlas(beacon,camera,w,h);
+        ctx.strokeStyle=colors[selected];ctx.lineWidth=2;ctx.beginPath();ctx.arc(pos.x,pos.y,7,0,Math.PI*2);ctx.stroke();
+        ctx.fillStyle='#f2f8ff';ctx.beginPath();ctx.arc(pos.x,pos.y,2.5,0,Math.PI*2);ctx.fill();
+      }
       positions.forEach((pos,i)=>{
         const radius=(i===selected?55:33)*pos.perspective;
         const gradient=ctx.createRadialGradient(pos.x,pos.y,0,pos.x,pos.y,radius);
@@ -126,9 +156,11 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
     button.addEventListener('click',()=>onEnter?.(selected),{signal});
   }
   root.querySelector('[data-space-reset]')?.addEventListener('click',reset,{signal});
+  tourButton?.addEventListener('click',beginTour,{signal});
+  window.addEventListener('blur',()=>{stopFlight();stopDrag();},{signal});
   stage.addEventListener('pointerdown',event=>{
     if(event.button!==0||!event.isPrimary||(event.target instanceof Element&&event.target.closest('button')))return;
-    flight=undefined;
+    stopFlight();
     drag={id:event.pointerId,x:event.clientX,y:event.clientY,size:Math.max(1,Math.min(stage.clientWidth,stage.clientHeight))};
     try{stage.setPointerCapture(event.pointerId);}catch{drag=undefined;return;}
     stage.dataset.dragging='';
@@ -145,15 +177,18 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
     const deltas:Record<string,[number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
     if(event.key==='Home'){reset();event.preventDefault();return;}
     const delta=deltas[event.key];if(!delta)return;
-    flight=undefined;camera=atlasTurn(camera,delta[0],delta[1],12);changed();event.preventDefault();
+    stopFlight();stopDrag();camera=atlasTurn(camera,delta[0],delta[1],12);changed();event.preventDefault();
   },{signal});
   const resize=new ResizeObserver(()=>{if(stage.getClientRects().length)changed();});
   resize.observe(stage);
   motion.addEventListener('change',()=>{
-    if(motion.matches&&flight){camera=flight.to;flight=undefined;}
+    if(motion.matches&&flight){camera=flight.to;stopFlight();}
+    if(tourButton)tourButton.textContent=motion.matches?'下一星域':'连续航行';
     changed();
   },{signal});
   signal.addEventListener('abort',()=>{resize.disconnect();stopDrag();flight=undefined;},{once:true});
-  select(0,false);camera=atlasHome();changed();
-  return {select,frame,reset,suspend(){flight=undefined;stopDrag();dirty=true;}};
+  select(0,false);camera=atlasHome();
+  if(tourButton){tourButton.hidden=false;tourButton.textContent=motion.matches?'下一星域':'连续航行';}
+  changed();
+  return {select,frame,reset,suspend(){stopFlight();stopDrag();dirty=true;}};
 }

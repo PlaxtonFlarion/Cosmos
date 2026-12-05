@@ -75,3 +75,25 @@ test('正常动效下航行可中断，空白区域拖动直接改变三维视�
   await expect(stage).toHaveAttribute('data-space-selected','aether');
   await expect(stage).toHaveAttribute('data-camera-flight','idle');
 });
+
+test('连续空间航行依次经过星域，手动接管和减少动效停止时钟',async({page},info)=>{
+  test.skip(info.project.name!=='桌面 Chromium','连续航行专项');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/atlas/');
+  const atlas=page.locator('[data-spatial-atlas]'),stage=atlas.locator('[data-space-stage]'),tour=atlas.locator('[data-space-tour]');
+  await tour.click();
+  await expect(stage).toHaveAttribute('data-space-tour','active');
+  await expect(stage).toHaveAttribute('data-space-selected','memrix');
+  await expect(stage).toHaveAttribute('data-space-selected','framix',{timeout:8000});
+  await stage.focus();await page.keyboard.press('ArrowLeft');
+  await expect(stage).toHaveAttribute('data-space-tour','idle');
+  await expect(stage).toHaveAttribute('data-camera-flight','idle');
+  await expect(tour).toHaveAttribute('aria-pressed','false');
+  await tour.click();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(stage).toHaveAttribute('data-space-tour','idle');
+  await expect(tour).toHaveText('下一星域');
+  await tour.click();
+  await expect(stage).toHaveAttribute('data-space-selected','fabric');
+  await expect(stage).toHaveAttribute('data-camera-flight','idle');
+});

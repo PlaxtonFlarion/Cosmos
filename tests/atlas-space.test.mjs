@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {atlasPoint,atlasHome,atlasTurn,atlasFocus,atlasFlight,projectAtlas} from '../src/engine/atlas-space.ts';
+import {atlasPoint,atlasHome,atlasTurn,atlasFocus,atlasFlight,atlasRoutePoint,atlasRouteFlight,routeProgress,projectAtlas} from '../src/engine/atlas-space.ts';
 const points=[[18,29],[50,18],[82,29],[82,70],[50,79],[18,70]].map(([x,y],i)=>atlasPoint(x,y,i));
 test('六星域深度不同，初始投影保留阅读环与窄屏可点击空间',()=>{
   assert.equal(new Set(points.map(p=>p[2])).size,6);
@@ -26,5 +26,31 @@ test('航行曲线可中断、连续且有限，直接拖动不积累漂移',()=
     }
     const end=atlasFlight(start,target,1);
     for(const key of Object.keys(end))assert.ok(Math.abs(end[key]-target[key])<1e-12);
+  }
+});
+
+test('五段空间航线精确经过星域、共享切线且镜头连续接管',()=>{
+  for(let leg=0;leg<5;leg++){
+    assert.deepEqual(atlasRoutePoint(points,leg,0),points[leg]);
+    assert.deepEqual(atlasRoutePoint(points,leg,1),points[leg+1]);
+    const from=atlasFocus(points[leg]),to=atlasFocus(points[leg+1]);
+    assert.deepEqual(atlasRouteFlight(points,leg,from,0),from);
+    assert.deepEqual(atlasRouteFlight(points,leg,from,1),to);
+    let previous=from;
+    for(let i=0;i<=1000;i++){
+      const p=i/1000,camera=atlasRouteFlight(points,leg,from,p),beacon=atlasRoutePoint(points,leg,routeProgress(p));
+      assert.ok(Object.values(camera).every(Number.isFinite));
+      assert.ok(Object.keys(camera).every(k=>Math.abs(camera[k]-previous[k])<.01));
+      assert.ok(camera.zoom>=.96&&camera.zoom<=1.08);
+      const projected=projectAtlas(beacon,camera,320,310);
+      assert.ok(projected.x>0&&projected.x<320&&projected.y>0&&projected.y<310);
+      previous=camera;
+    }
+    if(leg<4){
+      const eps=1e-5,join=points[leg+1],left=atlasRoutePoint(points,leg,1-eps),right=atlasRoutePoint(points,leg+1,eps);
+      join.forEach((v,k)=>assert.ok(Math.abs((v-left[k])/eps-(right[k]-v)/eps)<.001));
+    }
+    const interrupted=atlasRouteFlight(points,leg,atlasTurn(from,100,-40,320),.46);
+    assert.deepEqual(atlasRouteFlight(points,leg,interrupted,0),interrupted);
   }
 });

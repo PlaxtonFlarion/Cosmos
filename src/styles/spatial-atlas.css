@@ -29,3 +29,6 @@
 .space-actions a,.space-actions button { display:inline-flex; align-items:center; font-size:13px; }
 .space-actions .space-enter { border-color:var(--sector); color:var(--sector); }
 @media(max-width:650px){.space-picks {grid-template-columns:repeat(3,minmax(0,1fr));}.space-center small{display:none}.space-coordinate{font-size:8px}.space-panel{padding:12px}.space-stage{border-radius:12px}.space-actions{gap:6px}.space-actions a,.space-actions button{padding:8px 10px}}
+
+.space-header-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.space-header-actions [aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+@media(max-width:450px){.space-header-actions button{padding-inline:9px;font-size:12px}.space-header h2{font-size:24px}}

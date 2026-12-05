@@ -29,3 +29,27 @@ export function projectAtlas(point:SpacePoint,camera:AtlasCamera,width:number,he
   const scale=Math.min(width/5.8,height/3.6)*camera.zoom*perspective;
   return {x:width/2+(rx-camera.x)*scale,y:height/2-(ry-camera.y)*scale,depth,perspective};
 }
+
+/** 五条三维航线共享端点和切向；首尾使用单边切线，路径不闭合。 */
+export function atlasRoutePoint(points:readonly SpacePoint[],leg:number,raw:number):SpacePoint{
+  const i=Math.max(0,Math.min(points.length-2,Number.isFinite(leg)?Math.floor(leg):0));
+  const a=points[i],b=points[i+1],prev=points[Math.max(0,i-1)],next=points[Math.min(points.length-1,i+2)];
+  const t=clamp(Number.isFinite(raw)?raw:0,0,1);
+  if(t===0)return a;if(t===1)return b;
+  const t2=t*t,t3=t2*t;
+  const coordinate=(k:number)=>(2*t3-3*t2+1)*a[k]+(t3-2*t2+t)*(b[k]-prev[k])*.5+(-2*t3+3*t2)*b[k]+(t3-t2)*(next[k]-a[k])*.5;
+  return [coordinate(0),coordinate(1),coordinate(2)];
+}
+export function routeProgress(raw:number){
+  const t=clamp(Number.isFinite(raw)?raw:0,0,1);
+  return t*t*(3-2*t);
+}
+/** 直接从当前相机接管，航线曲率叠加到基础镜头插值；两端精确衔接。 */
+export function atlasRouteFlight(points:readonly SpacePoint[],leg:number,from:AtlasCamera,raw:number):AtlasCamera{
+  const p=routeProgress(raw),target=atlasFocus(points[leg+1]);
+  if(p===0)return from;if(p===1)return target;
+  const base=atlasFlight(from,target,raw),a=atlasFocus(points[leg]),curve=atlasFocus(atlasRoutePoint(points,leg,p));
+  const delta=(key:'yaw'|'pitch'|'x'|'y')=>curve[key]-(a[key]+(target[key]-a[key])*p);
+  return {yaw:clamp(base.yaw+delta('yaw'),-.48,.48),pitch:clamp(base.pitch+delta('pitch'),-.34,.34),
+    x:base.x+delta('x'),y:base.y+delta('y'),zoom:base.zoom-.12*Math.sin(Math.PI*p)**2};
+}
