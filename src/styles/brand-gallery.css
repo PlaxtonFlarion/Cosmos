@@ -51,3 +51,6 @@ html:has(.brand-gallery[open]) { overflow:hidden; scrollbar-gutter:stable; }
 
 /* 减少动效只关闭自动 GPU 演绎；展厅显式操作仍可改变静态预览姿态。 */
 @media(prefers-reduced-motion:reduce) { .gallery-fallback .brand-symbol { --symbol-phase:var(--gallery-phase,1)!important; } }
+
+.gallery-header-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
+@media(max-width:520px){.gallery-header { align-items:flex-start; }.gallery-header-actions{max-width:130px}.gallery-header-actions button{padding:6px 10px;font-size:12px}}

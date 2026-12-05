@@ -12,12 +12,13 @@ test('原生沉浸展厅切换六章、独立观察、退出恢复首页焦点',
     await dialog.locator('[data-gallery-select="'+slug+'"]').click();
     await expect(dialog.locator('[data-gallery-panel="'+slug+'"]')).toBeVisible();
     await expect(stage.locator('[data-gallery-mark="'+slug+'"]')).toBeVisible();
+    await expect(stage.locator('[data-gallery-mark="'+slug+'"] .brand-symbol')).toHaveCount(1);
     await expect(dialog.locator('[data-gallery-panel]:visible')).toHaveCount(1);
     await expect(dialog.locator('[data-gallery-phase]')).toHaveValue('1000');
   }
   await dialog.getByRole('button',{name:'向右旋转'}).click();
   await expect.poll(async()=>Number(await stage.getAttribute('data-gallery-yaw'))).toBeGreaterThan(.1);
-  await dialog.locator('[data-gallery-zoom]').fill('150');
+  await dialog.locator('input[data-gallery-zoom]').fill('150');
   await expect(stage).toHaveAttribute('data-gallery-zoom','1.500');
   await dialog.locator('[data-gallery-phase]').fill('0');
   await expect(dialog.locator('[data-gallery-panel]:visible [data-gallery-cue]:visible')).toHaveAttribute('data-gallery-cue','0');
@@ -27,6 +28,7 @@ test('原生沉浸展厅切换六章、独立观察、退出恢复首页焦点',
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(opener).toBeFocused();
+  await expect(page.locator('[data-voyage-chapter] [data-brand-view] > .brand-symbol')).toHaveCount(6);
   await expect(page).toHaveURL(/#voyage-appserver$/);
 });
 

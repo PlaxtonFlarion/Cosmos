@@ -1,0 +1,77 @@
+import {test,expect} from '@playwright/test';
+
+test('独立星图投影聚焦、拖动与原生详情链接',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/atlas/');
+  const atlas=page.locator('[data-spatial-atlas]');
+  await expect(atlas).toBeVisible();
+  const stage=atlas.locator('[data-space-stage]');
+  await atlas.locator('[data-space-pick="fabric"]').click();
+  await expect(atlas.locator('[data-space-panel="fabric"]')).toBeVisible();
+  await expect(stage).toHaveAttribute('data-space-selected','fabric');
+  await expect(atlas.locator('[data-space-panel="fabric"] a[href="/microcosm/fabric/"]')).toBeVisible();
+  await stage.focus();await page.keyboard.press('ArrowRight');
+  await expect.poll(async()=>Number(await stage.getAttribute('data-camera-yaw'))).toBeGreaterThan(-.22);
+  await atlas.getByRole('button',{name:'复位星图'}).click();
+  await expect(stage).toHaveAttribute('data-camera-yaw','0.000');
+  await atlas.locator('[data-space-panel="fabric"] a[href="#sector-fabric"]').click();
+  await expect(page).toHaveURL(/#sector-fabric$/);
+});
+
+test('展厅空间星图直接切换目标并返回雕塑，不刷新页面',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/#voyage-appserver');
+  await page.locator('#voyage-appserver [data-gallery-open]').click();
+  const dialog=page.getByRole('dialog');
+  await dialog.getByRole('button',{name:'星域航行'}).click();
+  const atlas=dialog.locator('[data-spatial-atlas]');
+  await expect(atlas).toBeVisible();
+  await expect(dialog.locator('[data-gallery-body]')).toBeHidden();
+  await atlas.locator('[data-space-node="aether"]').click();
+  await expect(atlas.locator('[data-space-panel="aether"]')).toBeVisible();
+  await atlas.locator('[data-space-panel="aether"] [data-space-enter]').click();
+  await expect(dialog.locator('[data-gallery-panel="aether"]')).toBeVisible();
+  await expect(atlas).toBeHidden();
+  await expect(page).toHaveURL(/#voyage-appserver$/);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});
+
+test('独立星图可直接打开选中星域展厅，关闭后恢复原始页面地址',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/atlas/');
+  const atlas=page.locator('[data-spatial-atlas]');
+  await atlas.locator('[data-space-pick="memrix"]').click();
+  await atlas.locator('[data-space-gallery]').click();
+  const dialog=page.getByRole('dialog');
+  await expect(dialog.locator('[data-gallery-panel="memrix"]')).toBeVisible();
+  await expect(dialog.locator('[data-gallery-mark="memrix"] .brand-symbol')).toHaveCount(1);
+  await expect(page).toHaveURL(/\?gallery=memrix#voyage-memrix$/);
+  await dialog.getByRole('button',{name:/关闭展厅/}).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/\/#voyage-memrix$/);
+});
+
+test('正常动效下航行可中断，空白区域拖动直接改变三维视角',async({page},info)=>{
+  test.skip(info.project.name!=='桌面 Chromium','鼠标空间航行专项');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/atlas/');
+  const atlas=page.locator('[data-spatial-atlas]'),stage=atlas.locator('[data-space-stage]');
+  await stage.evaluate(node=>node.scrollIntoView({block:'center'}));
+  await expect(stage).toHaveAttribute('data-camera-yaw','0.000');
+  // 在同一用户任务中启动目标航行，再通过真实键盘输入接管。
+  await atlas.locator('[data-space-pick="aether"]').click();
+  await stage.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(stage).toHaveAttribute('data-camera-flight','idle');
+  const before=Number(await stage.getAttribute('data-camera-yaw'));
+  const box=await stage.boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.move(box.x+box.width*.48,box.y+box.height*.48);
+  await page.mouse.down();
+  await page.mouse.move(box.x+box.width*.30,box.y+box.height*.48,{steps:4});
+  await page.mouse.up();
+  await expect.poll(async()=>Number(await stage.getAttribute('data-camera-yaw'))).toBeLessThan(before-.1);
+  await expect(stage).toHaveAttribute('data-space-selected','aether');
+  await expect(stage).toHaveAttribute('data-camera-flight','idle');
+});

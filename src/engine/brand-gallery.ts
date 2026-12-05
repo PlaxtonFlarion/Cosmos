@@ -1,3 +1,4 @@
+import { mountSpatialAtlas } from './spatial-atlas.ts';
 import { brandAct } from './brand-world.ts';
 import { isBrandKind, type BrandFrame } from './brand-stage.ts';
 import { initialInspection,inspectRotate,inspectZoom,inspectDistance } from './brand-inspection.ts';
@@ -9,7 +10,7 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
   const dialog=candidate;
   const stage=dialog.querySelector<HTMLElement>('[data-gallery-stage]');
   const phaseInput=dialog.querySelector<HTMLInputElement>('[data-gallery-phase]');
-  const zoomInput=dialog.querySelector<HTMLInputElement>('[data-gallery-zoom]');
+  const zoomInput=dialog.querySelector<HTMLInputElement>('input[data-gallery-zoom]');
   const percent=dialog.querySelector<HTMLElement>('[data-gallery-percent]');
   const heading=dialog.querySelector<HTMLElement>('[data-gallery-title]');
   if(!stage||!phaseInput||!zoomInput||!percent||!heading)return;
@@ -18,7 +19,14 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
   const marks=Array.from(host.querySelectorAll<HTMLElement>('[data-gallery-mark]'));
   const selectors=Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-gallery-select]'));
   if(!panels.length||panels.length!==marks.length||panels.length!==selectors.length)return;
+  const map=dialog.querySelector<HTMLElement>('[data-gallery-map]');
+  const body=dialog.querySelector<HTMLElement>('[data-gallery-body]');
+  const toggle=dialog.querySelector<HTMLButtonElement>('[data-gallery-map-toggle]');
   let index=0,progress=1,view=initialInspection();
+  let mapOpen=false;
+  // 同一 SVG 节点在首页和模态展厅之间借用，禁止复制渐变 ID。
+  let borrowed:{node:SVGElement;parent:HTMLElement}|undefined;
+  let deepLinked=false;
   let trigger:HTMLButtonElement|undefined;
   const pointers=new Map<number,{x:number;y:number}>();
   let lastAct=-1;
@@ -30,17 +38,39 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
     delete host.dataset.dragging;
   };
   function changed(){dirty=true;schedule();}
+  function returnSymbol(){
+    if(borrowed){borrowed.parent.append(borrowed.node);borrowed=undefined;}
+  }
   function select(i:number){
+    returnSymbol();
     index=(i+panels.length)%panels.length;
     clearPointers();
     progress=1;view=initialInspection();lastAct=-1;
     panels.forEach((panel,n)=>{panel.hidden=n!==index;});
     marks.forEach((mark,n)=>{mark.hidden=n!==index;});
+    const slug=panels[index].dataset.galleryPanel;
+    const original=Array.from(root.querySelectorAll<HTMLElement>('[data-voyage-chapter]')).find(chapter=>chapter.dataset.voyageChapter===slug)?.querySelector<HTMLElement>('[data-brand-view]');
+    const symbol=original?.querySelector<SVGElement>(':scope > .brand-symbol');
+    if(original&&symbol){borrowed={node:symbol,parent:original};marks[index].append(symbol);}
     selectors.forEach((button,n)=>button.setAttribute('aria-pressed',String(n===index)));
     title.textContent=panels[index].dataset.galleryTitle??'宇宙展厅';
     dialog.style.setProperty('--chapter',panels[index].dataset.galleryColor??'#d6e2f8');
     changed();
   }
+  const mapRoot=map?.querySelector<HTMLElement>('[data-spatial-atlas]');
+  const spatial=mapRoot?mountSpatialAtlas(mapRoot,schedule,signal,motion,i=>{select(i);setMap(false);host.focus({preventScroll:true});}):undefined;
+  function setMap(open:boolean){
+    if(!spatial||!map||!body||!toggle)return;
+    mapOpen=open;
+    clearPointers();
+    map.hidden=!open;body.hidden=open;
+    toggle.setAttribute('aria-pressed',String(open));
+    toggle.textContent=open?'返回雕塑':'星域航行';
+    if(open){spatial.select(index,false);spatial.reset();mapRoot?.querySelector<HTMLElement>('[data-space-stage]')?.focus({preventScroll:true});}
+    else spatial.suspend();
+    schedule();
+  }
+  if(spatial&&toggle){toggle.hidden=false;toggle.addEventListener('click',()=>setMap(!mapOpen),{signal});}
   function update(){
     if(!dirty)return;
     dirty=false;
@@ -71,18 +101,22 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
       if(i<0||dialog.open)return;
       trigger=button;
       select(i);
+      setMap(false);
       dialog.showModal();
       update();
       schedule();
     },{signal});
   }
-  selectors.forEach((button,i)=>button.addEventListener('click',()=>select(i),{signal}));
+  selectors.forEach((button,i)=>button.addEventListener('click',()=>{if(mapOpen)spatial?.select(i);else select(i);},{signal}));
   dialog.querySelector('[data-gallery-close]')?.addEventListener('click',()=>dialog.close(),{signal});
   dialog.querySelector('[data-gallery-prev]')?.addEventListener('click',()=>select(index-1),{signal});
   dialog.querySelector('[data-gallery-next]')?.addEventListener('click',()=>select(index+1),{signal});
   dialog.querySelector('[data-gallery-reset]')?.addEventListener('click',()=>{view=initialInspection();changed();},{signal});
   dialog.addEventListener('close',()=>{
+    returnSymbol();
+    if(deepLinked){const url=new URL(location.href);url.searchParams.delete('gallery');history.replaceState(history.state,'',url);deepLinked=false;}
     clearPointers();
+    setMap(false);
     if(trigger?.isConnected)trigger.focus({preventScroll:true});
     trigger=undefined;
     schedule();
@@ -136,10 +170,17 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
   const resize=new ResizeObserver(()=>{if(dialog.open)schedule();});
   resize.observe(host);
   motion.addEventListener('change',changed,{signal});
-  signal.addEventListener('abort',()=>{resize.disconnect();clearPointers();if(dialog.open)dialog.close();},{once:true});
+  signal.addEventListener('abort',()=>{resize.disconnect();clearPointers();returnSymbol();if(dialog.open)dialog.close();},{once:true});
+  // 独立星图明确点击展厅链接后，原生 URL 保留星域定位；关闭展厅移除打开参数。
+  const requested=new URL(location.href).searchParams.get('gallery');
+  if(requested){
+    const opener=Array.from(root.querySelectorAll<HTMLButtonElement>('[data-gallery-open]')).find(button=>button.dataset.galleryOpen===requested);
+    if(opener){deepLinked=true;opener.scrollIntoView({block:'center',behavior:'instant'});opener.click();}
+  }
   return {
     get open(){return dialog.open;},
-    frame():BrandFrame|null{
+    frame(now:number):BrandFrame|null{
+      if(mapOpen){if(spatial?.frame(now))schedule();return null;}
       update();
       if(motion.matches)return null;
       const panel=panels[index],kind=panel.dataset.galleryKind;
@@ -149,6 +190,6 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
       return {host,kind,color:panel.dataset.galleryColor??'#d6e2f8',width:rect.width,height:rect.height,
         progress,x:0,y:0,inspection:view};
     },
-    suspend(){clearPointers();},
+    suspend(){clearPointers();spatial?.suspend();},
   };
 }

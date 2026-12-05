@@ -207,7 +207,7 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
     if (suspended || document.hidden || signal.aborted) return;
     if(gallery?.open){
       items.forEach(item=>item.pause());
-      brand?.show(gallery.frame());
+      brand?.show(gallery.frame(now));
       return;
     }
     const height = window.innerHeight;

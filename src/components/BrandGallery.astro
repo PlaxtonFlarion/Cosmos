@@ -2,23 +2,24 @@
 import { universes } from '../content/universes';
 import { brandFilm } from '../content/brand-film';
 import { chapterStories } from '../content/chapter-stories';
-import Symbol from './Symbol.astro';
+import SpatialAtlas from './SpatialAtlas.astro';
 import '../styles/brand-gallery.css';
 ---
 <dialog class="brand-gallery" data-brand-gallery aria-labelledby="gallery-title">
   <div class="gallery-shell">
     <header class="gallery-header">
       <div><p class="eyebrow">COSMOS / SCULPTURE GALLERY</p><h2 id="gallery-title" data-gallery-title>宇宙雕塑展厅</h2></div>
-      <button type="button" data-gallery-close autofocus>关闭展厅 <span aria-hidden="true">×</span></button>
+      <div class="gallery-header-actions"><button type="button" data-gallery-map-toggle aria-pressed="false" hidden>星域航行</button><button type="button" data-gallery-close autofocus>关闭展厅 <span aria-hidden="true">×</span></button></div>
     </header>
     <nav class="gallery-nav" aria-label="展厅星域">
       {universes.map(u=><button type="button" data-gallery-select={u.slug} aria-pressed="false" style={`--sector:${u.color}`}><span>{u.number}</span>{u.name}</button>)}
     </nav>
-    <div class="gallery-body">
+    <div data-gallery-map hidden><SpatialAtlas gallery/></div>
+    <div class="gallery-body" data-gallery-body>
       <div class="gallery-art">
         <div class="gallery-stage" data-gallery-stage tabindex="0" role="group" aria-label="雕塑观察区域" aria-describedby="gallery-hint">
           <span class="gallery-crosshair" aria-hidden="true"></span>
-          {universes.map(u=><div class="gallery-fallback" data-gallery-mark={u.slug} hidden><Symbol kind={u.symbol} instance="gallery"/></div>)}
+          {universes.map(u=><div class="gallery-fallback" data-gallery-mark={u.slug} hidden></div>)}
           <span class="gallery-axis" aria-hidden="true">X / Y / Z</span>
         </div>
         <p id="gallery-hint">拖动旋转 · 滚轮或双指缩放 · 方向键调整角度 · Home 复位。无 WebGL 或减少动效时使用矢量预览。</p>

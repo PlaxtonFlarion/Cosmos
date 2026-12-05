@@ -1,0 +1,28 @@
+---
+import { atlasSectors } from '../content/atlas-layout';
+import '../styles/spatial-atlas.css';
+interface Props { gallery?:boolean }
+const { gallery=false }=Astro.props;
+const prefix=gallery?'gallery-space':'atlas-space';
+---
+<section class="spatial-atlas" data-spatial-atlas aria-labelledby={prefix+'-title'} hidden={!gallery}>
+  <header class="space-header"><div><p class="eyebrow">COSMOS / NAVIGATION FIELD</p><h2 id={prefix+'-title'}>星域航行</h2></div><button type="button" data-space-reset>复位星图</button></header>
+  <div class="space-stage" data-space-stage tabindex="0" role="group" aria-label="三维星域观察区域" aria-describedby={prefix+'-hint'}>
+    <canvas data-space-canvas aria-hidden="true"></canvas>
+    <div class="space-center" aria-hidden="true"><span>✧</span><small>ORIGIN / HORIZON</small></div>
+    {atlasSectors.map(({universe,x,y,macro,micro,anchor},i)=><button type="button" class="space-node" data-space-node={universe.slug} data-x={x} data-y={y} data-color={universe.color} data-title={universe.title} data-line={universe.line} data-name={universe.name} data-macro={macro} data-micro={micro} data-anchor={anchor} aria-label={universe.name+' · '+universe.title} aria-pressed={i===0?'true':'false'} style={`left:${x}%;top:${y}%;--sector:${universe.color}`}><span class="space-beacon" aria-hidden="true"></span><span>{universe.name}</span></button>)}
+    <span class="space-coordinate" aria-hidden="true">X / Y / Z · ARTISTIC COORDINATES</span>
+  </div>
+  <p class="space-hint" id={prefix+'-hint'}>拖动空白区域改变观察角度，点击星域聚焦；方向键调整视角，Home 复位。星域连线仅表示阅读旅程。</p>
+  <div class="space-picks" role="group" aria-label="选择航行目标">
+    {atlasSectors.map(({universe},i)=><button type="button" data-space-pick={universe.slug} aria-pressed={i===0?'true':'false'} style={`--sector:${universe.color}`}>{universe.number} / {universe.name}</button>)}
+  </div>
+  <article class="space-panel" data-space-panel={atlasSectors[0].universe.slug} style={`--sector:${atlasSectors[0].universe.color}`}>
+    <div><p class="eyebrow" data-space-name>DESTINATION / {atlasSectors[0].universe.name}</p><h3 data-space-title>{atlasSectors[0].universe.title}</h3><p data-space-line>{atlasSectors[0].universe.line}</p></div>
+    <div class="space-actions">
+      {gallery?<button type="button" class="space-enter" data-space-enter>进入星域 ↗</button>:<a class="space-enter" data-space-gallery href={'/?gallery='+atlasSectors[0].universe.slug+'#voyage-'+atlasSectors[0].universe.slug}>进入雕塑展厅 ↗</a>}
+      <a data-space-macro href={atlasSectors[0].macro}>宏观故事 ↗</a><a data-space-micro href={atlasSectors[0].micro}>微观技术 ↘</a>
+      {!gallery&&<a data-space-detail href={'#'+atlasSectors[0].anchor}>星域详情 ↓</a>}
+    </div>
+  </article>
+</section>
