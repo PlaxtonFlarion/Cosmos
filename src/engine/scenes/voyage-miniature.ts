@@ -8,12 +8,14 @@ export function bindVoyageMiniature(root:HTMLElement,kind:BrandKind){
   const lights=svg?.querySelectorAll<SVGLinearGradientElement>('[data-miniature-light]');
   const camera=svg?.querySelector('[data-miniature-camera]');
   if(!camera||!paths||paths.length!==miniatureLayers.length||lights?.length!==3)return;
+  const update=(node:Element,key:string,value:string)=>{
+    if(node.getAttribute(key)!==value)node.setAttribute(key,value);
+  };
   return (progress:number)=>{
     const frame=miniatureFrame(kind,progress),optics=miniatureOptics(kind,progress);
-    const transform=miniatureCameraTransform(miniatureCamera(kind,progress));
-    if(camera.getAttribute('transform')!==transform)camera.setAttribute('transform',transform);
-    lights.forEach((light,i)=>{const value=miniatureLightTransform(optics,i);if(light.getAttribute('gradientTransform')!==value)light.setAttribute('gradientTransform',value);});
+    update(camera,'transform',miniatureCameraTransform(miniatureCamera(kind,progress)));
+    lights.forEach((light,i)=>update(light,'gradientTransform',miniatureLightTransform(optics,i)));
     paths[6].style.opacity=String(optics.exposure);
-    miniatureLayers.forEach((layer,i)=>{const path=paths[i],d=frame[layer];if(path.getAttribute('d')!==d)path.setAttribute('d',d);});
+    miniatureLayers.forEach((layer,i)=>update(paths[i],'d',frame[layer]));
   };
 }

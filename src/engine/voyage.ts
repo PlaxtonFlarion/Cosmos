@@ -127,6 +127,11 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
     const stop=()=>{if(director.pause(id))syncButton();};
     const takeOver = () => { follows = false; stop(); syncButton(); };
     const cancelGesture=()=>{const id=gesture?.id;gesture=undefined;dragTarget=undefined;if(visual){delete visual.dataset.dragging;if(id!==undefined&&visual.hasPointerCapture(id))visual.releasePointerCapture(id);}};
+    const flushDrag=()=>{
+      const target=dragTarget??inputTarget;
+      inputTarget=dragTarget=undefined;
+      if(target!==undefined)render(target);
+    };
     const seek = (progress: number) => {
       cancelGesture(); takeOver(); inputTarget = progress; schedule();
     };
@@ -134,8 +139,7 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
     for (const checkpoint of checkpoints) checkpoint.addEventListener('click', () => seek(Number(checkpoint.dataset.voyageSeek) / scene.segments), { signal });
     visual?.addEventListener('pointerdown', event => {
       if (!event.isPrimary || event.button !== 0 || motion.matches) return;
-      if (inputTarget !== undefined) { render(inputTarget); inputTarget = undefined; }
-      if(dragTarget!==undefined){render(dragTarget);dragTarget=undefined;}
+      flushDrag();
       gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, width: visual.clientWidth, initial: current, dragging: false };
     }, { signal });
     visual?.addEventListener('pointermove', event => {
@@ -179,8 +183,7 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
     button.addEventListener('click', () => { cancelGesture(); inputTarget = undefined; stop(); follows = !follows; syncButton(); schedule(); }, { signal });
     play?.addEventListener('click', () => {
       if (motion.matches) return;
-      if (inputTarget !== undefined) { render(inputTarget); inputTarget = undefined; }
-      if(dragTarget!==undefined)render(dragTarget);
+      flushDrag();
       cancelGesture();
       follows = false;
       if(playing())stop();
@@ -197,7 +200,6 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
       cancelGesture();
       inputTarget = undefined;
       hover = null;
-      if (visual) delete visual.dataset.dragging;
       syncButton();
       render(motion.matches?Math.round(target*scene.segments)/scene.segments:target);
       schedule();
@@ -228,12 +230,7 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
         visual.style.setProperty('--mark-x', x.toFixed(3));
         visual.style.setProperty('--mark-y', y.toFixed(3));
         hover = undefined;
-      }, flushDrag: () => {
-      if (inputTarget !== undefined) { render(inputTarget); inputTarget = undefined; }
-      if (dragTarget === undefined) return;
-      render(dragTarget);
-      dragTarget = undefined;
-    } }];
+      }, flushDrag }];
   });
 
   const gallery=mountBrandGallery(root,schedule,signal,motion);

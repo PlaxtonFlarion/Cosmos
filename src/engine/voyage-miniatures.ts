@@ -154,24 +154,21 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
       for(const axis of [0,1])for(const i of range(5)){
         const fn=(t:number)=>path(i,axis,t);
         // 下穿段实际断开，上穿段保持连续；同一交点恰有一条带在上方。
-        let start=0;
-        const emit=(end:number)=>{
-          if(end<=start)return;
+        const parity=(i+axis)%2;
+        for(let j=parity;j<5;j+=2)
+          out.accent+=band(t=>fn(clamp(j/4+(t-.5)*.14)),()=>5.2,8);
+        for(let j=parity;j<5;j+=2){
+          const start=Math.max(0,(j-1)/4+.065),end=Math.min(1,(j+1)/4-.065);
           const segment=(t:number)=>fn(mix(start,end,t));
           out[axis?'inlay':'surface']+=band(segment,t=>4+2*Math.sin(Math.PI*mix(start,end,t)),12);
           out.structure+=line(segment,12);
-          out.edge+=line(segment,12);
-        };
-        for(const j of range(5)){
-          const center=j/4;
-          if((i+j+axis)%2===0)out.accent+=band(t=>fn(clamp(center+(t-.5)*.14)),()=>5.2,8);
-          else{emit(center-.065);start=center+.065;}
         }
-        emit(1);
         const k=axis?1-ease(p*1.15-i*.03):ease(p*1.15-i*.03);
         out.energy+=band(t=>fn(clamp(k+(t-.5)*.12)),()=>1.5,8);
         out.spark+=dot(fn(k));
       }
+      // 中心线与边缘采用同一条路径，避免重复曲面采样。
+      out.edge=out.structure;
       out.shadow=trace([project(-1,-1),project(1,-1),project(1,1),project(-1,1)],true);
       out.foreground=band(t=>project(t*2-1,1),()=>2.2,24);
       break;
