@@ -98,9 +98,8 @@ const scenes = {
   <BrandGallery/>
 </section>
 <script>
-  import { createBrandStage } from '../engine/brand-stage';
+  import { createBrandStage,isBrandKind } from '../engine/brand-stage';
   import { mountVoyage } from '../engine/voyage';
-  import {isBrandKind} from '../engine/brand-stage';
   import {bindVoyageMiniature} from '../engine/scenes/voyage-miniature';
   const root = document.querySelector<HTMLElement>('[data-voyage]');
   if (root) {

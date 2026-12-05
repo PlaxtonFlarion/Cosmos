@@ -143,6 +143,8 @@ test('六个首页艺术微场景保持独立、可逆及六层固定节点',asy
     await expect(scene).toHaveAttribute('data-miniature',u.symbol);
     const paths=scene.locator('[data-miniature-layer]'),slider=chapter.locator('[data-voyage-progress]');
     await expect(paths).toHaveCount(6);
+    await expect(scene.locator('[data-miniature-layer="surface"]')).toHaveCSS('fill',/url\(/);
+    await expect(scene.locator('[data-miniature-layer="energy"]')).toHaveCSS('stroke',/url\(/);
     await slider.fill('0');await expect(chapter.locator('[data-voyage-percent]')).toHaveText('0%');
     const first=await paths.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('d')));
     await slider.fill(await slider.getAttribute('max'));await expect(chapter.locator('[data-voyage-percent]')).toHaveText('100%');

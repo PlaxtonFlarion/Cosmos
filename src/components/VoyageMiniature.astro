@@ -8,13 +8,13 @@ const id='miniature-'+kind;
 ---
 <svg viewBox="0 0 320 208" data-miniature={kind} aria-hidden="true" focusable="false">
   <defs>
-    <linearGradient id={id+'-surface'} x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id={id+'-surface'} gradientUnits="userSpaceOnUse" x1="45" y1="20" x2="270" y2="180">
       <stop stop-color="var(--chapter)" stop-opacity=".55"/><stop offset=".48" stop-color="var(--chapter)" stop-opacity=".12"/><stop offset="1" stop-color="var(--chapter)" stop-opacity=".02"/>
     </linearGradient>
-    <linearGradient id={id+'-energy'}><stop stop-color="var(--chapter)"/><stop offset=".58" stop-color="#eaf5ff"/><stop offset="1" stop-color="var(--chapter)"/></linearGradient>
+    <linearGradient id={id+'-energy'} gradientUnits="userSpaceOnUse" x1="20" y1="104" x2="300" y2="104"><stop stop-color="var(--chapter)"/><stop offset=".58" stop-color="#eaf5ff"/><stop offset="1" stop-color="var(--chapter)"/></linearGradient>
   </defs>
   <g class="miniature-art">
-    {miniatureLayers.map(layer=><path data-miniature-layer={layer} class={'miniature-'+layer} d={frame[layer]} fill={layer==='surface'?'url(#'+id+'-surface)':undefined} stroke={layer==='energy'?'url(#'+id+'-energy)':undefined}/>)}
+    {miniatureLayers.map(layer=><path data-miniature-layer={layer} class={'miniature-'+layer} d={frame[layer]} fill={layer==='surface'?'url(#'+id+'-surface)':layer==='shadow'?'#070b14':'none'} stroke={layer==='energy'?'url(#'+id+'-energy)':undefined}/>)}
   </g>
   <text x="160" y="201" text-anchor="middle" class="miniature-title">{miniatureTitles[kind]}</text>
 </svg>

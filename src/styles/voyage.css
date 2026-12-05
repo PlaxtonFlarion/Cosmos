@@ -21,10 +21,9 @@
 .voyage-visual[data-dragging] { cursor: grabbing; border-color: var(--chapter); }
 .voyage-gesture-hint { margin: 6px 0 0; font-size: 12px; }
 .voyage-scene svg { display:block;width:100%;height:auto;max-height:100%;overflow:visible;color:var(--chapter); }
-.miniature-art path{stroke-linejoin:round;stroke-linecap:round;fill:none}
+.miniature-art path{stroke-linejoin:round;stroke-linecap:round}
 .miniature-art .miniature-shadow{fill:#070b14;stroke:currentColor;stroke-opacity:.35;stroke-width:1}
-.miniature-art .miniature-surface{fill:var(--chapter);fill-opacity:.17;stroke:none}
-.miniature-art .miniature-surface[fill]{fill:revert;fill-opacity:.9}
+.miniature-art .miniature-surface{stroke:none}
 .miniature-structure{stroke:currentColor;stroke-width:.8;opacity:.45}
 .miniature-edge{stroke:currentColor;stroke-width:1.5;opacity:.86}
 .miniature-energy{stroke-width:2.6;opacity:.95}
