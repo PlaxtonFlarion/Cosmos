@@ -9,3 +9,9 @@ export const engineeringLessons = {
   mind: {title:'授权边界与工具效果',subtitle:'POLICY / EFFECT',nodes:['工具请求','当前策略','拒绝记录','获准效果'],scenarios:['只读授权','第五步后撤销全部授权','明确授予前六步部分写入'],question:'推演出的操作与已经授权的操作有什么区别？',explanation:'固定动作序列先经过当前权限判断，允许的动作才记录模拟效果。本实验不执行命令、调用模型或工具，不代表 ProxyMind 的实际权限实现。',exercise:'观察撤销后的所有请求被拒绝，再与显式写入授权对照；未授权效果始终应为 0。'},
   aether: {title:'设备调度与故障回队',subtitle:'QUEUE / RECOVERY',nodes:['等待队列','设备容量','执行中','完成回执'],scenarios:['三台设备并行','设备短时失效与恢复','单台设备串行'],question:'设备失效后，如何让任务不消失也不重复完成？',explanation:'离散事件模型假设任务等时、失败可重试，完成集合按任务身份去重。真实设备操作可能存在不确定效果，不能直接套用教学模型的自动回队策略。',exercise:'在第 3 步观察设备故障与回队；比较恢复后的完成数量与单设备串行。'},
 } as const satisfies Record<ProductSlug,{title:string;subtitle:string;nodes:readonly string[];scenarios:readonly [string,string,string];question:string;explanation:string;exercise:string}>;
+
+/** 四幕艺术观察与正常教学实验的推荐停靠点，不是实际状态映射。 */
+export const engineeringStops={
+  appserver:[0,2,3,12],memrix:[0,1,3,12],framix:[0,4,8,12],
+  fabric:[0,3,6,12],mind:[0,2,6,12],aether:[0,2,4,12],
+} as const satisfies Record<ProductSlug,readonly [number,number,number,number]>;

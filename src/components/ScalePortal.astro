@@ -19,7 +19,8 @@ const links = chapterLinks(universe.slug);
     <p class="scale-direction">{inward ? '从星域到精密世界' : '从精密世界到星域'}</p>
     <p class="scale-note">{inward ? '从艺术隐喻进入技术概念与实践。' : '回到同一星域，继续探索设计哲学。'}</p>
     <div class="scale-actions">
-      <a class:list={['action', { primary: inward }]} href={inward ? links.micro : links.macro}>{inward ? '尺度跃迁 · 进入微观宇宙 ↘' : '返回宏观宇宙 ↗'}</a>
+      <a class:list={['action', { primary: inward }]} data-scale-phase href={inward ? links.micro : links.macro}>{inward ? '尺度跃迁 · 进入微观宇宙 ↘' : '返回宏观宇宙 ↗'}</a>
+      <a class="text-link" data-scale-phase href={'/?gallery='+universe.slug+'#voyage-'+universe.slug}>返回沉浸展厅 ↗</a>
       <a class="text-link" href={links.atlas}>返回所属星域 ↗</a>
     </div>
   </div>
@@ -51,5 +52,8 @@ const links = chapterLinks(universe.slug);
 
 <script>
   import { mountChapterMotion } from '../engine/chapter-motion';
+  import {incomingPhase,syncScaleLinks} from '../engine/scale-journey';
   mountChapterMotion();
+  const phase=incomingPhase();
+  if(phase!==undefined){const portal=document.querySelector<HTMLElement>('[data-scale-portal]');if(portal&&!portal.querySelector('[data-phase-ready]'))syncScaleLinks(portal,phase);}
 </script>

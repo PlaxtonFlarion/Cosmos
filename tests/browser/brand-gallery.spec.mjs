@@ -37,7 +37,11 @@ test('共享 GPU 画布进入展厅并恢复，拖动旋转不改变演化进度
   test.setTimeout(60_000);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto('/#voyage-appserver');
-  await page.locator('#voyage-appserver [data-gallery-open]').click();
+  const chapter=page.locator('#voyage-appserver');
+  const slider=chapter.locator('[data-voyage-progress]');
+  await slider.fill(await slider.getAttribute('max'));
+  await expect(chapter.locator('[data-voyage-percent]')).toHaveText('100%');
+  await chapter.locator('[data-gallery-open]').click();
   const dialog=page.getByRole('dialog'),stage=dialog.locator('[data-gallery-stage]');
   await expect(stage).toHaveAttribute('data-brand-ready','');
   await expect(page.locator('.brand-webgl')).toHaveCount(1);
@@ -89,4 +93,21 @@ test('观察手势被复位或时间轴输入接管后不再写入旧姿态',asy
   await page.mouse.up();
   await expect(stage).toHaveAttribute('data-gallery-yaw','0.000');
   await expect(stage).not.toHaveAttribute('data-dragging','');
+});
+
+test('同一星域跨尺度保留演绎相位，并进入真实教学回放观察点',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/?gallery=appserver&phase=660#voyage-appserver');
+  const dialog=page.getByRole('dialog');
+  await expect(dialog.locator('[data-gallery-phase]')).toHaveValue('660');
+  await dialog.locator('[data-gallery-engineering]:visible').click();
+  await expect(page).toHaveURL(/\/microcosm\/appserver\/.*phase=660.*#mechanisms$/);
+  await expect(page.locator('[data-engineering]')).toHaveAttribute('data-engineering-position','3');
+  await expect(page.locator('[data-engineering]')).toHaveAttribute('data-engineering-mode','normal');
+  await page.locator('[data-scale-portal] a[href*="gallery="]').click();
+  await expect(dialog.locator('[data-gallery-phase]')).toHaveValue('660');
+  await dialog.locator('[data-gallery-panel]:visible [data-scale-phase]').click();
+  await expect(page).toHaveURL(/\/macrocosm\/appserver\/\?phase=660$/);
+  // 减少动效仍吸附到最近的叙事关键帧，而非启动自动播放。
+  await expect(page.locator('.narrative-timeline input')).toHaveValue('75');
 });

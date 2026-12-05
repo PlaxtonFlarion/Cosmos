@@ -1,3 +1,4 @@
+import {incomingPhase,syncScaleLinks} from './scale-journey';
 import { createNarrativePlayback } from './narrative-playback';
 
 export function setSceneAttribute(node: Element, attribute: string, value: string | number) {
@@ -16,7 +17,9 @@ export function mountNarrativeTimeline(root: HTMLElement, segments: number, draw
   if (!Number.isInteger(segments) || segments < 1 || !Number.isInteger(max) || max < segments || max % segments !== 0) return;
   const keyframeStep = max / segments;
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const portal=document.querySelector<HTMLElement>('[data-scale-portal]');
   const render = (progress: number) => {
+    if(portal)syncScaleLinks(portal,progress);
     const value = Math.round(progress * max);
     const percent = Math.round(progress * 100) + '%';
     if (slider.value !== String(value)) slider.value = String(value);
@@ -56,6 +59,8 @@ export function mountNarrativeTimeline(root: HTMLElement, segments: number, draw
     reconcile();
   };
   // 仅主动点击启动播放；挂起或离屏后不自行恢复。
+  const requested=incomingPhase();
+  if(requested!==undefined)slider.value=String(Math.round(requested*max));
   syncMotion();
   slider.addEventListener('input', seek, { signal });
   button.addEventListener('click', () => {

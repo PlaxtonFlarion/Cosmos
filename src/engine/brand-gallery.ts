@@ -1,5 +1,6 @@
 import { mountSpatialAtlas } from './spatial-atlas.ts';
-import { brandAct } from './brand-timeline.ts';
+import { brandAct,phaseToken,readPhase } from './brand-timeline.ts';
+import {syncScaleLinks} from './scale-journey.ts';
 import { isBrandKind, type BrandFrame } from './brand-stage.ts';
 import { initialInspection,inspectRotate,inspectZoom,inspectDistance,inspectionGlide,glideFrame,type InspectionGlide } from './brand-inspection.ts';
 
@@ -84,7 +85,16 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
       lastAct=act;
       panels[index].querySelectorAll<HTMLElement>('[data-gallery-cue]').forEach((cue,n)=>{cue.hidden=n!==act;});
     }
-    const p=String(Math.round(progress*1000));
+    syncScaleLinks(panels[index],progress);
+    const lab=panels[index].querySelector<HTMLAnchorElement>('[data-gallery-engineering]');
+    const p=phaseToken(progress);
+    if(lab&&lab.dataset.phaseReady!==p){
+      const slug=panels[index].dataset.galleryPanel,step=panels[index].dataset.galleryStops?.split(',')[act];
+      const url=new URL(lab.href);
+      url.searchParams.set('phase',p);
+      url.searchParams.set('experiment','v1:'+slug+':normal:'+step);
+      lab.href=url.pathname+url.search+url.hash;lab.dataset.phaseReady=p;
+    }
     if(phase.value!==p)phase.value=p;
     const z=String(Math.round(view.zoom*100));
     if(zoom.value!==z)zoom.value=z;
@@ -106,6 +116,9 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
       if(i<0||dialog.open)return;
       trigger=button;
       select(i);
+      const slider=button.closest('[data-voyage-chapter]')?.querySelector<HTMLInputElement>('[data-voyage-progress]');
+      const incoming=deepLinked?readPhase(new URLSearchParams(location.search).get('phase')):undefined;
+      progress=incoming??(!deepLinked&&slider?slider.valueAsNumber/Number(slider.max):1);
       setMap(false);
       dialog.showModal();
       update();
@@ -119,7 +132,7 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
   dialog.querySelector('[data-gallery-reset]')?.addEventListener('click',()=>{clearPointers();view=initialInspection();changed();},{signal});
   dialog.addEventListener('close',()=>{
     returnSymbol();
-    if(deepLinked){const url=new URL(location.href);url.searchParams.delete('gallery');history.replaceState(history.state,'',url);deepLinked=false;}
+    if(deepLinked){const url=new URL(location.href);url.searchParams.delete('gallery');url.searchParams.delete('phase');history.replaceState(history.state,'',url);deepLinked=false;}
     clearPointers();
     setMap(false);
     if(trigger?.isConnected)trigger.focus({preventScroll:true});

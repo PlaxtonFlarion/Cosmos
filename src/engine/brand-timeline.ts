@@ -11,3 +11,13 @@ export function brandAct(progress: number) {
   return brandShotStops.length-1;
 }
 
+
+/** URL 只接受有界整数千分相位；不保存自由观察、设备或实验运行状态。 */
+export function readPhase(raw:string|null):number|undefined{
+  if(raw===null||!/^\d{1,4}$/.test(raw))return;
+  const value=Number(raw);
+  if(value<=1000)return value/1000;
+}
+export function phaseToken(progress:number){
+  return String(Math.round(Math.max(0,Math.min(1,Number.isFinite(progress)?progress:0))*1000));
+}

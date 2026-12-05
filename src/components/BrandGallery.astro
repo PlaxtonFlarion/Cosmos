@@ -1,6 +1,7 @@
 ---
 import { universes } from '../content/universes';
 import { brandFilm } from '../content/brand-film';
+import {engineeringLessons,engineeringStops} from '../content/engineering-lessons';
 import { chapterStories } from '../content/chapter-stories';
 import SpatialAtlas from './SpatialAtlas.astro';
 import ArtSignature from './ArtSignature.astro';
@@ -26,13 +27,13 @@ import '../styles/brand-gallery.css';
         <p id="gallery-hint">拖动旋转 · 滚轮或双指缩放 · 方向键调整角度 · Home 复位。无 WebGL 或减少动效时使用矢量预览。</p>
       </div>
       <div class="gallery-console">
-        {universes.map(u=><section data-gallery-panel={u.slug} data-gallery-kind={u.symbol} data-gallery-color={u.color} data-gallery-title={u.name+' · '+u.title} hidden>
+        {universes.map(u=><section data-gallery-panel={u.slug} data-gallery-kind={u.symbol} data-gallery-color={u.color} data-gallery-title={u.name+' · '+u.title} data-gallery-stops={engineeringStops[u.slug].join(',')} hidden>
           <p class="eyebrow">{u.en} / {u.theme}</p>
           <h3>{chapterStories[u.slug].headline}</h3>
           <div class="gallery-captions">{brandFilm[u.slug].map((cue,i)=><p data-gallery-cue={i} hidden>{cue}</p>)}</div>
           <p class="gallery-description">{chapterStories[u.slug].bridge}</p>
           <ArtSignature universe={u} mode="gallery"/>
-          <div class="gallery-links"><a href={'/macrocosm/'+u.slug+'/'}>完整故事 ↗</a><a href={'/microcosm/'+u.slug+'/'}>技术世界 ↘</a></div>
+          <div class="gallery-links"><a data-scale-phase href={'/macrocosm/'+u.slug+'/'}>完整故事 ↗</a><a data-gallery-engineering href={'/microcosm/'+u.slug+'/#mechanisms'}>{engineeringLessons[u.slug].title} ↘</a></div><p class="gallery-description">按当前分镜进入对应的离线教学观察点，不代表实际运行状态。</p>
         </section>)}
         <div class="gallery-controls">
           <label for="gallery-phase">形态演化 <span data-gallery-percent>100%</span></label>
