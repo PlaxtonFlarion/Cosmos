@@ -164,11 +164,11 @@ test('五组章节融合复用一个真实 GPU 画布，碎片绘制及回退',a
   test.setTimeout(120_000);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.addInitScript(()=>{
-    window.fusionDraws=0;window.traversalPose=[];window.traversalEye=[];
-    const names=new WeakMap();const locate=WebGL2RenderingContext.prototype.getUniformLocation;
-    WebGL2RenderingContext.prototype.getUniformLocation=function(program,name){const location=locate.call(this,program,name);if(location&&this.canvas.classList.contains('brand-webgl'))names.set(location,name);return location;};
+    window.fusionDraws=0;window.traversalPose=[];window.traversalEye=[];window.fusionRadiance=null;
+    const names=new WeakMap(),fusionPrograms=new WeakSet(),owners=new WeakMap();const locate=WebGL2RenderingContext.prototype.getUniformLocation;
+    WebGL2RenderingContext.prototype.getUniformLocation=function(program,name){const location=locate.call(this,program,name);if(location&&this.canvas.classList.contains('brand-webgl')){names.set(location,name);owners.set(location,program);if(name==='uMix')fusionPrograms.add(program);}return location;};
     const uniform4=WebGL2RenderingContext.prototype.uniform4f;
-    WebGL2RenderingContext.prototype.uniform4f=function(location,x,y,z,w){if(names.get(location)==='uTraversal')window.traversalPose=[x,y,z,w];return uniform4.call(this,location,x,y,z,w);};
+    WebGL2RenderingContext.prototype.uniform4f=function(location,x,y,z,w){if(names.get(location)==='uTraversal')window.traversalPose=[x,y,z,w];if(names.get(location)==='uRadiance'&&fusionPrograms.has(owners.get(location)))window.fusionRadiance=[x,y,z,w];return uniform4.call(this,location,x,y,z,w);};
     const uniform3=WebGL2RenderingContext.prototype.uniform3f;
     WebGL2RenderingContext.prototype.uniform3f=function(location,x,y,z){if(names.get(location)==='cameraPosition')window.traversalEye=[x,y,z];return uniform3.call(this,location,x,y,z);};
     const draw=WebGL2RenderingContext.prototype.drawArrays;
@@ -188,6 +188,7 @@ test('五组章节融合复用一个真实 GPU 画布，碎片绘制及回退',a
     await expect(page.locator('.brand-webgl')).toHaveCount(1);
     await expect.poll(()=>page.evaluate(()=>window.fusionDraws)).toBeGreaterThan(before);
     await expect.poll(()=>page.evaluate(()=>{const [x,y,z,w]=window.traversalPose,[ex,ey,ez]=window.traversalEye;return Math.abs(x)>.10&&Math.abs(y)>.06&&Math.abs(z)>.02&&w>.08&&Math.abs(ex)>.2&&Math.abs(ey)>.1&&ez>0;})).toBe(true);
+    await expect.poll(()=>page.evaluate(()=>{const v=window.fusionRadiance;return v?.length===4&&v.every(Number.isFinite)&&v[0]>=.04&&v[0]<=.15&&v[3]>=.88&&v[3]<=1.07;})).toBe(true);
     const pose=await page.evaluate(()=>window.traversalPose);signatures.push(pose.map(v=>v.toFixed(2)).join(':'));
     const slug=await cut.getAttribute('data-voyage-cut');
     await cut.screenshot({path:info.outputPath('traversal-'+slug+'-sculpture.png'),animations:'disabled'});

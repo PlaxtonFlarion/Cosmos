@@ -11,6 +11,8 @@ attribute vec3 aGenerated;
 attribute vec3 aGeneratedNormal;
 uniform float uDeformation;
 uniform float uGeneration;
+uniform vec4 uSurface;
+varying vec3 vGrainAxis;
 varying float vBirth;
 varying float vFinish;
 varying vec3 vLocal;
@@ -22,6 +24,8 @@ void main() {
   vNormal = normalize(normalMatrix * normalize(normal*(1.0-uDeformation-uGeneration)+aWarpNormal*uDeformation+aGeneratedNormal*uGeneration));
   vEye = -view.xyz;
   vLocal = position;
+  // 加工方向从局部空间变换到观察空间，与反射方向使用同一基底。
+  vGrainAxis=(modelViewMatrix*vec4(cos(uSurface.y),sin(uSurface.y),.43,0.0)).xyz;
   gl_Position = projectionMatrix * view;
 }
 `;
@@ -43,6 +47,7 @@ uniform float uFocus;
 uniform float uAperture;
 varying vec3 vNormal;
 varying vec3 vEye;
+varying vec3 vGrainAxis;
 varying float vBirth;
 varying float vFinish;
 varying vec3 vLocal;
@@ -79,7 +84,8 @@ void main() {
   float brushed=1.0+grain*.20*uSurface.z*grainAA;
   strip*=mix(1.0,brushed,max(uBrush,uGlass*.35));
   // 反射条带在真实局部加工方向上调制，避免直接全局叠色。
-  float directional=dot(r.xy,axis);
+  vec3 tangent=vGrainAxis-n*dot(n,vGrainAxis);
+  float directional=dot(r,tangent)/max(length(tangent),.0001);
   strip*=.80+.20*directional*directional;
   soft*=1.0-grain*.10*uSurface.z*grainAA;
   float rim = pow(max(dot(r, normalize(vec3(0.05, -0.9, -0.35))), 0.0), 12.0);
