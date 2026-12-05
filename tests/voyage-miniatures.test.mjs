@@ -80,3 +80,18 @@ test('精密时窗使用斜切晶面与有界读取线，往返不累积误差',
   }
   assert.notEqual(miniatureFrame('time',0).foreground,miniatureFrame('time',1).foreground);
 });
+
+test('Fabric 二十五处交点的上下穿插保留固定材质层与连续条带',()=>{
+  for(let i=0;i<=1000;i++){
+    const p=i/1000,f=miniatureFrame('space',p),compact=miniatureFrame('space',p,true);
+    for(const layer of ['surface','inlay','accent']){
+      // 五条经带与五条纬带的内侧下穿点各七/八处，因此每组十二/十三个连续实体片段。
+      const count=layer==='accent'?25:layer==='surface'?13:12;
+      for(const frame of [f,compact]){
+        assert.equal((frame[layer].match(/M/g)||[]).length,count);
+        assert.equal((frame[layer].match(/Z/g)||[]).length,count);
+      }
+    }
+    assert.deepEqual(f,miniatureFrame('space',p));
+  }
+});

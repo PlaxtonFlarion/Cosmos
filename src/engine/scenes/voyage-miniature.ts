@@ -10,7 +10,8 @@ export function bindVoyageMiniature(root:HTMLElement,kind:BrandKind){
   if(!camera||!paths||paths.length!==miniatureLayers.length||lights?.length!==3)return;
   return (progress:number)=>{
     const frame=miniatureFrame(kind,progress),optics=miniatureOptics(kind,progress);
-    camera.setAttribute('transform',miniatureCameraTransform(miniatureCamera(kind,progress)));
+    const transform=miniatureCameraTransform(miniatureCamera(kind,progress));
+    if(camera.getAttribute('transform')!==transform)camera.setAttribute('transform',transform);
     lights.forEach((light,i)=>{const value=miniatureLightTransform(optics,i);if(light.getAttribute('gradientTransform')!==value)light.setAttribute('gradientTransform',value);});
     paths[6].style.opacity=String(optics.exposure);
     miniatureLayers.forEach((layer,i)=>{const path=paths[i],d=frame[layer];if(path.getAttribute('d')!==d)path.setAttribute('d',d);});

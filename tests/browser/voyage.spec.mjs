@@ -275,3 +275,21 @@ test('微电影沿用三维主色与强调色，六章不引入新绘制层',asy
     await expect(film.locator('[data-miniature-layer]')).toHaveCount(9);
   }
 });
+
+test('六章材质高光宽度跟随三维粗糙度，静态和动态共用三个光轴',async({page},info)=>{
+  test.skip(info.project.name!=='桌面 Chromium','材质高光专项');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/');
+  const {brandWorlds}=await import('../../src/engine/brand-world.ts');
+  for(const u of universes){
+    const scene=page.locator('#voyage-'+u.slug+' [data-miniature]');
+    const lights=scene.locator('[data-miniature-light]');
+    await expect(lights).toHaveCount(3);
+    const offsets=await lights.first().locator('stop').evaluateAll(nodes=>nodes.map(node=>node.offset.baseVal));
+    expect(offsets).toHaveLength(5);
+    const shoulder=.12+brandWorlds[u.symbol].roughness*.6;
+    expect(offsets[1]).toBeCloseTo(.42-shoulder,5);
+    expect(offsets[3]).toBeCloseTo(.42+shoulder,5);
+    await expect(scene.locator('[data-miniature-layer]')).toHaveCount(9);
+  }
+});

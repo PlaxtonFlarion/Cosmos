@@ -7,15 +7,18 @@ interface Props {kind:BrandKind;progress:number}
 const {kind,progress}=Astro.props;
 const frame=miniatureFrame(kind,progress,true),optics=miniatureOptics(kind,progress);
 const id='miniature-'+kind;
+const {accent,roughness,film}=brandWorlds[kind];
+// 构建端把三维材质的粗糙度转成反光带宽度；不引入运行时 Shader 或滤镜。
+const shoulder=.12+roughness*.6;
 ---
-<figure class="miniature-film" data-miniature-film={kind} style={`--mini-mid:${brandWorlds[kind].accent}`}>
+<figure class="miniature-film" data-miniature-film={kind} style={`--mini-mid:${accent}`}>
   <svg viewBox="0 0 320 200" data-miniature={kind} aria-hidden="true" focusable="false">
     <defs>
       <linearGradient id={id+'-surface'} data-miniature-light gradientTransform={miniatureLightTransform(optics,0)} gradientUnits="userSpaceOnUse" x1="65" y1="20" x2="255" y2="175">
-        <stop stop-color="var(--mini-hot)"/><stop offset=".42" stop-color="var(--mini-mid)"/><stop offset="1" stop-color="var(--mini-deep)"/>
+        <stop stop-color="var(--mini-deep)"/><stop offset={.42-shoulder} stop-color="var(--mini-mid)"/><stop offset=".42" stop-color="var(--mini-hot)"/><stop offset={.42+shoulder} stop-color="var(--mini-mid)"/><stop offset="1" stop-color="var(--mini-deep)"/>
       </linearGradient>
       <linearGradient id={id+'-inlay'} data-miniature-light gradientTransform={miniatureLightTransform(optics,1)} gradientUnits="userSpaceOnUse" x1="255" y1="25" x2="55" y2="185">
-        <stop stop-color="var(--mini-cool)"/><stop offset="1" stop-color="var(--mini-deep)"/>
+        <stop stop-color="var(--mini-deep)"/><stop offset={.35+film*.2} stop-color="var(--mini-cool)"/><stop offset="1" stop-color="var(--mini-deep)"/>
       </linearGradient>
       <linearGradient id={id+'-energy'} data-miniature-light gradientTransform={miniatureLightTransform(optics,2)} gradientUnits="userSpaceOnUse" x1="16" y1="95" x2="305" y2="110">
         <stop stop-color="var(--mini-hot)"/><stop offset=".50" stop-color="#f9f6e8"/><stop offset="1" stop-color="var(--mini-cool)"/>

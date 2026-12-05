@@ -37,7 +37,7 @@ export function miniatureLightTransform({angle,travel}:ReturnType<typeof miniatu
 /** 连续的二维摄影取景：整组共用同一变换，保留物体接触点与遮挡。 */
 export function miniatureCamera(kind:BrandKind,raw:number){
   const p=clamp(raw),s=ease(p),pulse=Math.sin(Math.PI*p)**2;
-  const [dx,dy,roll,zoom]=({orbit:[-4,1,-2,.055],light:[-6,-1,1,.045],time:[5,2,-1.5,.035],space:[0,-4,2,.035],mind:[-5,0,.8,.04],connection:[0,3,-1,.025]})[kind];
+  const [dx,dy,roll,zoom]=({orbit:[-5,1,-2,.055],light:[-6,-2,1,.045],time:[6,2,-1.5,.035],space:[0,-4,2,.045],mind:[-5,-2,.8,.055],connection:[0,3,-1,.035]})[kind];
   const n=(v:number)=>Math.round(v*1000)/1000;
   return [n(dx*(2*s-1)),n(dy*pulse),n(roll*(2*s-1)),n(.94+zoom*pulse)] as const;
 }
@@ -153,13 +153,21 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
       };
       for(const axis of [0,1])for(const i of range(5)){
         const fn=(t:number)=>path(i,axis,t);
-        out[axis?'inlay':'surface']+=band(fn,t=>4+2*Math.sin(Math.PI*t),24);
-        out.structure+=line(fn,24);
-        for(const j of range(5))if((i+j+axis)%2===0){
+        // 下穿段实际断开，上穿段保持连续；同一交点恰有一条带在上方。
+        let start=0;
+        const emit=(end:number)=>{
+          if(end<=start)return;
+          const segment=(t:number)=>fn(mix(start,end,t));
+          out[axis?'inlay':'surface']+=band(segment,t=>4+2*Math.sin(Math.PI*mix(start,end,t)),12);
+          out.structure+=line(segment,12);
+          out.edge+=line(segment,12);
+        };
+        for(const j of range(5)){
           const center=j/4;
-          out.accent+=band(t=>fn(clamp(center+(t-.5)*.18)),()=>5.2,8);
+          if((i+j+axis)%2===0)out.accent+=band(t=>fn(clamp(center+(t-.5)*.14)),()=>5.2,8);
+          else{emit(center-.065);start=center+.065;}
         }
-        out.edge+=line(t=>fn(.02+.96*t),24);
+        emit(1);
         const k=axis?1-ease(p*1.15-i*.03):ease(p*1.15-i*.03);
         out.energy+=band(t=>fn(clamp(k+(t-.5)*.12)),()=>1.5,8);
         out.spark+=dot(fn(k));
