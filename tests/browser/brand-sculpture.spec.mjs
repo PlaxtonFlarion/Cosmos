@@ -5,7 +5,7 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
   test.setTimeout(210_000);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.addInitScript(()=>{
-    window.brandContexts=0;window.brandDraws=0;window.brandPointDraws=0;window.cinemaPointDraws=0;window.brandTrailDraws=0;window.deformationUniforms=[];window.depthUniforms=[];window.rigUniforms=[];window.machiningAttributes=0;window.framingUniforms=[];window.lifeUniforms=[];window.generationUniforms=[];window.packedAttributes=[];window.worldForms=[];
+    window.brandContexts=0;window.brandDraws=0;window.brandPointDraws=0;window.cinemaPointDraws=0;window.brandTrailDraws=0;window.deformationUniforms=[];window.depthUniforms=[];window.rigUniforms=[];window.machiningAttributes=0;window.framingUniforms=[];window.lifeUniforms=[];window.generationUniforms=[];window.packedAttributes=[];window.worldForms=[];window.worldStructureDraws=0;
     const names=new WeakMap();
     const locate=WebGL2RenderingContext.prototype.getUniformLocation;
     WebGL2RenderingContext.prototype.getUniformLocation=function(program,name){const location=locate.call(this,program,name);if(location&&this.canvas.classList.contains('brand-webgl'))names.set(location,name);return location;};
@@ -40,7 +40,7 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
     };
     const draw=WebGL2RenderingContext.prototype.drawElements;
     WebGL2RenderingContext.prototype.drawElements=function(...args){
-      if(this.canvas.classList.contains('brand-webgl')) window.brandDraws++;
+      if(this.canvas.classList.contains('brand-webgl')){window.brandDraws++;if(args[0]===this.TRIANGLES&&args[1]===336)window.worldStructureDraws++;}
       return draw.apply(this,args);
     };
   });
@@ -61,11 +61,13 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
     await expect.poll(()=>page.evaluate(()=>window.brandPointDraws)).toBeGreaterThan(beforePoints);
     await host.screenshot({path:testInfo.outputPath(slug+'-origin-sculpture.png')});
     const beforeTrails=await page.evaluate(()=>window.brandTrailDraws);
+    const beforeStructures=await page.evaluate(()=>window.worldStructureDraws);
     await page.evaluate(()=>{window.deformationUniforms.length=0;window.depthUniforms.length=0;window.framingUniforms.length=0;window.lifeUniforms.length=0;window.generationUniforms.length=0;window.worldForms.length=0;});
     await slider.fill(String(Number(await slider.getAttribute('max'))/2));
     await host.scrollIntoViewIfNeeded();
     await expect(host).toHaveAttribute('data-brand-phase','0.500');
     await expect.poll(()=>page.evaluate(()=>window.brandTrailDraws)).toBeGreaterThan(beforeTrails);
+    await expect.poll(()=>page.evaluate(()=>window.worldStructureDraws)).toBeGreaterThan(beforeStructures);
     await expect.poll(()=>page.evaluate(()=>window.deformationUniforms.some(v=>v>.1))).toBe(true);
     await expect.poll(()=>page.evaluate(()=>window.generationUniforms.some(v=>v>.1))).toBe(true);
     await expect.poll(()=>page.evaluate(()=>window.depthUniforms.some(([far,near,scatter,phase])=>far>1&&near<1&&scatter>0&&phase>.95))).toBe(true);

@@ -135,6 +135,8 @@ test('导演只允许一个自动场景，手动输入与失焦立即接管',asy
 
 test('六个首页艺术微场景保持独立、可逆及九层固定节点',async({page},info)=>{
   test.skip(info.project.name!=='桌面 Chromium','首页微场景专项');
+  // 六章各自截图，软件渲染与并发 CI 截图耗时不作为交互响应阈值。
+  test.setTimeout(90_000);
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto('/');
   const signatures=[];
@@ -164,7 +166,7 @@ test('六个首页艺术微场景保持独立、可逆及九层固定节点',asy
     await expect(camera).toHaveAttribute('transform',firstCamera);
     await slider.fill('200');
     await expect(chapter.locator('[data-voyage-percent]')).not.toHaveText('0%');
-    await scene.screenshot({path:info.outputPath(u.slug+'-miniature.png')});
+    await scene.screenshot({path:info.outputPath(u.slug+'-miniature.png'),animations:'disabled'});
   }
   expect(new Set(signatures).size).toBe(6);
 });

@@ -1,7 +1,8 @@
-import { Mesh, PlaneGeometry, ShaderMaterial, Color, Vector2, Vector4, Group, Points, BufferGeometry, Float32BufferAttribute, DynamicDrawUsage, AdditiveBlending } from 'three';
+import { Mesh, PlaneGeometry, ShaderMaterial, Color, Vector2, Vector4, Group, Points, BufferGeometry, Float32BufferAttribute, DynamicDrawUsage, AdditiveBlending, DoubleSide } from 'three';
 import {worldForm,worldLandmarkCount,writeWorldLandmarks} from './genesis-world';
+import {structureVertices,structureTopology,writeWorldStructure} from './genesis-structure';
 import { brandWorlds, cinemaLight, cinemaDepth, type LightRig } from './brand-world';
-import { worldVertex, worldFragment, cinemaDustVertex, cinemaDustFragment } from './shaders/brand-world';
+import { worldVertex, worldFragment, cinemaDustVertex, cinemaDustFragment, structureVertex, structureFragment } from './shaders/brand-world';
 import type {CinemaFraming} from './brand-choreography';
 import type { BrandFrame } from './brand-stage';
 
@@ -31,7 +32,18 @@ export function createBrandEnvironment() {
   let landmarkKey='';
   const dustMaterial=new ShaderMaterial({vertexShader:cinemaDustVertex,fragmentShader:cinemaDustFragment,transparent:true,depthTest:true,depthWrite:false,blending:AdditiveBlending,
     uniforms:{uRatio:{value:1},uFocus:{value:5.8},uDistance:{value:5.8},uCinema:material.uniforms.uCinema,uFraming:material.uniforms.uFraming,uTint:{value:new Color()}}});
-  const dust=new Points(dustGeometry,dustMaterial);dust.frustumCulled=false;root.add(dust);
+  const dust=new Points(dustGeometry,dustMaterial);dust.frustumCulled=false;
+  // 真实三维空间实体：六章共享一个索引网格、一个材质及固定缓冲区。
+  const field=new Group();root.add(field);field.add(dust);
+  const shellGeometry=new BufferGeometry(),topology=structureTopology();
+  const shellPositions=new Float32BufferAttribute(new Float32Array(structureVertices*3),3).setUsage(DynamicDrawUsage);
+  const shellStrength=new Float32BufferAttribute(new Float32Array(structureVertices),1).setUsage(DynamicDrawUsage);
+  shellGeometry.setAttribute('position',shellPositions);shellGeometry.setAttribute('aStrength',shellStrength);
+  shellGeometry.setAttribute('aAcross',new Float32BufferAttribute(topology.across,1));shellGeometry.setIndex(Array.from(topology.index));
+  const shellMaterial=new ShaderMaterial({vertexShader:structureVertex,fragmentShader:structureFragment,side:DoubleSide,transparent:true,depthWrite:false,depthTest:true,
+    uniforms:{uTint:dustMaterial.uniforms.uTint,uRig:material.uniforms.uRig,uCinema:material.uniforms.uCinema}});
+  shellMaterial.forceSinglePass=true;
+  const shell=new Mesh(shellGeometry,shellMaterial);shell.frustumCulled=false;shell.renderOrder=-5;field.add(shell);
   let key='';
   const nextTint=new Color();
   return {
@@ -59,7 +71,8 @@ export function createBrandEnvironment() {
       const geometryKey=frame.kind+':'+progress+'>'+targetKind+':'+transition;
       if(landmarkKey!==geometryKey){
         writeWorldLandmarks(landmarks.array as Float32Array,frame.kind,progress,targetKind,transition);
-        landmarks.needsUpdate=true;landmarkKey=geometryKey;
+        writeWorldStructure(shellPositions.array as Float32Array,shellStrength.array as Float32Array,frame.kind,progress,targetKind,transition);
+        landmarks.needsUpdate=true;shellPositions.needsUpdate=true;shellStrength.needsUpdate=true;landmarkKey=geometryKey;
       }
       u.uTransition.value=transition;
       u.uRig.value.set(...rig);
@@ -76,10 +89,10 @@ export function createBrandEnvironment() {
       dustMaterial.uniforms.uFocus.value=focus;
       dustMaterial.uniforms.uDistance.value=distance;
       dustMaterial.uniforms.uRatio.value=ratio;
-      dust.rotation.set(frame.y*.08,frame.x*.12,0);
-      dust.position.x=frame.x*.12;dust.position.y=-frame.y*.08;
+      field.rotation.set(frame.y*.08,frame.x*.12,0);
+      field.position.x=frame.x*.12;field.position.y=-frame.y*.08;
       u.uLook.value.set(frame.x,frame.y);
     },
-    dispose(){geometry.dispose();material.dispose();dustGeometry.dispose();dustMaterial.dispose();},
+    dispose(){geometry.dispose();material.dispose();dustGeometry.dispose();dustMaterial.dispose();shellGeometry.dispose();shellMaterial.dispose();},
   };
 }

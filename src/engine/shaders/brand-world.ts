@@ -212,3 +212,37 @@ void main(){
   #include <colorspace_fragment>
 }
 `;
+
+/** 共享实体场域材质：分面法线、薄边高光与真实深度测试，不使用贴图。 */
+export const structureVertex = `
+attribute float aAcross;
+attribute float aStrength;
+varying vec3 vPosition;
+varying vec3 vView;
+varying vec2 vField;
+void main(){
+  vec4 view=modelViewMatrix*vec4(position,1.0);
+  vPosition=position;vView=view.xyz;vField=vec2(aAcross,aStrength);
+  gl_Position=projectionMatrix*view;
+}
+`;
+export const structureFragment = `
+uniform vec3 uTint;
+uniform vec4 uRig;
+uniform vec4 uCinema;
+varying vec3 vPosition;
+varying vec3 vView;
+varying vec2 vField;
+void main(){
+  if(vField.y<.002)discard;
+  vec3 normal=cross(dFdx(vView),dFdy(vView));
+  normal/=max(length(normal),.00001);
+  float light=abs(dot(normal,uRig.xyz));
+  float edge=pow(abs(vField.x*2.0-1.0),8.0);
+  float clear=smoothstep(.55,1.15,length(vPosition.xy));
+  float alpha=vField.y*(.06+.13*light+.16*edge)*(.2+.8*clear);
+  vec3 color=mix(uTint,vec3(.78,.88,1.0),edge*.42)*(.36+.64*light)*uCinema.x;
+  gl_FragColor=vec4(color,alpha);
+  #include <colorspace_fragment>
+}
+`;
