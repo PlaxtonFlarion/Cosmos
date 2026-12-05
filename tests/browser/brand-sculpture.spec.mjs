@@ -5,7 +5,7 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
   test.setTimeout(210_000);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.addInitScript(()=>{
-    window.brandContexts=0;window.brandDraws=0;window.brandPointDraws=0;window.cinemaPointDraws=0;window.brandTrailDraws=0;window.deformationUniforms=[];window.depthUniforms=[];window.rigUniforms=[];window.machiningAttributes=0;window.framingUniforms=[];window.lifeUniforms=[];window.generationUniforms=[];window.packedAttributes=[];window.worldForms=[];window.worldStructureDraws=0;window.worldProtection=[];window.architectureMaterials=[];window.dimensionFields=[];window.layerSpaces=[];window.energyPrograms=new Set();
+    window.brandContexts=0;window.brandDraws=0;window.brandPointDraws=0;window.cinemaPointDraws=0;window.brandTrailDraws=0;window.deformationUniforms=[];window.depthUniforms=[];window.rigUniforms=[];window.machiningAttributes=0;window.framingUniforms=[];window.lifeUniforms=[];window.generationUniforms=[];window.packedAttributes=[];window.worldForms=[];window.worldStructureDraws=0;window.worldProtection=[];window.architectureMaterials=[];window.dimensionFields=[];window.layerSpaces=[];window.energyPrograms=new Set();window.dimensionLenses=[];
     const names=new WeakMap();
     const locate=WebGL2RenderingContext.prototype.getUniformLocation;
     WebGL2RenderingContext.prototype.getUniformLocation=function(program,name){const location=locate.call(this,program,name);if(location&&this.canvas.classList.contains('brand-webgl'))names.set(location,name);return location;};
@@ -21,6 +21,7 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
       if(location&&names.get(location)==='uArchitecture')window.architectureMaterials.push([x,y,z,w]);
       if(location&&names.get(location)==='uDimension')window.dimensionFields.push([x,y,z,w]);
       if(location&&names.get(location)==='uLayerSpace')window.layerSpaces.push([x,y,z,w]);
+      if(location&&names.get(location)==='uDimensionLens')window.dimensionLenses.push([x,y,z,w]);
       if(location&&names.get(location)==='uLife')window.lifeUniforms.push([x,y,z,w]);
       return uniform4.call(this,location,x,y,z,w);
     };
@@ -64,6 +65,8 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
     await expect(host).toHaveAttribute('data-brand-phase','0.000');
     await expect.poll(()=>page.evaluate(()=>window.brandPointDraws)).toBeGreaterThan(beforePoints);
     await expect.poll(()=>page.evaluate(()=>(()=>{const [far,mid,near,zoom]=window.dimensionFields.at(-1)??[];return far>.8&&mid>0&&near===0&&zoom===1;})())).toBe(true);
+    await expect.poll(()=>page.evaluate(()=>{const [f,r,s,z]=window.dimensionLenses.at(-1)??[];return f>.5&&r>0&&s>1&&z<-.15;})).toBe(true);
+    const originLens=await page.evaluate(()=>window.dimensionLenses.at(-1));
     await host.screenshot({path:testInfo.outputPath(slug+'-origin-sculpture.png')});
     const beforeTrails=await page.evaluate(()=>window.brandTrailDraws);
     const beforeStructures=await page.evaluate(()=>window.worldStructureDraws);
@@ -87,6 +90,7 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
     const expectedSpace={appserver:[1.18,.84,1.06,.90],memrix:[.94,1.14,.88,1.06],framix:[1.24,.91,1.18,.82],fabric:[1.12,1.08,1.20,1.12],mind:[.98,.95,1.10,.92],aether:[1.20,1.16,.94,1.02]}[slug];
     expectedSpace[0]*=.96;
     await expect.poll(()=>page.evaluate(expected=>window.layerSpaces.at(-1)?.every((v,i)=>Math.abs(v-expected[i])<1e-5)??false,expectedSpace)).toBe(true);
+    await expect.poll(()=>page.evaluate(()=>{const [f,r,s,z]=window.dimensionLenses.at(-1)??[];return f>.5&&r>0&&Math.abs(s-1)<1e-5&&Math.abs(z)<1e-5;})).toBe(true);
     await host.screenshot({path:testInfo.outputPath(slug+'-formation-sculpture.png')});
     const formedPointDraws=await page.evaluate(()=>window.cinemaPointDraws);
     await page.evaluate(()=>{window.deformationUniforms.length=0;window.lifeUniforms.length=0;window.generationUniforms.length=0;});
@@ -102,6 +106,7 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
     await expect(host).toHaveAttribute('data-brand-world', /^(orbit|light|time|space|mind|connection)$/);
     await expect(page.locator('#voyage-'+slug+' [data-film-cue]:visible')).toHaveAttribute('data-film-cue','3');
     await expect.poll(()=>page.evaluate(()=>(()=>{const [far,mid,near,zoom]=window.dimensionFields.at(-1)??[];return far===0&&mid>0&&near>.8&&zoom===1;})())).toBe(true);
+    await expect.poll(()=>page.evaluate(origin=>{const [f,r,s,z]=window.dimensionLenses.at(-1)??[];return f<origin[0]&&r>0&&s<1&&z>.2;},originLens)).toBe(true);
     await host.screenshot({path:testInfo.outputPath(slug+'-sculpture.png')});
   }
   expect(await page.evaluate(()=>window.brandContexts)).toBe(1);

@@ -1,0 +1,35 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {dimensionLens} from '../src/engine/dimension-lens.ts';
+import {brandKinds} from '../src/engine/brand-timeline.ts';
+test('六章焦域连续、视差有界、随尺度正向推进且可逆',()=>{
+  for(const kind of brandKinds)for(const zoom of [.7,1,1.8])for(const distance of [4,6,12,24]){
+    let last=dimensionLens(kind,0,zoom,distance,distance);
+    for(let i=0;i<=1000;i++){
+      const p=i/1000,v=dimensionLens(kind,p,zoom,distance,distance);
+      assert.ok(v.every(Number.isFinite));
+      assert.ok(v[0]>=.5&&v[1]>0&&v[2]>.9&&v[2]<=1.15&&v[3]>=-.24&&v[3]<=.28);
+      assert.ok(v.every((x,j)=>Math.abs(x-last[j])<.025));
+      assert.ok(v[0]<=last[0]+1e-12&&v[1]>=last[1]-1e-12);
+      assert.deepEqual(v,dimensionLens(kind,p,zoom,distance,distance));
+      last=v;
+    }
+    const far=dimensionLens(kind,.5,.7,distance,distance),near=dimensionLens(kind,.5,1.8,distance,distance);
+    assert.ok(far[0]>near[0]&&far[1]<near[1]&&far[2]>near[2]&&far[3]<near[3]);
+    assert.deepEqual(dimensionLens(kind,.5,1,distance,distance).filter((_,i)=>i!==1),[distance,1,0]);
+  }
+  assert.ok(dimensionLens('orbit',NaN,NaN,NaN,NaN).every(Number.isFinite));
+});
+test('五组跨世界焦域精确端点、焦距插值与逆向求值',()=>{
+  for(let i=0;i<5;i++){
+    const a=brandKinds[i],b=brandKinds[i+1];
+    assert.deepEqual(dimensionLens(a,1,1,6,6,b,0),dimensionLens(a,1,1,6,6));
+    assert.deepEqual(dimensionLens(a,1,1,7,7,b,1),dimensionLens(b,1,1,7,7));
+    let last=dimensionLens(a,1,1,6,6);
+    for(let j=0;j<=1000;j++){
+      const p=j/1000,v=dimensionLens(a,1,1,6+p,6+p,b,p);
+      assert.ok(v.every((x,k)=>Math.abs(x-last[k])<.005));
+      assert.deepEqual(v,dimensionLens(a,1,1,6+p,6+p,b,p));last=v;
+    }
+  }
+});

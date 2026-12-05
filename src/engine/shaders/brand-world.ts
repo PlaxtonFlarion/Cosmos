@@ -187,7 +187,7 @@ void main(){
 export const cinemaDustVertex = `
 uniform vec4 uDimension;
 uniform float uRatio;
-uniform float uFocus;
+uniform vec4 uDimensionLens;
 uniform float uDistance;
 uniform vec4 uCinema;
 uniform vec4 uFraming;
@@ -198,8 +198,8 @@ varying float vBlur;
 void main(){
   vec4 view=modelViewMatrix*vec4(position,1.0);
   float distance=max(.5,-view.z);
-  // 以焦点相对距离控制散景，避免远摄与广角切换造成突变。
-  vBlur=clamp(abs(distance-uFocus)/max(1.0,uFocus)*5.2*uFraming.z*uCinema.w,0.0,1.0);
+  // 使用环境焦域而非主雕塑焦平面；真实相机空间深度决定软边散景。
+  vBlur=clamp(abs(distance-uDimensionLens.x)*uDimensionLens.y*.72*uFraming.z*uCinema.w,0.0,1.0);
   vLight=aLight*(.68+.52*aEnergy);
   gl_Position=projectionMatrix*view;
   gl_PointSize=clamp((1.5+aLight*2.2+aEnergy*1.1+vBlur*8.0)*uRatio*uDistance/distance*(.85+.30*uDimension.z),1.0,14.0);
@@ -242,6 +242,7 @@ uniform vec4 uRig;
 uniform vec4 uCinema;
 uniform vec4 uProtection;
 uniform vec4 uArchitecture;
+uniform vec4 uDimensionLens;
 uniform vec4 uDimension;
 uniform float uProgress;
 varying vec3 vPosition;
@@ -265,13 +266,15 @@ void main(){
   // 解析微表面加工纹，远景以导数衰减，避免高频细节闪烁。
   float phase=dot(vPosition,vec3(.72,.48,.35))*uArchitecture.x;
   float grain=.5+.5*cos(phase);
-  float fine=1.0-smoothstep(.35,2.4,fwidth(phase));
+  // 同一焦域控制建筑加工纹、边缘能量与远景清晰度；不使用全屏模糊通道。
+  float focusWeight=1.0-smoothstep(.35,1.65,abs(-vView.z-uDimensionLens.x)*uDimensionLens.y);
+  float fine=(1.0-smoothstep(.35,2.4,fwidth(phase)))*(.26+.74*focusWeight);
   float finish=1.0-(1.0-grain)*uArchitecture.y*fine*(.24+.20*uDimension.z);
   float shine=pow(light,2.0+8.0*uArchitecture.z);
   // 能量沿真实截面插值，不透过未建立的段；脊线与对应信标共享节点值。
   float charge=pow(clamp(vField.z,0.0,1.0),1.7);
-  float pulse=charge*(.12+.44*ridge+.24*edge)*(.65+.35*uDimension.y);
-  float alpha=vField.y*(.05+.12*light+.12*edge+.045*ridge+pulse*.12)*protection*uArchitecture.w*(.70+.30*uDimension.y);
+  float pulse=charge*(.12+.44*ridge+.24*edge)*(.65+.35*uDimension.y)*(.48+.52*focusWeight);
+  float alpha=vField.y*(.05+.12*light+.12*edge+.045*ridge+pulse*.12)*protection*uArchitecture.w*(.70+.30*uDimension.y)*(.60+.40*focusWeight);
   vec3 color=mix(uTint,vec3(.78,.88,1.0),clamp(edge*.34+ridge*.16+grazing*.22+shine*uArchitecture.z*.24+pulse*.32,0.0,.85))*(.34+.66*light+pulse*.24)*finish*uCinema.x;
   gl_FragColor=vec4(color,alpha);
   #include <colorspace_fragment>

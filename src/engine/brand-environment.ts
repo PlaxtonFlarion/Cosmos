@@ -3,6 +3,7 @@ import {worldForm,worldLandmarkCount,writeWorldLandmarks} from './genesis-world'
 import {structureVertices,structureTopology,writeWorldStructure} from './genesis-structure';
 import {worldProtection,architectureMaterial} from './genesis-composition';
 import {dimensionField} from './dimension-field';
+import {dimensionLens} from './dimension-lens';
 import {applyDimensionLayers} from './dimension-energy';
 import { brandWorlds, cinemaLight, cinemaDepth, type LightRig } from './brand-world';
 import { worldVertex, worldFragment, cinemaDustVertex, cinemaDustFragment, structureVertex, structureFragment } from './shaders/brand-world';
@@ -17,7 +18,7 @@ export function createBrandEnvironment() {
     depthTest:false,depthWrite:false,toneMapped:false,
     uniforms:{
       uMode:{value:0},uNextMode:{value:0},uTransition:{value:0},uNextAccent:{value:new Color()},uNextTint:{value:new Color()},uRig:{value:new Vector4()},uProgress:{value:0},uAspect:{value:1},
-      uForm:{value:new Vector4()},uNextForm:{value:new Vector4()},uDimension:{value:new Vector4()},uLayerSpace:{value:new Vector4()},uFraming:{value:new Vector4()},uLook:{value:new Vector2()},uDepth:{value:new Vector4()},uTint:{value:new Color()},uAccent:{value:new Color()},uCinema:{value:new Vector4()},
+      uForm:{value:new Vector4()},uNextForm:{value:new Vector4()},uDimension:{value:new Vector4()},uLayerSpace:{value:new Vector4()},uDimensionLens:{value:new Vector4()},uFraming:{value:new Vector4()},uLook:{value:new Vector2()},uDepth:{value:new Vector4()},uTint:{value:new Color()},uAccent:{value:new Color()},uCinema:{value:new Vector4()},
     },
   });
   const root=new Group();
@@ -36,7 +37,7 @@ export function createBrandEnvironment() {
   dustGeometry.setAttribute('aEnergy',pointEnergy);
   let landmarkKey='';
   const dustMaterial=new ShaderMaterial({vertexShader:cinemaDustVertex,fragmentShader:cinemaDustFragment,transparent:true,depthTest:true,depthWrite:false,blending:AdditiveBlending,
-    uniforms:{uRatio:{value:1},uFocus:{value:5.8},uDistance:{value:5.8},uCinema:material.uniforms.uCinema,uFraming:material.uniforms.uFraming,uTint:{value:new Color()},uDimension:material.uniforms.uDimension}});
+    uniforms:{uRatio:{value:1},uDimensionLens:material.uniforms.uDimensionLens,uDistance:{value:5.8},uCinema:material.uniforms.uCinema,uFraming:material.uniforms.uFraming,uTint:{value:new Color()},uDimension:material.uniforms.uDimension}});
   const dust=new Points(dustGeometry,dustMaterial);dust.frustumCulled=false;
   // 四角截面的真实空间建筑：六章共享一个索引网格、一个材质及固定缓冲区。
   const field=new Group();root.add(field);field.add(dust);
@@ -49,7 +50,7 @@ export function createBrandEnvironment() {
   shellGeometry.setAttribute('aAcross',new Float32BufferAttribute(topology.across,1));shellGeometry.setIndex(Array.from(topology.index));
   const shellMaterial=new ShaderMaterial({vertexShader:structureVertex,fragmentShader:structureFragment,side:DoubleSide,transparent:true,depthWrite:false,depthTest:true,
     uniforms:{uTint:dustMaterial.uniforms.uTint,uRig:material.uniforms.uRig,uCinema:material.uniforms.uCinema,uProgress:material.uniforms.uProgress,
-      uProtection:{value:new Vector4()},uArchitecture:{value:new Vector4()},uDimension:material.uniforms.uDimension}});
+      uProtection:{value:new Vector4()},uArchitecture:{value:new Vector4()},uDimension:material.uniforms.uDimension,uDimensionLens:material.uniforms.uDimensionLens}});
   shellMaterial.forceSinglePass=true;
   const shell=new Mesh(shellGeometry,shellMaterial);shell.frustumCulled=false;shell.renderOrder=-5;field.add(shell);
   let key='';
@@ -76,6 +77,8 @@ export function createBrandEnvironment() {
       const targetKind=frame.fusion?.kind;
       const layers=dimensionField(frame.kind,progress,frame.inspection?.zoom??1,targetKind,transition);
       u.uDimension.value.set(...layers.weights);u.uLayerSpace.value.set(...layers.space);
+      const lens=dimensionLens(frame.kind,progress,frame.inspection?.zoom??1,distance,focus,targetKind,transition);
+      u.uDimensionLens.value.set(...lens);
       shellMaterial.uniforms.uProtection.value.set(...worldProtection(framing,distance,projectionX,projectionY,progress));
       shellMaterial.uniforms.uArchitecture.value.set(...architectureMaterial(frame.kind,targetKind,transition));
       u.uForm.value.set(...worldForm(frame.kind,progress));
@@ -100,10 +103,11 @@ export function createBrandEnvironment() {
       u.uDepth.value.set(...depth);
       nextTint.copy(u.uTint.value).lerp(u.uNextTint.value,transition);
       dustMaterial.uniforms.uTint.value.copy(nextTint);
-      dustMaterial.uniforms.uFocus.value=focus;
       dustMaterial.uniforms.uDistance.value=distance;
       dustMaterial.uniforms.uRatio.value=ratio;
-      field.scale.z=layers.space[0];
+      // 同组信标和建筑共享空间变换，观察缩放不触发几何缓冲重写。
+      field.scale.set(lens[2],lens[2],layers.space[0]);
+      field.position.z=lens[3];
       field.rotation.set(frame.y*.08,frame.x*.12,0);
       field.position.x=frame.x*.12*layers.space[3];field.position.y=-frame.y*.08*layers.space[3];
       u.uLook.value.set(frame.x,frame.y);
