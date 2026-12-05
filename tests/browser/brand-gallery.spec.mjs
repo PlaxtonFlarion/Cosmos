@@ -123,3 +123,22 @@ test('同一星域跨尺度保留演绎相位，并进入真实教学回放观�
   // 减少动效仍吸附到最近的叙事关键帧，而非启动自动播放。
   await expect(page.locator('.narrative-timeline input')).toHaveValue('75');
 });
+
+test('窄屏展厅字幕切换保持高度、可见控件不溢出',async({page})=>{
+  await page.setViewportSize({width:360,height:780});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/?gallery=memrix&phase=0#voyage-memrix');
+  const dialog=page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  const captions=dialog.locator('[data-gallery-panel]:visible .gallery-captions');
+  const h=(await captions.boundingBox()).height;
+  const slider=dialog.locator('[data-gallery-phase]');
+  for(const [p,cue] of [['270','1'],['660','2'],['1000','3'],['0','0']]){
+    await slider.fill(p);
+    await expect(captions.locator('[data-gallery-cue]:visible')).toHaveAttribute('data-gallery-cue',cue);
+    expect(Math.abs((await captions.boundingBox()).height-h)).toBeLessThanOrEqual(1);
+  }
+  expect(await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});

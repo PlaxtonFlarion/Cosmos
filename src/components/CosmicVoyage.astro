@@ -76,7 +76,7 @@ const scenes = {
             <label for={'voyage-progress-' + u.slug}>场景进度</label><p class="voyage-gesture-hint">横向拖动，沿真实三维形态往返；选择分镜直达关键阶段。</p>
             <input id={'voyage-progress-' + u.slug} data-voyage-progress type="range" min="0" max={(scene.stages.length - 1) * 100} step="1" value={Math.round(scene.initial * (scene.stages.length - 1) * 100)} aria-valuetext={initialStage.title}/>
             <div class="voyage-checkpoints" aria-label="场景分镜">{scene.stages.map((beat,i) => <button type="button" data-voyage-seek={i} data-stage-id={beat.id} aria-pressed={i === Math.round(scene.initial * (scene.stages.length - 1)) ? "true" : "false"}>{beat.title}</button>)}</div>
-            <div class="voyage-control-row"><span data-voyage-percent>{Math.round(scene.initial * 100)}%</span><div class="voyage-buttons"><button type="button" data-voyage-play aria-pressed="false">自动演绎</button><button type="button" data-voyage-follow aria-pressed="true">跟随滚动</button></div></div>
+            <div class="voyage-control-row"><span class="phase-number" data-voyage-percent>{Math.round(scene.initial * 100)}%</span><div class="voyage-buttons"><button type="button" data-voyage-play aria-pressed="false">自动演绎</button><button type="button" data-voyage-follow aria-pressed="true">跟随滚动</button></div></div>
           </div>
           <div class="voyage-film"><p class="eyebrow">THE FILM / 四幕演绎</p><div class="voyage-film-captions">{brandFilm[u.slug].map((cue,i)=><p data-film-cue={i} hidden={i!==initialAct}>{cue}</p>)}</div></div>
           <p class="voyage-question">{story.question}</p>

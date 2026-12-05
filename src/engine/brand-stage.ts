@@ -19,7 +19,7 @@ export function createBrandStage(load: () => Promise<{ createBrandRenderer: () =
   let requested = false;
   let factory:(()=>BrandRenderer)|undefined;
   let disposed = false;
-  function fail(error:unknown){factory=undefined;renderer?.dispose();renderer=undefined;console.warn('三维标识不可用，保留矢量标识。',error);}
+  function fail(error:unknown){if(disposed)return;factory=undefined;renderer?.dispose();renderer=undefined;console.warn('三维标识不可用，保留矢量标识。',error);}
   function mount(){if(!latest||!factory||disposed)return;try{renderer=factory();renderer.show(latest);}catch(error){fail(error);}}
   return {
     show(frame: BrandFrame | null) {
@@ -30,10 +30,12 @@ export function createBrandStage(load: () => Promise<{ createBrandRenderer: () =
       if(factory){mount();return;}
       if(requested)return;
       requested=true;
-      void Promise.resolve().then(load).then(module=>{
-        if(disposed)return;
-        factory=module.createBrandRenderer;mount();
-      }).catch(fail);
+      try{
+        void load().then(module=>{
+          if(disposed)return;
+          factory=module.createBrandRenderer;mount();
+        }).catch(fail);
+      }catch(error){fail(error);}
     },
     dispose() {
       disposed = true;

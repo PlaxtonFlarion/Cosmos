@@ -21,3 +21,14 @@ test('加载完成前销毁不会创建 GPU 实例',async()=>{
   resolve({createBrandRenderer(){mounts++;throw Error('不可挂载');}});
   await flush();assert.equal(mounts,0);
 });
+
+test('加载调用保持原时序，最新帧在已完成 Promise 的下一微任务提交',async()=>{
+  let resolve,loads=0;
+  const pending=new Promise(r=>resolve=r),frames=[];
+  const stage=createBrandStage(()=>{loads++;return pending;});
+  const a={kind:'orbit'},b={kind:'light'};
+  stage.show(a);stage.show(b);assert.equal(loads,1);
+  resolve({createBrandRenderer:()=>({show:frame=>frames.push(frame),dispose(){}})});
+  await pending;await Promise.resolve();assert.deepEqual(frames,[b]);
+  stage.dispose();
+});

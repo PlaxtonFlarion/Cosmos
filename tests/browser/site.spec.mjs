@@ -235,3 +235,18 @@ test.describe('AppServer 五阶段静态视觉', () => {
     }
   });
 });
+
+test('窄屏首页与双尺度六章保持可读宽度及一致焦点',async({page})=>{
+  await page.setViewportSize({width:360,height:780});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/#voyage-appserver');
+  const nav=page.getByRole('navigation',{name:'星际旅程章节'});
+  await expect(nav.locator('a')).toHaveCount(6);
+  for(const link of await nav.locator('a').all())expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  for(const mode of ['macrocosm','microcosm'])for(const slug of chapters){
+    await page.goto('/'+mode+'/'+slug+'/');
+    await expect(page.locator('[data-chapter-prelude] h1')).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+    await expect(page.locator('.chapter-rail [aria-current=page]')).toHaveCount(1);
+  }
+});
