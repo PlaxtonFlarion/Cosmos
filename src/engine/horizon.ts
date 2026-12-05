@@ -7,7 +7,7 @@ uniform float uTime;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+vec2(13.1,7.7);a*=.5;}return v;}
-float stars(vec2 p,float scale){vec2 q=p*scale;vec2 cell=floor(q);vec2 pos=vec2(hash(cell+1.),hash(cell+17.));float d=length(fract(q)-pos);float h=hash(cell+31.);return smoothstep(.045+.035*h,.006,d)*step(.76,h)*(.5+.5*h);}
+float stars(vec2 p,float scale){vec2 q=p*scale;vec2 cell=floor(q);vec2 pos=vec2(hash(cell+1.),hash(cell+17.));float d=length(fract(q)-pos);float h=hash(cell+31.);return (1.-smoothstep(.006,.045+.035*h,d))*step(.76,h)*(.5+.5*h);}
 float segment(vec2 p,vec2 a,vec2 b){vec2 ab=b-a;return length(p-a-ab*clamp(dot(p-a,ab)/dot(ab,ab),0.,1.));}
 void main(){
   vec2 uv=gl_FragCoord.xy/uSize;float aspect=uSize.x/uSize.y;
