@@ -2,7 +2,7 @@ import { stat, readFile, readdir } from 'node:fs/promises';
 import { resolve, relative, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { siteRoutes as routes } from '../src/content/site-routes.ts';
-import { budgetViolations } from './asset-budgets.mjs';
+import { budgets,budgetViolations } from './asset-budgets.mjs';
 
 const root = resolve('dist');
 const origin = 'https://cosmos.invalid';
@@ -103,7 +103,8 @@ const kib = bytes => (bytes / 1024).toFixed(2) + ' KiB';
 for (const [label, items] of [['HTML', htmlAssets], ['CSS', cssAssets], ['非渲染器 JS', nonRenderer], ['共享 WebGL JS', renderer]]) {
   console.log(label + '：' + items.length + ' 个文件，原始 ' + kib(sum(items, 'raw')) + '，Gzip ' + kib(sum(items, 'gzip')));
 }
-console.log('最大单页 HTML Gzip：' + kib(Math.max(...htmlAssets.map(asset => asset.gzip))));
+const largest=htmlAssets.reduce((a,b)=>a.gzip>=b.gzip?a:b);
+console.log('最大单页 HTML Gzip：' + kib(largest.gzip) + ' (' + largest.name + ')');
 
 // 仅检查直接声明的静态加载入口；动态依赖的真实网络行为由浏览器专项测试覆盖。
 for (const [file, html] of htmlCache) {
@@ -125,6 +126,7 @@ const measurements = {
   totalCss: sum(cssAssets, 'gzip'),
   maxPageHtml: Math.max(...htmlAssets.map(asset => asset.gzip)),
 };
+for(const [name,limit] of Object.entries(budgets))console.log(name+' 预算余量：'+(limit-measurements[name])+' B');
 const violations = budgetViolations(measurements);
 if (violations.length) throw new Error('静态产物预算超限：' + violations.join('；'));
 console.log('四项静态产物 Gzip 预算与 共享 WebGL 独立分块检查通过。');

@@ -45,6 +45,13 @@ for (const width of [390, 1440]) {
         const name = String(index).padStart(2, '0') + '-' + route.split('/').filter(Boolean).join('-');
         await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); window.scrollTo(0, 0); });
         await page.screenshot({ path: testInfo.outputPath(name + '-page.png'), animations: 'disabled' });
+        // 首页六章必须各自保存完整大画幅，而非仅首页首屏或局部矢量截图。
+        if(route==='/'){
+          for(const chapter of await page.locator('[data-voyage-chapter]').all()){
+            const slug=await chapter.getAttribute('data-voyage-chapter');
+            await chapter.locator('[data-voyage-visual]').screenshot({path:testInfo.outputPath('voyage-'+slug+'.png'),animations:'disabled'});
+          }
+        }
         const scene = page.locator('.narrative-stages details[open] svg').first();
         if (await scene.count()) await scene.screenshot({ path: testInfo.outputPath(name + '-scene.png'), animations: 'disabled' });
       }

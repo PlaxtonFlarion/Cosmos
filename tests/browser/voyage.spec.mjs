@@ -176,6 +176,10 @@ test('减少动效时首页微电影仍完整位于画幅内',async({page})=>{
     const chapter=page.locator('#voyage-'+u.slug);
     const visual=await chapter.locator('[data-voyage-visual]').boundingBox();
     const scene=await chapter.locator('[data-miniature-film]').boundingBox();
+    const mark=await chapter.locator('[data-brand-view]').boundingBox();
+    const narrow=await page.evaluate(()=>innerWidth<=600);
+    if(narrow)expect(mark.y+mark.height).toBeLessThanOrEqual(scene.y+2);
+    else expect(mark.x+mark.width).toBeLessThanOrEqual(scene.x+2);
     expect(scene.x).toBeGreaterThanOrEqual(visual.x-1);
     expect(scene.y).toBeGreaterThanOrEqual(visual.y-1);
     expect(scene.x+scene.width).toBeLessThanOrEqual(visual.x+visual.width+1);
