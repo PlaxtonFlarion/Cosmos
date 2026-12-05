@@ -1,22 +1,14 @@
 ---
 import NarrativeControls from './NarrativeControls.astro';
+import NarrativeRuntime from './NarrativeRuntime.astro';
 import LightField from './LightField.astro';
 import { lightStages } from '../content/light-stages';
 ---
-<section class="light-timeline narrative-timeline" data-light-timeline hidden aria-labelledby="light-timeline-title">
+<section class="light-timeline narrative-timeline" data-light-timeline data-narrative-runtime="light" hidden aria-labelledby="light-timeline-title">
   <h3 id="light-timeline-title">光学时间轴</h3>
   <p class="lead">沿着微光的旅程拖动进度，或主动播放；离开画面时停止。</p>
   <LightField stage="emission" timeline/>
   <NarrativeControls prefix="light" max={300} stages={lightStages}/>
 </section>
 
-<script>
-  import { mountNarrativeTimeline,bindSceneLabels } from '../engine/narrative-timeline';
-  import { bindLightScene } from '../engine/scenes/light-field';
-
-  const root = document.querySelector<HTMLElement>('[data-light-timeline]');
-  if (root) {
-    const draw = bindLightScene(root);
-    if (draw) mountNarrativeTimeline(root, 3, bindSceneLabels(root,draw));
-  }
-</script>
+<NarrativeRuntime/>

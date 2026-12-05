@@ -1,5 +1,5 @@
 ---
-import {miniatureFrame,miniatureLayers,miniatureTitles,miniatureOptics,miniatureLightTransform} from '../engine/voyage-miniatures';
+import {miniatureFrame,miniatureLayers,miniatureTitles,miniatureOptics,miniatureLightTransform,miniatureCamera,miniatureCameraTransform} from '../engine/voyage-miniatures';
 import type {BrandKind} from '../engine/brand-timeline';
 interface Props {kind:BrandKind;progress:number}
 const {kind,progress}=Astro.props;
@@ -19,7 +19,7 @@ const id='miniature-'+kind;
         <stop stop-color="var(--mini-hot)"/><stop offset=".50" stop-color="#f9f6e8"/><stop offset="1" stop-color="var(--mini-cool)"/>
       </linearGradient>
     </defs>
-    <g class="miniature-art">
+    <g class="miniature-art" data-miniature-camera transform={miniatureCameraTransform(miniatureCamera(kind,progress))}>
       {miniatureLayers.map(layer=><path data-miniature-layer={layer} class={'miniature-'+layer} d={frame[layer]} style={layer==='energy'?`opacity:${optics.exposure}`:undefined} fill={['surface','inlay','energy'].includes(layer)?'url(#'+id+'-'+layer+')':layer==='shadow'||layer==='foreground'?'#080b13':layer==='accent'?'var(--mini-cool)':'none'}/>)}
     </g>
   </svg>

@@ -1,21 +1,13 @@
 ---
 import NarrativeControls from './NarrativeControls.astro';
+import NarrativeRuntime from './NarrativeRuntime.astro';
 import TimeField from './TimeField.astro';
 import { timeStages } from '../content/time-stages';
 ---
-<section class="time-timeline narrative-timeline" data-time-timeline hidden aria-labelledby="time-timeline-title">
+<section class="time-timeline narrative-timeline" data-time-timeline data-narrative-runtime="time" hidden aria-labelledby="time-timeline-title">
   <h3 id="time-timeline-title">时间切片轴</h3>
   <p class="lead">拖动进度，观察瞬间凝结、轨迹重构与回溯。也可主动播放，离开画面时停止。</p>
   <TimeField stage="slicing" timeline/>
   <NarrativeControls prefix="time" max={300} stages={timeStages}/>
 </section>
-<script>
-  import { mountNarrativeTimeline,bindSceneLabels } from '../engine/narrative-timeline';
-  import { bindTimeScene } from '../engine/scenes/time-field';
-
-  const root = document.querySelector<HTMLElement>('[data-time-timeline]');
-  if (root) {
-    const draw = bindTimeScene(root);
-    if (draw) mountNarrativeTimeline(root, 3, bindSceneLabels(root,draw));
-  }
-</script>
+<NarrativeRuntime/>

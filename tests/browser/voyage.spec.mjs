@@ -151,13 +151,17 @@ test('六个首页艺术微场景保持独立、可逆及九层固定节点',asy
     await expect(lights).toHaveCount(3);
     const lighting=()=>lights.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('gradientTransform')));
     const firstLight=await lighting();
+    const camera=scene.locator('[data-miniature-camera]');
+    const firstCamera=await camera.getAttribute('transform');
     await slider.fill(await slider.getAttribute('max'));await expect(chapter.locator('[data-voyage-percent]')).toHaveText('100%');
     const last=await paths.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('d')));
     expect(last).not.toEqual(first);signatures.push(last[4]);
     expect(await lighting()).not.toEqual(firstLight);
+    expect(await camera.getAttribute('transform')).not.toEqual(firstCamera);
     await slider.fill('0');await expect(chapter.locator('[data-voyage-percent]')).toHaveText('0%');
     expect(await paths.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('d')))).toEqual(first);
     expect(await lighting()).toEqual(firstLight);
+    await expect(camera).toHaveAttribute('transform',firstCamera);
     await slider.fill('200');
     await expect(chapter.locator('[data-voyage-percent]')).not.toHaveText('0%');
     await scene.screenshot({path:info.outputPath(u.slug+'-miniature.png')});

@@ -1,21 +1,13 @@
 ---
 import NarrativeControls from './NarrativeControls.astro';
+import NarrativeRuntime from './NarrativeRuntime.astro';
 import SpaceField from './SpaceField.astro';
 import { fabricStages } from '../content/fabric-stages';
 ---
-<section class="space-timeline narrative-timeline" data-space-timeline hidden aria-labelledby="space-timeline-title">
+<section class="space-timeline narrative-timeline" data-space-timeline data-narrative-runtime="space" hidden aria-labelledby="space-timeline-title">
   <h3 id="space-timeline-title">空间织物轴</h3>
   <p class="lead">拖动进度，观察空间的折叠、汇聚、交织与成形。也可主动播放，离开画面时停止。</p>
   <SpaceField stage="folding" timeline/>
   <NarrativeControls prefix="space" max={300} stages={fabricStages}/>
 </section>
-<script>
-  import { mountNarrativeTimeline,bindSceneLabels } from '../engine/narrative-timeline';
-  import { bindSpaceScene } from '../engine/scenes/space-field';
-
-  const root = document.querySelector<HTMLElement>('[data-space-timeline]');
-  if (root) {
-    const draw = bindSpaceScene(root);
-    if (draw) mountNarrativeTimeline(root, 3, bindSceneLabels(root,draw));
-  }
-</script>
+<NarrativeRuntime/>

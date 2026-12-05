@@ -1,0 +1,15 @@
+<script>
+  import {mountNarrativeTimeline,bindSceneLabels} from '../engine/narrative-timeline';
+  import {bindGravityScene} from '../engine/scenes/gravity-field';
+  import {bindLightScene} from '../engine/scenes/light-field';
+  import {bindTimeScene} from '../engine/scenes/time-field';
+  import {bindSpaceScene} from '../engine/scenes/space-field';
+  import {bindMindScene} from '../engine/scenes/mind-field';
+  import {bindConnectionScene} from '../engine/scenes/connection-field';
+  const bindings={gravity:bindGravityScene,light:bindLightScene,time:bindTimeScene,space:bindSpaceScene,mind:bindMindScene,connection:bindConnectionScene};
+  for(const root of document.querySelectorAll<HTMLElement>('[data-narrative-runtime]')){
+    const key=root.dataset.narrativeRuntime as keyof typeof bindings;
+    const draw=bindings[key]?.(root),segments=root.querySelectorAll('[data-stage-id]').length-1;
+    if(draw&&segments>0)mountNarrativeTimeline(root,segments,bindSceneLabels(root,draw));
+  }
+</script>

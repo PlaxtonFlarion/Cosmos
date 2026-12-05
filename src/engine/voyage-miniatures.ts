@@ -34,6 +34,16 @@ export function miniatureOptics(kind:BrandKind,raw:number){
 export function miniatureLightTransform({angle,travel}:ReturnType<typeof miniatureOptics>,index:number){
   return `translate(${travel*(index===1?-.5:1)} 0) rotate(${index===1?-angle:angle} 160 100)`;
 }
+/** 连续的二维摄影取景：整组共用同一变换，保留物体接触点与遮挡。 */
+export function miniatureCamera(kind:BrandKind,raw:number){
+  const p=clamp(raw),s=ease(p),pulse=Math.sin(Math.PI*p)**2;
+  const [dx,dy,roll,zoom]=({orbit:[-4,1,-2,.055],light:[-6,-1,1,.045],time:[5,2,-1.5,.035],space:[0,-4,2,.035],mind:[-5,0,.8,.04],connection:[0,3,-1,.025]})[kind];
+  const n=(v:number)=>Math.round(v*1000)/1000;
+  return [n(dx*(2*s-1)),n(dy*pulse),n(roll*(2*s-1)),n(.94+zoom*pulse)] as const;
+}
+export function miniatureCameraTransform([x,y,r,z]:ReturnType<typeof miniatureCamera>){
+  return `translate(${160+x} ${100+y}) rotate(${r}) scale(${z}) translate(-160 -100)`;
+}
 export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<Layer,string>{
   // 首屏保留完整材质层，以较少采样点输出静态矢量；交互帧恢复正常细分。
   const samples=(fn:(t:number)=>Point,n=24)=>{
@@ -78,12 +88,14 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
       // 事件视界遮挡背面的流线，最后再绘制前方掠过的薄光带。
       out.foreground=disc(160,102,core,core*.85);
       out.spark+=dot([160+core*.8,102-core*.6]);
+      // 近侧光弧放在暗核以外，保留清晰的事件视界轮廓。
+      out.edge+=line(t=>ring(.08+.36*t,core+14,core*.68),24);
       break;
     }
     case 'light': {
       // 光学标本：一块错切晶体，入射窄束、三段有面积的连续色谱和凝结的观测面。
       const x=113+15*s,reach=30+110*ease(p*1.5),focus=ease((p-.58)/.42),dispersion=Math.sin(Math.PI*ease(p*1.25))**2;
-      const apex:Point=[x,23],left:Point=[x-38,145],right:Point=[x+40,163],joint:Point=[x+57,108];
+      const tilt=12*Math.sin(Math.PI*p),apex:Point=[x+tilt,23],left:Point=[x-38,145],right:Point=[x+40,163],joint:Point=[x+57-tilt*.5,108];
       out.shadow=trace([apex,joint,right,left],true);
       out.surface=trace([apex,joint,[x+1,112],left],true);
       out.inlay=trace([apex,[x+1,112],right,joint],true);
@@ -106,8 +118,8 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
       // 五张透光底片沿斜向景深展开，每片保存不同月相；回溯时逆序读取，不只移动游标。
       const rewind=ease((p-.67)/.33),unfold=ease(p/.67),cursor=4*(unfold-.86*rewind);
       for(const i of range(5)){
-        const spread=25+19*unfold-9*rewind;
-        const x=160+(i-2)*spread-27,y=110-(i-2)*(7+7*unfold)+8*Math.sin(i*.9+p*3);
+        const spread=28+24*unfold-14*rewind;
+        const x=160+(i-2)*spread-27,y=110-(i-2)*(10+8*unfold)+8*Math.sin(i*.9+p*3);
         const active=ease(1-Math.abs(i-cursor)/1.25),w=49+9*active,h=65+21*active,skew=13+11*unfold-8*rewind;
         const frame:Point[]=[[x,y-h/2],[x+w,y-h/2-skew],[x+w,y+h/2-skew],[x,y+h/2]];
         out.shadow+=trace(frame,true);
@@ -129,7 +141,8 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
       // 空间织机：实体经纬带先翘曲、再穿插、最后锁定，交替露出不同材质表面。
       const fold=Math.sin(Math.PI*p),project=(u:number,v:number):Point=>{
         const z=fold*35*Math.sin(3*u+v-p*2)*Math.cos(2.8*v)+18*s*u*v;
-        return [160+u*91+v*37,101+v*49-u*23-z];
+        const perspective=1/(1+.12*v+.0015*z);
+        return [160+(u*91+v*37)*perspective,101+(v*49-u*23-z)*perspective];
       };
       const path=(i:number,axis:number,t:number):Point=>{
         const n=-1+i*.5;return axis?project(n,t*2-1):project(t*2-1,n);
@@ -157,9 +170,9 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
       const diamond=(x:number,y:number,rx:number,ry:number):Point[]=>[[x-rx,y],[x,y-ry],[x+rx,y],[x,y+ry]];
       out.shadow=trace(diamond(168,102,51,77),true);
       const gap=18*open;
-      out.surface=trace([[117-gap*.5,102],[168-gap,25],[168-gap,102],[168-gap,179]],true);
-      out.inlay=trace([[168+gap,25],[219+gap*.5,102],[168+gap,102]],true);
-      out.accent=trace([[168+gap,102],[219+gap*.5,102],[168+gap,179]],true);
+      out.surface=trace([[117-gap*.5,102],[168-gap,25+7*open],[168-gap,102],[168-gap,179-7*open]],true);
+      out.inlay=trace([[168+gap,25+7*open],[219+gap*.5,102],[168+gap,102]],true);
+      out.accent=trace([[168+gap,102],[219+gap*.5,102],[168+gap,179-7*open]],true);
       for(const i of range(7)){
         const y=28+i*25,join=(i<3?61:i>3?143:102);
         const branch=(t:number):Point=>t<.5?[16+116*t,mix(y,join,ease(t*2))]:[74+188*(t-.5),mix(join,102,ease((t-.5)*2))];
@@ -179,7 +192,7 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
       // 双星以独立偏心外壳旋转，连接由信标相遇变为双向实体光桥。
       const a:Point=[65+24*s,112-9*s],b:Point=[255-24*s,91+9*s],connect=ease((p-.15)/.65);
       for(const [i,star] of [a,b].entries()){
-        const shell=(t:number,k:number):Point=>{const angle=t*tau+p*(i?2:-2),r=(26+k*9)*(1+.10*Math.cos(3*angle+i));return [star[0]+r*Math.cos(angle),star[1]+r*.83*Math.sin(angle)];};
+        const shell=(t:number,k:number):Point=>{const angle=t*tau+p*(i?2:-2),r=(26+k*9)*(1+.10*Math.cos(3*angle+i))*(1+(i?-.10:.10)*(1-connect));return [star[0]+r*Math.cos(angle),star[1]+r*.83*Math.sin(angle)];};
         out.shadow+=disc(star[0],star[1],31,28);
         out[i?'inlay':'surface']+=trace(samples(t=>shell(t,0),32),true);
         out.accent+=band(t=>shell(.05+.48*t,1),t=>2+3*Math.sin(Math.PI*t),20);

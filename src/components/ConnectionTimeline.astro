@@ -1,21 +1,13 @@
 ---
 import NarrativeControls from './NarrativeControls.astro';
+import NarrativeRuntime from './NarrativeRuntime.astro';
 import ConnectionField from './ConnectionField.astro';
 import { aetherStages } from '../content/aether-stages';
 ---
-<section class="connection-timeline narrative-timeline" data-connection-timeline hidden aria-labelledby="connection-timeline-title">
+<section class="connection-timeline narrative-timeline" data-connection-timeline data-narrative-runtime="connection" hidden aria-labelledby="connection-timeline-title">
   <h3 id="connection-timeline-title">群星连接轴</h3>
   <p class="lead">拖动进度，观察信号如何跨越星域并形成协作网络。也可主动播放，离开画面时停止。</p>
   <ConnectionField stage="isolation" timeline/>
   <NarrativeControls prefix="connection" max={300} stages={aetherStages}/>
 </section>
-<script>
-  import { mountNarrativeTimeline,bindSceneLabels } from '../engine/narrative-timeline';
-  import { bindConnectionScene } from '../engine/scenes/connection-field';
-
-  const root = document.querySelector<HTMLElement>('[data-connection-timeline]');
-  if (root) {
-    const draw = bindConnectionScene(root);
-    if (draw) mountNarrativeTimeline(root, 3, bindSceneLabels(root,draw));
-  }
-</script>
+<NarrativeRuntime/>

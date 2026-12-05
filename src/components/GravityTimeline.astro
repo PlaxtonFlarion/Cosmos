@@ -1,22 +1,14 @@
 ---
 import NarrativeControls from './NarrativeControls.astro';
+import NarrativeRuntime from './NarrativeRuntime.astro';
 import GravityField from './GravityField.astro';
 import { gravityStages } from '../content/gravity-stages';
 ---
-<section class="gravity-timeline narrative-timeline" data-gravity-timeline hidden aria-labelledby="gravity-timeline-title">
+<section class="gravity-timeline narrative-timeline" data-gravity-timeline data-narrative-runtime="gravity" hidden aria-labelledby="gravity-timeline-title">
   <h3 id="gravity-timeline-title">引力时间轴</h3>
   <p class="lead">拖动进度，观察星尘在五个阶段之间连续变化。可主动播放或暂停，离开画面时停止。</p>
   <GravityField stage="chaos" timeline/>
   <NarrativeControls prefix="gravity" max={100} stages={gravityStages}/>
 </section>
 
-<script>
-  import { mountNarrativeTimeline,bindSceneLabels } from '../engine/narrative-timeline';
-  import { bindGravityScene } from '../engine/scenes/gravity-field';
-
-  const root = document.querySelector<HTMLElement>('[data-gravity-timeline]');
-  if (root) {
-    const draw = bindGravityScene(root);
-    if (draw) mountNarrativeTimeline(root, 4, bindSceneLabels(root,draw));
-  }
-</script>
+<NarrativeRuntime/>

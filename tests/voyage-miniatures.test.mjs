@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {brandKinds} from '../src/engine/brand-timeline.ts';
-import {miniatureFrame,miniatureLayers,miniatureTitles,miniatureOptics,miniatureLightTransform} from '../src/engine/voyage-miniatures.ts';
+import {miniatureFrame,miniatureLayers,miniatureTitles,miniatureOptics,miniatureLightTransform,miniatureCamera,miniatureCameraTransform} from '../src/engine/voyage-miniatures.ts';
 test('六种独立微场景、完整相位、确定性往返、固定图层与有限路径',()=>{
   assert.equal(new Set(Object.values(miniatureTitles)).size,6);
   assert.equal(new Set(brandKinds.map(k=>miniatureFrame(k,.5).structure)).size,6);
@@ -49,5 +49,20 @@ test('六章光学相位独立、连续有界且往返确定',()=>{
       previous=f;
     }
     assert.deepEqual(miniatureOptics(kind,NaN),miniatureOptics(kind,0));
+  }
+});
+
+test('六种摄影取景连续有界、静态与交互同契约',()=>{
+  assert.equal(new Set(brandKinds.map(k=>miniatureCameraTransform(miniatureCamera(k,.42)))).size,6);
+  for(const kind of brandKinds){
+    let last=miniatureCamera(kind,0);
+    for(let i=0;i<=1000;i++){
+      const p=i/1000,f=miniatureCamera(kind,p);
+      assert.ok(f.every(Number.isFinite));
+      assert.ok(Math.abs(f[0])<=6&&Math.abs(f[1])<=4&&Math.abs(f[2])<=2&&f[3]>=.94&&f[3]<=1);
+      assert.ok(f.every((v,j)=>Math.abs(v-last[j])<.1));
+      assert.deepEqual(f,miniatureCamera(kind,p));last=f;
+    }
+    assert.notEqual(miniatureCameraTransform(miniatureCamera(kind,0)),miniatureCameraTransform(miniatureCamera(kind,.5)));
   }
 });
