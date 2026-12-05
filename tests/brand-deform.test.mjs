@@ -4,8 +4,8 @@ import {generatedPoint,generatedOffsets,shapeWeights} from '../src/engine/brand-
 import {deformationOffsets,deformationPhase} from '../src/engine/brand-deform.ts';
 import {artRibbon,cutCrystal} from '../src/engine/brand-art.ts';
 import {surfaceSampler} from '../src/engine/brand-morph.ts';
-const gem=(r,t,b,s)=>cutCrystal(r,t,b,s);
-const meshes={orbit:[artRibbon('orbit'),artRibbon('orbit',1),gem(.3,.37,.37,8)],light:[gem(.67,1.02,.78,3),artRibbon('light'),...Array.from({length:4},(_,i)=>gem(.14+i*.025,.37,.22,3))],time:[...Array.from({length:3},(_,i)=>artRibbon('time',i)),gem(.14,.21,.21,4)],space:[artRibbon('space'),artRibbon('space',1)],mind:[artRibbon('mind'),...Array.from({length:3},()=>gem(.23,.61,.27,6)),gem(.17,.24,.24,5)],connection:[artRibbon('connection'),artRibbon('connection',1),artRibbon('bridge'),gem(.12,.18,.18,5)]};
+const gem=(r,t,b,s,cut)=>cutCrystal(r,t,b,s,cut);
+const meshes={orbit:[artRibbon('orbit'),artRibbon('orbit',1),gem(.3,.37,.37,8,'orbit')],light:[gem(.67,1.02,.78,3,'light'),artRibbon('light'),...Array.from({length:4},(_,i)=>gem(.14+i*.025,.37,.22,3,'light'))],time:[...Array.from({length:3},(_,i)=>artRibbon('time',i)),gem(.14,.21,.21,4,'time')],space:[artRibbon('space'),artRibbon('space',1)],mind:[artRibbon('mind'),...Array.from({length:3},()=>gem(.23,.61,.27,6,'mind')),gem(.17,.24,.24,5,'mind')],connection:[artRibbon('connection'),artRibbon('connection',1),artRibbon('bridge'),gem(.12,.18,.18,5,'connection')]};
 const near=(a,b,tol=1e-6)=>assert.ok(Math.abs(a-b)<tol,`${a} != ${b}`);
 test('六章 24 个真实部件的形变有界、可逆且端点复位',()=>{
   for(const [kind,parts] of Object.entries(meshes)){
