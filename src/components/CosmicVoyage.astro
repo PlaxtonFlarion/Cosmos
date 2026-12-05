@@ -3,6 +3,7 @@ import Symbol from './Symbol.astro';
 import BrandGallery from './BrandGallery.astro';
 import { universes } from '../content/universes';
 import { brandAct } from '../engine/brand-world';
+import { voyageCuts } from '../content/voyage-cuts';
 import { brandFilm } from '../content/brand-film';
 import { chapterStories } from '../content/chapter-stories';
 import GravityField from './GravityField.astro';
@@ -43,7 +44,9 @@ const scenes = {
     const scene = scenes[u.slug];
     const initialAct = brandAct(scene.initial);
     const initialStage = scene.stages[Math.round(scene.initial * (scene.stages.length - 1))];
-    return <article class="voyage-chapter" id={'voyage-' + u.slug} data-voyage-chapter={u.slug} style={`--chapter:${u.color};--voyage-progress:${scene.initial}`} aria-labelledby={'voyage-title-' + u.slug}>
+    const cut=voyageCuts.find(cut=>cut.from===u.slug);
+    const next=universes[index+1];
+    return <><article class="voyage-chapter" id={'voyage-' + u.slug} data-voyage-chapter={u.slug} style={`--chapter:${u.color};--voyage-progress:${scene.initial}`} aria-labelledby={'voyage-title-' + u.slug}>
       <div class="voyage-viewport">
         <div class="voyage-visual" data-voyage-visual>
           <div class="voyage-nebula" aria-hidden="true"></div>
@@ -62,11 +65,13 @@ const scenes = {
           <div class="voyage-meter" aria-hidden="true"><span></span></div>
         </div>
         <div class="voyage-copy">
-          <p class="eyebrow">CHAPTER {u.number} / {u.name}</p>
+          <div class="voyage-narrative"><p class="eyebrow">CHAPTER {u.number} / {u.name}</p>
           <h3 id={'voyage-title-' + u.slug}>{u.title}</h3>
           <p class="voyage-english">{u.en}</p>
           <p class="voyage-headline">{story.headline}</p>
           <p>{story.intro}</p>
+          </div>
+          <div class="voyage-console">
           <div class="voyage-control" data-voyage-control hidden>
             <label for={'voyage-progress-' + u.slug}>场景进度</label><p class="voyage-gesture-hint">横向拖动，沿真实三维形态往返；选择分镜直达关键阶段。</p>
             <input id={'voyage-progress-' + u.slug} data-voyage-progress type="range" min="0" max={(scene.stages.length - 1) * 100} step="1" value={Math.round(scene.initial * (scene.stages.length - 1) * 100)} aria-valuetext={initialStage.title}/>
@@ -80,9 +85,13 @@ const scenes = {
             <a class="action primary" href={'/macrocosm/' + u.slug + '/'}>进入完整故事 ↗</a>
             <a class="action" href={'/microcosm/' + u.slug + '/'}>探索技术 ↘</a>
           </div>
+          </div>
         </div>
       </div>
-    </article>;
+    </article>{cut&&next&&cut.to===next.slug&&<aside class="voyage-cut" data-voyage-cut={cut.from+'-'+cut.to} style={`--from:${u.color};--to:${next.color}`} aria-label={u.name+' 至 '+next.name+' 的章节衔接'}>
+      <svg viewBox="0 0 800 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path class="cut-out" d={cut.out}/><path class="cut-in" d={cut.into}/></svg>
+      <div class="cut-copy"><p class="eyebrow">{cut.en}</p><p>{cut.title}</p><a class="text-link" href={'#voyage-'+next.slug}>继续 · {next.name} ↓</a></div>
+    </aside>}</>;
   })}
   <div class="voyage-outro">
     <p class="eyebrow">BEYOND THE SCALE</p><h2>宇宙的另一面，是工程。</h2>

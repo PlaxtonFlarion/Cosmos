@@ -10,6 +10,11 @@ export function voyageProgress(top: number, height: number, viewport: number) {
   return Math.max(0, Math.min(1, (viewport * .82 - top) / (height + viewport * .45)));
 }
 
+/** 匹配剪辑直接映射进入、居中与离开；不受场景手动进度影响。 */
+export function cutProgress(top:number,height:number,viewport:number){
+  return voyageProgress(top,height,viewport);
+}
+
 /** 横向手势接管进度，纵向手势交给浏览器原生滚动。 */
 export function horizontalScrub(dx: number, dy: number) {
   return Math.abs(dx) >= 6 && Math.abs(dx) > Math.abs(dy) * 1.3;
@@ -33,6 +38,7 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
   let pending = 0;
   let suspended = false;
   let active = '';
+  const cuts = Array.from(root.querySelectorAll<HTMLElement>('[data-voyage-cut]'));
   const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-voyage-link]'));
   const items = scenes.flatMap(scene => {
     const input = scene.section.querySelector<HTMLInputElement>('[data-voyage-progress]');
@@ -213,6 +219,12 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
     const height = window.innerHeight;
     // 先批量读取布局，再更新属性，避免滚动帧内交错读写导致同步重排。
     const positions = items.map(item => ({ item, rect: item.section.getBoundingClientRect(), bounds: item.pointerBounds(), mark: item.markBounds() }));
+    const cutsInView=cuts.map(node=>({node,rect:node.getBoundingClientRect()}));
+    for(const {node,rect} of cutsInView){
+      if(motion.matches||rect.bottom<=0||rect.top>=height)continue;
+      const value=cutProgress(rect.top,rect.height,height).toFixed(3);
+      if(node.style.getPropertyValue('--cut')!==value)node.style.setProperty('--cut',value);
+    }
     let nearest = '';
     let distance = Infinity;
     let best = 0;
@@ -227,7 +239,7 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
       const markVisible = !!mark && mark.bottom > 0 && mark.top < height;
       if (markVisible) animating = item.tick(now) || animating;
       else item.pause();
-      if (item.follows() && !motion.matches) item.render(voyageProgress(rect.top, rect.height, height));
+      if (item.follows() && !motion.matches) item.render(voyageProgress(mark?.top ?? rect.top, mark?.height ?? rect.height, height));
       if (!motion.matches && mark && mark.width > 0 && mark.height > 0) {
         const visible = Math.max(0, Math.min(height, mark.bottom) - Math.max(0, mark.top));
         if (visible > best) { best = visible; nextBrand = item.brandFrame(mark); }

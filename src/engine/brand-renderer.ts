@@ -23,6 +23,8 @@ export function createBrandRenderer(): BrandRenderer {
     const [kind,color] = key.split(':');
     return createSculpture(kind as BrandFrame['kind'],color);
   }, item => item.dispose());
+  // 六章独立镜头焦距；通过等效距离补偿，避免展厅或宽幅构图裁掉标识。
+  const lenses = {orbit:36,light:30,time:39,space:37,mind:29,connection:40} as const;
   const camera = new PerspectiveCamera(34,1,.1,30);
   camera.position.set(0,0,5.8);
   let sculpture: Sculpture | undefined;
@@ -65,7 +67,12 @@ export function createBrandRenderer(): BrandRenderer {
       const signature = [key,w,h,dpr,frame.progress,frame.x,frame.y,frame.inspection?.yaw,frame.inspection?.pitch,frame.inspection?.zoom].join(':');
       if (signature !== last) {
         const shot = sculpture?.pose(frame.progress,frame.x,frame.y,dpr,frame.inspection);
-        if (shot) camera.position.z = shot.distance / Math.min(1,camera.aspect);
+        const lens=lenses[frame.kind];
+        if(camera.fov!==lens){camera.fov=lens;camera.updateProjectionMatrix();}
+        if (shot) camera.position.z = shot.distance * Math.tan(17*Math.PI/180) / Math.tan(lens*Math.PI/360) / Math.min(1,camera.aspect);
+        // 宽银幕略微偏左留出辅助场景的负空间；展厅自由观察仍以中心为基准。
+        const offset=!frame.inspection&&camera.aspect>1.7?Math.min(1.6,(camera.aspect-1.7)*2):0;
+        if(camera.filmOffset!==offset){camera.filmOffset=offset;camera.updateProjectionMatrix();}
         const zoom=frame.inspection?.zoom??1;
         if(camera.zoom!==zoom){camera.zoom=zoom;camera.updateProjectionMatrix();}
         environment.pose(frame,camera.aspect);
