@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {generatedPoint,generatedOffsets,shapeWeights} from '../src/engine/brand-generative.ts';
 import {deformationOffsets,deformationPhase} from '../src/engine/brand-deform.ts';
 import {artRibbon,cutCrystal} from '../src/engine/brand-art.ts';
 import {surfaceSampler} from '../src/engine/brand-morph.ts';
@@ -28,6 +29,50 @@ test('相同面积采样的重心权重在变形三角面上精确追踪粒子',
     for(const amount of [0,.2,.6,1]){
       const deformed=positions.map((v,i)=>v+delta[i]*amount);
       for(let i=0;i<32;i++){const rest=sample(i,32),shift=sample(i,32,delta),expected=sample(i,32,deformed);expected.forEach((v,k)=>near(v,rest[k]+shift[k]*amount));}
+    }
+  });
+});
+
+test('六章种子曲面复现、局部坐标连续、双目标权重有界且端点复位',()=>{
+  const kinds=Object.keys(meshes);
+  assert.equal(new Set(kinds.map(k=>generatedPoint(k,0,.31,.48,.25).join(':'))).size,6);
+  for(const kind of kinds){
+    let previous=[0,0];
+    for(let i=0;i<=1000;i++){
+      const p=i/1000,w=shapeWeights(kind,p);
+      assert.ok(w.every(v=>Number.isFinite(v)&&v>=0&&v<=1)&&w[0]+w[1]<=1+1e-12);
+      assert.ok(w.every((v,j)=>Math.abs(v-previous[j])<.02));previous=w;
+      assert.deepEqual(w,shapeWeights(kind,p));
+    }
+    for(const p of [0,1,NaN])assert.deepEqual(shapeWeights(kind,p),[0,0]);
+    assert.ok(shapeWeights(kind,.65)[1]>.7);
+    for(const x of [-.75,.75])assert.deepEqual(generatedPoint('connection',2,x,0,0),[x,0,0]);
+  }
+});
+test('真实部件双目标生成网格不退化，端盖无裂缝，粒子重心与渲染曲面一致',()=>{
+  for(const [kind,parts] of Object.entries(meshes))parts.forEach(({positions,indices},part)=>{
+    const a=deformationOffsets(kind,part,positions),b=generatedOffsets(kind,part,positions),sample=surfaceSampler(positions,indices);
+    assert.deepEqual(b,generatedOffsets(kind,part,positions));
+    assert.ok(b.every(v=>Number.isFinite(v)&&Math.abs(v)<.5)&&b.some(v=>Math.abs(v)>.01));
+    const seen=new Map();
+    for(let i=0;i<positions.length;i+=3){
+      const key=positions.slice(i,i+3).map(n=>Math.round(n*1e7)).join(','),delta=b.slice(i,i+3);
+      if(seen.has(key))delta.forEach((v,k)=>near(v,seen.get(key)[k]));else seen.set(key,delta);
+    }
+    for(const [wa,wb] of [[0,1],...Array.from({length:11},(_,i)=>shapeWeights(kind,i/10))]){
+      const actual=positions.map((v,i)=>v+wa*a[i]+wb*b[i]);
+      let volume=0;
+      for(let i=0;i<indices.length;i+=3){
+        const [x,y,z]=indices.slice(i,i+3).map(j=>actual.slice(j*3,j*3+3));
+        const u=y.map((v,k)=>v-x[k]),v=z.map((n,k)=>n-x[k]);
+        const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+        assert.ok(Math.hypot(...n)>1e-9);volume+=(x[0]*n[0]+x[1]*n[1]+x[2]*n[2])/6;
+      }
+      assert.ok(volume>0);
+      for(let i=0;i<32;i++){
+        const p=sample(i,32),d=sample(i,32,a),g=sample(i,32,b);
+        sample(i,32,actual).forEach((v,k)=>near(v,p[k]+wa*d[k]+wb*g[k]));
+      }
     }
   });
 });
