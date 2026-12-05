@@ -128,4 +128,4 @@
 
 .voyage-cut>.brand-webgl[hidden]{display:none}
 .voyage-checkpoints button:focus-visible,.voyage-control-row button:focus-visible{z-index:1}
-@media(max-width:600px){.voyage-nav{grid-template-columns:repeat(3,minmax(0,1fr))}.voyage-nav a{min-height:44px;padding-block:6px}.voyage-chapter{scroll-margin-top:100px}.voyage-visual{min-height:400px;aspect-ratio:.96}.voyage-mark{inset:0 0 54%}.voyage-scene{width:73%;right:13.5%;top:auto;bottom:8%;transform:none}.voyage-instrument{letter-spacing:.04em}.voyage-actions{gap:8px}.voyage-actions>*{flex:1 1 130px;text-align:center}.voyage-control-row{flex-wrap:wrap}}
+@media(max-width:600px){.voyage-nav{grid-template-columns:repeat(3,minmax(0,1fr))}.voyage-nav a{min-height:44px;padding-block:6px}.voyage-chapter{scroll-margin-top:100px}.voyage-visual{min-height:400px;aspect-ratio:.96}.voyage-mark{inset:0 0 54%}.voyage-scene{width:min(73%,250px);right:50%;top:auto;bottom:8%;transform:translateX(50%)}.voyage-instrument{letter-spacing:.04em}.voyage-actions{gap:8px}.voyage-actions>*{flex:1 1 130px;text-align:center}.voyage-control-row{flex-wrap:wrap}}

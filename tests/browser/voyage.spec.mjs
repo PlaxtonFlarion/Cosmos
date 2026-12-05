@@ -200,3 +200,55 @@ test('减少动效切换保留手动接管，恢复后仍可显式跟随',async(
   await section.locator('[data-voyage-visual]').scrollIntoViewIfNeeded();await expect(slider).toHaveValue('100');
   await follow.click();await expect(follow).toHaveAttribute('aria-pressed','true');
 });
+
+test('临界窄屏六章主雕塑与微电影不重叠，保留完整画幅',async({page},info)=>{
+  test.skip(info.project.name!=='桌面 Chromium','临界视口专项');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/');
+  for(const width of [360,480,599,600,601,768]){
+    await page.setViewportSize({width,height:800});
+    const boxes=await page.locator('[data-voyage-chapter]').evaluateAll(chapters=>chapters.map(chapter=>{
+      const box=selector=>chapter.querySelector(selector).getBoundingClientRect().toJSON();
+      return {mark:box('[data-brand-view]'),film:box('[data-miniature-film]'),visual:box('[data-voyage-visual]')};
+    }));
+    expect(boxes).toHaveLength(6);
+    for(const {mark,film,visual} of boxes){
+      if(width<=600)expect(mark.bottom,width+'px').toBeLessThanOrEqual(film.top+2);
+      else expect(mark.right,width+'px').toBeLessThanOrEqual(film.left+2);
+      expect(film.left).toBeGreaterThanOrEqual(visual.left-1);
+      expect(film.right).toBeLessThanOrEqual(visual.right+1);
+      expect(film.top).toBeGreaterThanOrEqual(visual.top-1);
+      expect(film.bottom).toBeLessThanOrEqual(visual.bottom+1);
+    }
+  }
+});
+
+test('减少动效变更先提交尚未绘制的手动相位，再吸附到分镜',async({page},info)=>{
+  test.skip(info.project.name!=='桌面 Chromium','同事件循环竞争专项');
+  // 使用真实 MediaQueryList 实例，仅同步触发变更以稳定复现 RAF 前的竞争。
+  await page.addInitScript(()=>{
+    const match=window.matchMedia.bind(window),queries=[];
+    window.matchMedia=query=>{
+      const result=match(query);
+      if(query==='(prefers-reduced-motion: reduce)')queries.push(result);
+      return result;
+    };
+    window.cosmosMotionQueries=queries;
+  });
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/#voyage-appserver');
+  const chapter=page.locator('#voyage-appserver'),slider=chapter.locator('[data-voyage-progress]');
+  await slider.fill('0');
+  await expect(chapter.locator('[data-voyage-percent]')).toHaveText('0%');
+  await slider.evaluate(input=>{
+    input.value='290';
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+    for(const query of window.cosmosMotionQueries){
+      Object.defineProperty(query,'matches',{value:true,configurable:true});
+      query.dispatchEvent(new Event('change'));
+    }
+  });
+  await expect(chapter.locator('[data-voyage-follow]')).toBeDisabled();
+  await expect(slider).toHaveValue('300');
+  await expect(chapter.locator('[data-voyage-percent]')).toHaveText('75%');
+});

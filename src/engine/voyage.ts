@@ -186,19 +186,20 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
       if(playing())stop();
       else if(isBrandKind(kind)){
         render(director.start(id,kind,current));
-        mark?.scrollIntoView({block:'nearest',behavior:'instant'});
+        visual?.scrollIntoView({block:'nearest',behavior:'instant'});
       }
       items.forEach(item=>item.syncButton());schedule();
     }, { signal });
     const syncMotion = () => {
-      // 减少动效是播放约束，不覆盖用户原有跟随/手动意图。
+      // 优先保存尚未绘制的手动输入；减少动效不改变控制权。
+      const target=inputTarget??dragTarget??current;
       stop();
       cancelGesture();
       inputTarget = undefined;
       hover = null;
       if (visual) delete visual.dataset.dragging;
       syncButton();
-      if (motion.matches) render(Math.round(input.valueAsNumber / 100) / scene.segments);
+      render(motion.matches?Math.round(target*scene.segments)/scene.segments:target);
       schedule();
     };
     motion.addEventListener('change', syncMotion, { signal });
