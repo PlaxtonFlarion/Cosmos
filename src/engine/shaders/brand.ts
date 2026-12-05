@@ -31,6 +31,7 @@ uniform float uRoughness;
 uniform float uBrush;
 uniform float uFilm;
 uniform vec4 uSurface;
+uniform vec4 uLife;
 uniform vec4 uCinema;
 uniform float uFocus;
 uniform float uAperture;
@@ -50,6 +51,10 @@ void main() {
   float grainAA=1.0-smoothstep(.35,2.4,fwidth(grainPhase));
   float finish=clamp(vFinish,0.0,1.0);
   float finishEdge=smoothstep(.08,.48,fwidth(finish));
+  // 能量沿已存在的连续出生坐标传播，导数抑制远景条带混叠。
+  float lifePhase=6.2831853*(vBirth*uLife.z-uLife.x*uLife.w);
+  float lifeAA=1.0-smoothstep(.45,2.8,fwidth(lifePhase));
+  float lifeWave=pow(max(0.0,cos(lifePhase)),8.0)*uLife.y*lifeAA;
   if(frontier<0.0) discard;
   float unfinished=1.0-smoothstep(.90,1.0,uFormation);
   float birthEdge=(1.0-smoothstep(0.0,edgeWidth,frontier))*unfinished;
@@ -86,6 +91,7 @@ void main() {
   color*=1.0-.34*finish;
   color+=mix(uTint,uAccent,.45)*finishEdge*(.04+.11*fresnel);
   color+=uAccent*grazing*uCinema.z*.24;
+  color+=mix(uAccent,vec3(.9,.96,1.0),.42)*lifeWave*(.10+.28*finish+.18*fresnel);
   color+=mix(uTint,uAccent,.44)*max(0.0,grain)*grainAA*uSurface.z*(.035+.065*uSurface.w)*(.3+.7*fresnel);
   float depth=max(0.0,vEye.z-uFocus);
   float aerial=1.0-exp(-depth*uCinema.y*.28);

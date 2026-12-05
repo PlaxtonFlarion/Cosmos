@@ -8,7 +8,8 @@ import type { BrandKind } from './brand-stage';
 import { brandWorlds, cinemaLight, surfaceLight, type LightRig } from './brand-world';
 import { brandShot, brandOrigin } from './brand-choreography.ts';
 import { deformationOffsets,deformationPhase } from './brand-deform';
-import { assemblyPose,kineticPartCounts } from './brand-kinetics';
+import { kineticPartCounts } from './brand-kinetics';
+import {lifeState,livingPose} from './brand-life';
 import { surfaceSampler, surfaceBirth, writeMorphParticle } from './brand-morph';
 import { trailCount,trailVertices,trailWeights,trailOpacity,writeMorphTrail } from './brand-trails';
 import { brandVertex, brandFragment, dustVertex, dustFragment, trailVertex, trailFragment } from './shaders/brand';
@@ -31,7 +32,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
       uTint:{value:tint.clone().multiplyScalar(strength)},uGlass:{value:glass},uFormation:{value:1},
       uAccent:{value:new Color(profile.accent)},uKey:{value:new Vector3(profile.key[0],profile.key[1],profile.key[2])},
       uCinema:{value:new Vector4(...cinemaLight(kind,0))},uFocus:{value:5.8},uAperture:{value:.5},uDeformation:{value:0},
-      uFill:{value:.25},uSurface:{value:new Vector4(...surfaceLight(kind,0))},
+      uLife:{value:new Vector4(...lifeState(kind,0))},uFill:{value:.25},uSurface:{value:new Vector4(...surfaceLight(kind,0))},
       uRoughness:{value:Math.max(.04,profile.roughness*(1-glass*.5))},uBrush:{value:profile.brush*(1-glass*.8)},uFilm:{value:profile.film},
     },
   }));
@@ -143,10 +144,10 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
       // 仅指针转动时不重复计算粒子与几何；直接改变全局观察姿态。
       if (progress !== lastProgress) {
         shot = brandShot(kind,progress);
-        const deformation=deformationPhase(kind,progress);
+        const deformation=deformationPhase(kind,progress),life=lifeState(kind,progress);
         // 编舞与生长变换一次性写入；后续粒子和光迹共用实际矩阵。
         parts.forEach((part,i)=>{
-          const motion=assemblyPose(kind,i,progress);
+          const motion=livingPose(kind,i,progress,life);
           const growth=partFormation(kind,i,shot.solid);
           part.position.set(...motion.position);
           part.rotation.set(...motion.rotation);
@@ -177,7 +178,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
           }
         }
         const light=cinemaLight(kind,progress),micro=surfaceLight(kind,progress);
-        for (const surface of [metal,dark,crystal]) {surface.uniforms.uFormation.value=shot.solid;surface.uniforms.uCinema.value.set(...light);surface.uniforms.uDeformation.value=deformation;surface.uniforms.uSurface.value.set(...micro);}
+        for (const surface of [metal,dark,crystal]) {surface.uniforms.uFormation.value=shot.solid;surface.uniforms.uCinema.value.set(...light);surface.uniforms.uDeformation.value=deformation;surface.uniforms.uSurface.value.set(...micro);surface.uniforms.uLife.value.set(...life);}
         dustMaterial.uniforms.uDust.value=shot.dust;
         lastProgress=progress;
       }
