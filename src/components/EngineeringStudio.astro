@@ -2,7 +2,7 @@
 import { engineeringLessons } from '../content/engineering-lessons';
 import { nodeNotes } from '../content/engineering-node-notes';
 import { topologies,topologyPath,edgeKey,replayModes } from '../engine/engineering-topology';
-import { engineeringFrame, engineeringSteps } from '../engine/engineering-model';
+import { engineeringFrame, engineeringSteps, sandboxControls } from '../engine/engineering-model';
 import type { LabId } from '../engine/micro-labs';
 import '../styles/engineering.css';
 interface Props { slug:LabId }
@@ -13,6 +13,7 @@ const topology=topologies[slug];
 const notes=nodeNotes[slug];
 const samples=replayModes.map(mode=>engineeringFrame(slug,mode,0));
 const arrow='engineering-arrow-'+slug;
+const knobs=sandboxControls[slug];
 ---
 <section id="mechanisms" class="micro-panel engineering" data-engineering={slug} aria-labelledby="mechanism-title">
   <p class="eyebrow">ENGINEERING STUDIO / {lesson.subtitle}</p>
@@ -25,6 +26,16 @@ const arrow='engineering-arrow-'+slug;
     <select id="engineering-scenario" data-engineering-scenario>
       {lesson.scenarios.map((name,i)=><option value={['normal','fault','compare'][i]}>{name}</option>)}
     </select>
+  </div>
+  <div class="engineering-sandbox" data-engineering-controls hidden>
+    <div class="engineering-sandbox-head"><div><p class="eyebrow">SANDBOX / LIVE PARAMETERS</p><h3>自定义实验</h3></div><label><input type="checkbox" data-sandbox-enabled/> 启用沙箱</label></div>
+    <p>启用后，C 场景替换为自定义参数；A、B 保持原始基准。参数变更会暂停运行，并在同一步重新计算全部状态；图表量程随新参数重新统一。这是反事实模拟，不是修改已经发生的历史。</p>
+    <fieldset data-sandbox-fields disabled><legend>实验变量</legend>
+      {knobs.map((knob,i)=><div class="sandbox-knob"><label for={'sandbox-'+i}>{knob.label}<output data-sandbox-value={i}>{knob.choices?.[knob.initial]??(knob.initial+knob.unit)}</output></label>
+        {knob.choices?<select id={'sandbox-'+i} data-sandbox-param={i}>{knob.choices.map((choice,j)=><option value={j} selected={j===knob.initial}>{choice}</option>)}</select>:<input id={'sandbox-'+i} data-sandbox-param={i} type="range" min={knob.min} max={knob.max} step={knob.step} value={knob.initial}/>}
+      </div>)}
+      <button type="button" data-sandbox-defaults>恢复默认参数</button>
+    </fieldset>
   </div>
   <div class="engineering-stage">
     <div class="engineering-map">
@@ -49,7 +60,7 @@ const arrow='engineering-arrow-'+slug;
     <figure class="engineering-trace">
       <figcaption>{initial.trend} · 统一量程的合成序列</figcaption>
       <div class="engineering-compare-control" data-engineering-controls hidden><label><input type="checkbox" data-engineering-compare checked/> 显示三场景对照</label></div>
-      <div class="engineering-legend" data-engineering-comparison hidden>{lesson.scenarios.map((name,i)=><span data-engineering-legend={replayModes[i]}><i aria-hidden="true"></i>{String.fromCharCode(65+i)} / {name}</span>)}</div>
+      <div class="engineering-legend" data-engineering-comparison hidden>{lesson.scenarios.map((name,i)=><span data-engineering-legend={replayModes[i]}><i aria-hidden="true"></i><span data-engineering-legend-name={replayModes[i]}>{String.fromCharCode(65+i)} / {name}</span></span>)}</div>
       <svg viewBox="0 0 480 132" role="img" aria-label={initial.trend+' 初始 '+initial.trace[0]}>
         {[18,48,78,108].map(y=><path d={`M24 ${y} H464`} stroke="#8191aa" stroke-opacity=".23" fill="none"/>)}
         <path data-engineering-baseline stroke="#8191aa" stroke-dasharray="4 5" fill="none"/>

@@ -1,5 +1,5 @@
 import { createEngineeringReplay,replayModes } from './engineering-topology.ts';
-import { engineeringSteps,type Scenario } from './engineering-model.ts';
+import { engineeringSteps,sandboxControls,normalizeSandbox,type Scenario } from './engineering-model.ts';
 import type { LabId } from './micro-labs.ts';
 
 /** 离散事件不需要永久动画循环；图表坐标以完整当前场景为固定范围，回放不抖动。 */
@@ -32,7 +32,17 @@ export function mountEngineering(root:HTMLElement){
   const inspectorState=root.querySelector<HTMLElement>('[data-inspector-state]');
   const inspectorNote=root.querySelector<HTMLElement>('[data-inspector-note]');
   const inspectorInvariant=root.querySelector<HTMLElement>('[data-inspector-invariant]');
-  const replay=createEngineeringReplay(slug);
+  let replay=createEngineeringReplay(slug);
+  const sandbox=root.querySelector<HTMLInputElement>('[data-sandbox-enabled]');
+  const fieldset=root.querySelector<HTMLFieldSetElement>('[data-sandbox-fields]');
+  const knobs=Array.from(root.querySelectorAll<HTMLInputElement|HTMLSelectElement>('[data-sandbox-param]'));
+  const outputs=Array.from(root.querySelectorAll<HTMLOutputElement>('[data-sandbox-value]'));
+  const spec=sandboxControls[slug];
+  const option=select.querySelector<HTMLOptionElement>('option[value=compare]');
+  const legendName=root.querySelector<HTMLElement>('[data-engineering-legend-name=compare]');
+  const heading=root.querySelector<HTMLElement>('[data-comparison-heading=compare]');
+  const original=option?.textContent??'';
+  let lastSandboxKey='false';
   let inspected=0;
   const labels=Array.from(root.querySelectorAll<HTMLElement>('[data-engineering-label]'));
   const values=Array.from(root.querySelectorAll<HTMLElement>('[data-engineering-value]'));
@@ -127,6 +137,27 @@ export function mountEngineering(root:HTMLElement){
   root.querySelector('[data-engineering-reset]')?.addEventListener('click',()=>seek(0),{signal});
   input.addEventListener('input',()=>seek(input.valueAsNumber),{signal});
   select.addEventListener('change',()=>{scenario=select.value as Scenario;seek(0);},{signal});
+  function syncSandbox(activate:boolean){
+    pause();
+    const enabled=sandbox?.checked??false;
+    const values=normalizeSandbox(slug,[Number(knobs[0]?.value),Number(knobs[1]?.value)]);
+    knobs.forEach((knob,i)=>{knob.value=String(values[i]);put(outputs[i],spec[i].choices?.[values[i]]??(values[i]+spec[i].unit));});
+    if(fieldset)fieldset.disabled=!enabled;
+    put(option,enabled?'自定义实验':original);
+    put(legendName,'C / '+(enabled?'自定义实验':original));
+    if(heading)heading.title=enabled?'自定义实验':original;
+    const key=enabled?values.join(':'):'false';
+    if(key!==lastSandboxKey){replay=createEngineeringReplay(slug,enabled?values:undefined);lastSandboxKey=key;}
+    if(enabled&&activate){scenario='compare';select.value='compare';}
+    root.dataset.sandboxActive=String(enabled);
+    render();
+  }
+  sandbox?.addEventListener('change',()=>syncSandbox(true),{signal});
+  knobs.forEach(knob=>knob.addEventListener(knob instanceof HTMLSelectElement?'change':'input',()=>syncSandbox(true),{signal}));
+  root.querySelector('[data-sandbox-defaults]')?.addEventListener('click',()=>{
+    knobs.forEach((knob,i)=>knob.value=String(spec[i].initial));
+    syncSandbox(true);
+  },{signal});
   compare?.addEventListener('change',()=>{pause();render();},{signal});
   nodes.forEach((node,i)=>{node.disabled=false;node.addEventListener('click',()=>{inspected=i;inspect();},{signal});});
   const observer=new IntersectionObserver(entries=>{visible=entries.some(e=>e.isIntersecting);if(!visible)pause();});

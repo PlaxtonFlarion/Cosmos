@@ -1,4 +1,4 @@
-import { engineeringFrame, engineeringSteps, type EngineeringFrame, type Scenario } from './engineering-model.ts';
+import { engineeringFrame, engineeringSteps, normalizeSandbox, type EngineeringFrame, type Scenario, type SandboxParameters } from './engineering-model.ts';
 import type { LabId } from './micro-labs.ts';
 
 type Point = readonly [number,number];
@@ -29,7 +29,7 @@ export function topologyPath(from:Point,to:Point) {
 }
 
 /** 路径由当前离散事件及状态决定；不从显示文案猜测故障或调用关系。 */
-export function eventFlow(id:LabId,mode:Scenario,step:number,current:EngineeringFrame,previous:EngineeringFrame) {
+export function eventFlow(id:LabId,mode:Scenario,step:number,current:EngineeringFrame,previous:EngineeringFrame, custom?:SandboxParameters) {
   const edges: string[]=[];
   let attention=false;
   const route=(...nodes:number[])=>{for(let i=1;i<nodes.length;i++)edges.push(edgeKey(nodes[i-1],nodes[i]));};
@@ -37,13 +37,13 @@ export function eventFlow(id:LabId,mode:Scenario,step:number,current:Engineering
     case 'appserver':
       if(step===1)route(0,1);
       else if(step===2)route(1,2);
-      else if(step===3){route(2,3);attention=mode!=='normal';}
+      else if(step===3){route(2,3);attention=custom?custom[0]===1:mode!=='normal';}
       else if(step%3===1)route(3,0);
-      else if(step%3===2){if(mode==='compare'){route(0,2);attention=true;}else route(0,1,3);}
-      else if(mode==='compare')route(2,3);else route(1,3);
+      else if(step%3===2){if(custom?custom[1]===1:mode==='compare'){route(0,2);attention=true;}else route(0,1,3);}
+      else if(custom?custom[1]===1:mode==='compare')route(2,3);else route(1,3);
       break;
     case 'memrix':
-      if(step%3===0){route(2,3,1);attention=mode==='fault';}
+      if(step%3===0){route(2,3,1);attention=custom?custom[0]<36||custom[1]>0:mode==='fault';}
       else route(0,1,2);
       break;
     case 'framix':
@@ -66,15 +66,16 @@ export function eventFlow(id:LabId,mode:Scenario,step:number,current:Engineering
 }
 
 /** 仅在挂载时预计算 39 个离散状态；所有场景共享完整量程，回放不再重复模拟。 */
-export function createEngineeringReplay(id:LabId) {
-  const series=replayModes.map(mode=>Array.from({length:engineeringSteps+1},(_,step)=>engineeringFrame(id,mode,step)));
+export function createEngineeringReplay(id:LabId, parameters?:SandboxParameters) {
+  const custom=parameters?normalizeSandbox(id,parameters):undefined;
+  const series=replayModes.map(mode=>Array.from({length:engineeringSteps+1},(_,step)=>engineeringFrame(id,mode,step,mode==='compare'?custom:undefined)));
   const all=series.flatMap(states=>states[engineeringSteps].trace);
   const lo=Math.min(...all),hi=Math.max(lo+1,...all);
   return {
     lo,hi,
     at(raw:number){
       const step=Math.round(Math.max(0,Math.min(engineeringSteps,Number.isFinite(raw)?raw:0)));
-      return replayModes.map((mode,i)=>({mode,frame:series[i][step],flow:eventFlow(id,mode,step,series[i][step],series[i][Math.max(0,step-1)])}));
+      return replayModes.map((mode,i)=>({mode,frame:series[i][step],flow:eventFlow(id,mode,step,series[i][step],series[i][Math.max(0,step-1)],mode==='compare'?custom:undefined)}));
     },
     history(mode:Scenario,step:number){return series[replayModes.indexOf(mode)].slice(0,step+1);},
   };
