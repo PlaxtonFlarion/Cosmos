@@ -93,6 +93,17 @@ test('24 个真实部件的压缩位移误差有界，端盖一致且批量粒�
       }
       return out;
     });
+    for(const [wa,wb] of [[1,0],[0,1],[.2,.6]]){
+      const actual=rest.map((v,j)=>v+wa*decoded[0][j]+wb*decoded[1][j]);
+      let volume=0;
+      for(let i=0;i<indices.length;i+=3){
+        const [a,b,c]=indices.slice(i,i+3).map(j=>actual.slice(j*3,j*3+3));
+        const u=b.map((v,k)=>v-a[k]),v=c.map((n,k)=>n-a[k]);
+        const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+        assert.ok(Math.hypot(...n)>1e-9);volume+=(a[0]*n[0]+a[1]*n[1]+a[2]*n[2])/6;
+      }
+      assert.ok(volume>0);
+    }
     for(let i=0;i<32;i++){
       const values=[rest,...decoded];
       assert.deepEqual(sample.many(i,32,values),values.map(v=>sample(i,32,v)));

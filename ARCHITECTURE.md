@@ -146,3 +146,5 @@ Emergence 第四阶段：gesture-motion.ts 统一最近 80ms/最多 12 个输入
 补充输入静止时间检测、乱序时间戳防护及 pointercancel/lostpointercapture 全量取消；测试覆盖 60–1000Hz 恒速输入、解析终点、合并事件、双指释放、取消捕获及星图原生观察缩放。浏览器使用 Chromium CDP 双触点注入验证展厅地图缩放与叙事相位独立。
 
 Emergence 第五阶段：vertex-packing.ts 将双目标的位移和目标法线编码为 normalized SHORT，位移范围 ±0.5，法线 ±1，四组 vec3 属性由每顶点 48 B 降为 24 B（不含驱动对齐）。CPU 在构造时解码实际量化位移，再计算目标法线和粒子重心；原位置使用同一 Float32 数据，端点与缓存生命周期保持不变。面积采样 many 每个粒子只定位一次三角面和重心；光迹直接复用当前帧粒子的变换目标，避免 48 次重复矩阵变换。atlasProjector 每帧预计算相机三角函数、画幅基准及位移，星域/星尘/航线/原点共用，不改变投影结果。保留原网格、粒子、画质和预算，无新增常驻循环。量化是有界近似而非无损；GPU 实际显存和帧耗时需测量。
+
+补充量化后真实网格的非退化与正向体积检查、浏览器 WebGL vertexAttribPointer 对 SHORT/normalized 的实际绑定断言，不以仅检查 CPU 数组类型替代 GPU 路径验证。
