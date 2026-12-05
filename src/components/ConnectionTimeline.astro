@@ -1,0 +1,36 @@
+---
+import NarrativeControls from './NarrativeControls.astro';
+import ConnectionField from './ConnectionField.astro';
+import { aetherStages } from '../content/aether-stages';
+---
+<section class="connection-timeline narrative-timeline" data-connection-timeline hidden aria-labelledby="connection-timeline-title">
+  <h3 id="connection-timeline-title">群星连接轴</h3>
+  <p class="lead">拖动进度，观察信号如何跨越星域并形成协作网络。也可主动播放，离开画面时停止。</p>
+  <ConnectionField stage="isolation" timeline/>
+  <NarrativeControls prefix="connection" max={300} stages={aetherStages}/>
+</section>
+<script>
+  import { mountNarrativeTimeline, setSceneAttribute as set } from '../engine/narrative-timeline';
+  import { connectionFieldAt, connectionLinks } from '../engine/connection-field';
+  import { aetherStages } from '../content/aether-stages';
+  const root = document.querySelector<HTMLElement>('[data-connection-timeline]');
+  if (root) {
+    const svg = root.querySelector<SVGSVGElement>('[data-connection-timeline-field]');
+    const links = svg?.querySelectorAll<SVGGElement>('[data-connection-link]');
+    const paths = svg?.querySelectorAll<SVGPathElement>('[data-connection-path]');
+    const fronts = svg?.querySelectorAll<SVGCircleElement>('[data-connection-front]');
+    if (links?.length === connectionLinks.length && paths?.length === connectionLinks.length * 2 && fronts?.length === connectionLinks.length) {
+      mountNarrativeTimeline(root, aetherStages.length - 1, progress => {
+        const frame = connectionFieldAt(progress);
+        frame.links.forEach((link, i) => {
+          set(links[i], 'opacity', link.opacity);
+          set(paths[i * 2], 'd', link.path);
+          set(paths[i * 2 + 1], 'd', link.path);
+          set(fronts[i], 'cx', link.x);
+          set(fronts[i], 'cy', link.y);
+        });
+        return aetherStages.find(stage => stage.id === frame.stage)?.title ?? '';
+      });
+    }
+  }
+</script>

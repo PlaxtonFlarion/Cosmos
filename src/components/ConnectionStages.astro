@@ -1,0 +1,22 @@
+---
+import ConnectionTimeline from './ConnectionTimeline.astro';
+import ConnectionField from './ConnectionField.astro';
+import { aetherStages } from '../content/aether-stages';
+---
+<section class="section connection-stages narrative-stages" aria-labelledby="connection-stages-title">
+  <p class="eyebrow">CONNECTION / FOUR MOVEMENTS</p>
+  <h2 id="connection-stages-title">群星如何彼此连接</h2>
+  <p class="lead">展开四个片段，观察从孤立到协作的变化。这是艺术隐喻，而非真实设备拓扑。</p>
+  <ConnectionTimeline/>
+  <ol>
+    {aetherStages.map((stage, index) => (
+      <li>
+        <details open={index === 0}>
+          <summary>{String(index + 1).padStart(2, '0')} · {stage.title}</summary>
+          <ConnectionField stage={stage.id}/>
+          <p>{stage.description}</p>
+        </details>
+      </li>
+    ))}
+  </ol>
+</section>

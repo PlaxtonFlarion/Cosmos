@@ -1,0 +1,47 @@
+import { narrativeProgress } from './narrative-progress.ts';
+
+/** 群星之间的通路为艺术隐喻，不表示实际设备拓扑。 */
+export const connectionStars = [
+  { x: 56, y: 123 }, { x: 151, y: 49 }, { x: 160, y: 189 },
+  { x: 291, y: 83 }, { x: 321, y: 178 }, { x: 427, y: 112 },
+] as const;
+export const connectionLinks = [
+  { from: 0, to: 1, x: 82, y: 48 }, { from: 0, to: 2, x: 90, y: 194 },
+  { from: 1, to: 3, x: 218, y: 34 }, { from: 2, to: 4, x: 235, y: 222 },
+  { from: 3, to: 5, x: 371, y: 50 }, { from: 4, to: 5, x: 409, y: 190 },
+  { from: 3, to: 4, x: 265, y: 143 },
+] as const;
+export const connectionPresets = {
+  isolation: [0, 0, 0, 0, 0, 0, 0],
+  discovery: [.65, .35, 0, 0, 0, 0, 0],
+  connection: [1, 1, 1, .7, .4, 0, 0],
+  collaboration: [1, 1, 1, 1, 1, 1, 1],
+} as const;
+export type ConnectionStage = keyof typeof connectionPresets;
+export const connectionStages = Object.keys(connectionPresets) as ConnectionStage[];
+
+/** 在固定二次曲线上求信号前沿，保证静态与连续画面一致。 */
+function linkFrame(index: number, reach: number) {
+  const link = connectionLinks[index];
+  const a = connectionStars[link.from];
+  const b = connectionStars[link.to];
+  const u = 1 - reach;
+  const x = u * u * a.x + 2 * u * reach * link.x + reach * reach * b.x;
+  const y = u * u * a.y + 2 * u * reach * link.y + reach * reach * b.y;
+  const cx = u * a.x + reach * link.x;
+  const cy = u * a.y + reach * link.y;
+  return {
+    reach, x, y,
+    path: `M${a.x} ${a.y} Q${cx.toFixed(3)} ${cy.toFixed(3)} ${x.toFixed(3)} ${y.toFixed(3)}`,
+    opacity: Math.min(1, reach * 8),
+  };
+}
+export function connectionField(stage: ConnectionStage) {
+  return { stage, links: connectionPresets[stage].map((reach, i) => linkFrame(i, reach)) };
+}
+export function connectionFieldAt(progress: number) {
+  const { index, stageIndex, mix } = narrativeProgress(progress, connectionStages.length);
+  const a = connectionPresets[connectionStages[index]];
+  const b = connectionPresets[connectionStages[index + 1]];
+  return { stage: connectionStages[stageIndex], links: a.map((reach, i) => linkFrame(i, mix(reach, b[i]))) };
+}

@@ -16,7 +16,9 @@ Framix 采用 `time-stages.ts`、纯数学 `time-field.ts` 及独立 TimeField/T
 
 Fabric 采用 `fabric-stages.ts`、`space-field.ts` 与 SpaceField/SpaceTimeline/SpaceStages，固定 20 个节点与 31 条边，通过折叠、汇聚、交织、成形表现抽象空间结构。四章共享纯数学 `narrative-progress.ts`，统一关键帧定位、边界钳制与平滑插值，不共享场景几何；Fabric 继续复用已有播放、生命周期及样式契约。
 
-ProxyMind 采用 `mind-stages.ts`、`mind-field.ts` 与 MindField/MindTimeline/MindStages，通过四组固定光路的强度变化表达感知、推演、决策、行动，并保留抽象授权边界；不描述真实代理内部推理。五章复用 `NarrativeControls.astro` 的原生滑块、阶段刻度、播放按钮及可访问标签，保持既有章节 ID 和选择器；场景几何、绘制回调与静态内容仍独立，保留 `/macrocosm/mind/` 和 `/microcosm/mind/` 路径。
+ProxyMind 采用 `mind-stages.ts`、`mind-field.ts` 与 MindField/MindTimeline/MindStages，通过四组固定光路的强度变化表达感知、推演、决策、行动，并保留抽象授权边界；不描述真实代理内部推理。各叙事章节复用 `NarrativeControls.astro` 的原生滑块、阶段刻度、播放按钮及可访问标签，保持既有章节 ID 和选择器；场景几何、绘制回调与静态内容仍独立，保留 `/macrocosm/mind/` 和 `/microcosm/mind/` 路径。
+
+Aether 采用 `aether-stages.ts`、`connection-field.ts` 与 ConnectionField/ConnectionTimeline/ConnectionStages，六颗固定星辰与七条二次曲线通路表现孤立、发现、连接、协同。连续模型使用二次曲线前段及同一端点作为信号前沿，不将艺术拓扑作为设备接入承诺。六个产品章节共享进度、播放、生命周期、控件及样式；Horizon 保持独立序章。跨章节控件测试覆盖六章，静态图文保留无脚本入口。
 
 ## 模块依赖约束
 

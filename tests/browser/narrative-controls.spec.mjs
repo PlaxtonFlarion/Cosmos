@@ -8,6 +8,7 @@ test('各章节共用控制结构并保留唯一滑块标签与刻度', async ({
     ['framix', 'time', 4, '300', '100'],
     ['fabric', 'space', 4, '300', '100'],
     ['mind', 'mind', 4, '300', '100'],
+    ['aether', 'connection', 4, '300', '100'],
   ]) {
     await page.goto('/macrocosm/' + slug + '/');
     const region = page.locator('[data-' + prefix + '-timeline]');
