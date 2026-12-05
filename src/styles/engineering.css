@@ -1,0 +1,37 @@
+/* 工程视图延续宇宙星域语言，图形只表示当前合成状态。 */
+.engineering { background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--chapter) 7%,#0b1220),#0b1220 66%); }
+.engineering-question { font-size:clamp(18px,2.4vw,24px);color:var(--chapter)!important; }
+.engineering-notice { font-size:12px;letter-spacing:.035em; }
+.engineering [hidden] { display:none!important; }
+.engineering-controls { display:grid;gap:8px;margin:20px 0 12px; }
+.engineering select,.engineering button { min-height:44px;border:1px solid var(--line);border-radius:8px;background:#111e30;color:var(--ink);font:inherit;padding:8px 12px;max-width:100%; }
+.engineering select { width:100%; }
+.engineering button { cursor:pointer; }
+.engineering button:disabled { opacity:.5;cursor:default; }
+.engineering button[aria-pressed=true] { border-color:var(--chapter);color:var(--chapter); }
+.engineering-stage { padding:clamp(12px,3vw,24px);border:1px solid var(--line);border-radius:12px;background:#080e19;display:grid;gap:20px;min-width:0;color:var(--chapter); }
+.engineering-map svg,.engineering-trace svg { width:100%;height:auto;display:block; }
+.engineering-orbit { opacity:.45; }
+.engineering-orbit.is-active { opacity:1; }
+.engineering-nodes { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;list-style:none;padding:0;margin:0; }
+.engineering-nodes li { min-width:0;display:grid;gap:4px;text-align:center;padding:8px 4px;border-top:2px solid #26374e;overflow-wrap:anywhere;font-size:12px; }
+.engineering-nodes li.is-active { border-color:var(--chapter);color:var(--chapter); }
+.engineering-nodes strong { color:var(--ink);font-weight:550; }
+.engineering-metrics { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0; }
+.engineering-metrics div { min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere; }
+.engineering-metrics dt { font-size:12px;color:var(--muted); }
+.engineering-metrics dd { margin:6px 0 0;font-size:clamp(14px,2.5vw,23px);font-variant-numeric:tabular-nums; }
+.engineering-trace { margin:0; }
+.engineering-trace figcaption { color:var(--muted);font-size:13px;margin-bottom:12px; }
+.engineering-transport { display:flex;flex-wrap:wrap;gap:8px;margin:16px 0; }
+.engineering [data-engineering-step] { width:100%;min-height:44px;margin:0;accent-color:var(--chapter); }
+.engineering [data-engineering-count] { float:right;color:var(--chapter); }
+.engineering-ticks { display:flex;justify-content:space-between;color:var(--muted);font-size:10px; }
+.engineering-events { border-top:1px solid var(--line);margin-top:16px;padding-top:12px; }
+.engineering-events h3 { font-size:15px;font-weight:500;margin:0 0 12px; }
+.engineering-events ol { list-style:none;padding:0;margin:0;min-height:160px; }
+.engineering-events li { display:flex;gap:12px;padding:7px 0;border-bottom:1px solid #26374e;font-size:13px;overflow-wrap:anywhere; }
+.engineering-events li:last-child { color:var(--chapter); }
+.engineering-events li span { font-variant-numeric:tabular-nums;flex:none;color:var(--chapter); }
+.engineering-exercise { border-left:2px solid var(--chapter);padding-left:12px; }
+@media(max-width:480px){.engineering-stage{padding:10px}.engineering-metrics div{padding:8px 5px}.engineering-metrics dt{font-size:11px}.engineering-nodes li{font-size:11px}.engineering-transport button{flex:1 1 42%;}.engineering-events ol{min-height:210px;}}

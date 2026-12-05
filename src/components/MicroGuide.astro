@@ -4,6 +4,7 @@ import { sourceUrl } from '../content/microcosm-schema';
 import { mindReferences } from '../content/microcosm-guides';
 import type { Universe } from '../content/universes';
 import MicroLab from './MicroLab.astro';
+import EngineeringStudio from './EngineeringStudio.astro';
 import '../styles/microcosm.css';
 interface Props { universe: Universe }
 const { universe } = Astro.props;
@@ -11,7 +12,7 @@ const doc = getProductGuide(universe.slug);
 ---
 <div class="micro-docs" data-product-guide={universe.slug}>
   <p class="notice">{doc.status === 'public-summary' ? '公开文档导读：来源固定到文档提交修订；不等同于软件发行版本。完整操作以源手册为准。' : '工程概念指南：暂无独立公开产品手册。下文是通用教学示例，不代表产品实际架构、接口或功能。'}</p>
-  <nav class="micro-toc" aria-label="技术目录"><a href="#architecture">架构与流程</a>{doc.guides.map(guide => <a href={'#' + guide.id}>{guide.title}</a>)}<a href="#experiment">交互实验</a>{universe.slug === 'mind' && <a href="#references">完整参考</a>}</nav>
+  <nav class="micro-toc" aria-label="技术目录"><a href="#architecture">架构与流程</a>{doc.guides.map(guide => <a href={'#' + guide.id}>{guide.title}</a>)}<a href="#mechanisms">机制实验室</a><a href="#experiment">交互实验</a>{universe.slug === 'mind' && <a href="#references">完整参考</a>}</nav>
   <section id="architecture" aria-labelledby="architecture-title" class="micro-panel">
     <p class="eyebrow">ENGINEERING MAP</p><h2 id="architecture-title">架构与流程</h2>
     <p>以下是阅读与实验的概念流程，不是部署拓扑或内部模块图。</p>
@@ -24,6 +25,7 @@ const doc = getProductGuide(universe.slug);
     {guide.commands && <pre tabindex="0"><code>{guide.commands.join('\n')}</code></pre>}
     {guide.source && <p class="micro-source"><a href={sourceUrl(guide.source)}>公开手册原文 ↗</a> · 文档修订 <code>{guide.source.revision.slice(0, 12)}</code></p>}
   </section>)}
+  <EngineeringStudio slug={universe.slug}/>
   <MicroLab slug={universe.slug}/>
   {universe.slug === 'mind' && <section id="references" class="micro-panel" aria-labelledby="references-title">
     <h2 id="references-title">完整公开参考</h2>
