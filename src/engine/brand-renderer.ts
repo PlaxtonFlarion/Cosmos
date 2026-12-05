@@ -75,7 +75,7 @@ export function createBrandRenderer(): BrandRenderer {
           camera.updateProjectionMatrix();
         }
         sculpture?.focus(optics.focus);
-        environment.pose(frame,camera.aspect,camera.position.z,dpr);
+        environment.pose(frame,camera.aspect,optics.distance,optics.focus,dpr);
         renderer.render(scene,camera);
         if (failed) throw new Error('标识 Shader 编译失败');
         last=signature;

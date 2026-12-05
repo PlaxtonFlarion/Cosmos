@@ -1,5 +1,5 @@
 import { Mesh, PlaneGeometry, ShaderMaterial, Color, Vector2, Vector4, Group, Points, BufferGeometry, Float32BufferAttribute, AdditiveBlending } from 'three';
-import { brandWorlds, cinemaLight } from './brand-world';
+import { brandWorlds, cinemaLight, cinemaDepth } from './brand-world';
 import { worldVertex, worldFragment, cinemaDustVertex, cinemaDustFragment } from './shaders/brand-world';
 import type { BrandFrame } from './brand-stage';
 
@@ -11,7 +11,7 @@ export function createBrandEnvironment() {
     depthTest:false,depthWrite:false,toneMapped:false,
     uniforms:{
       uMode:{value:0},uProgress:{value:0},uAspect:{value:1},
-      uLook:{value:new Vector2()},uTint:{value:new Color()},uAccent:{value:new Color()},uCinema:{value:new Vector4()},
+      uLook:{value:new Vector2()},uDepth:{value:new Vector4()},uTint:{value:new Color()},uAccent:{value:new Color()},uCinema:{value:new Vector4()},
     },
   });
   const root=new Group();
@@ -30,12 +30,12 @@ export function createBrandEnvironment() {
   dustGeometry.setAttribute('position',new Float32BufferAttribute(positions,3));
   dustGeometry.setAttribute('aLight',new Float32BufferAttribute(lights,1));
   const dustMaterial=new ShaderMaterial({vertexShader:cinemaDustVertex,fragmentShader:cinemaDustFragment,transparent:true,depthTest:true,depthWrite:false,blending:AdditiveBlending,
-    uniforms:{uRatio:{value:1},uFocus:{value:5.8},uCinema:material.uniforms.uCinema,uTint:material.uniforms.uTint}});
+    uniforms:{uRatio:{value:1},uFocus:{value:5.8},uDistance:{value:5.8},uCinema:material.uniforms.uCinema,uTint:material.uniforms.uTint}});
   const dust=new Points(dustGeometry,dustMaterial);dust.frustumCulled=false;root.add(dust);
   let key='';
   return {
     root,
-    pose(frame:BrandFrame,aspect:number,focus:number,ratio:number){
+    pose(frame:BrandFrame,aspect:number,distance:number,focus:number,ratio:number){
       const u=material.uniforms;
       const next=frame.kind+':'+frame.color;
       if(next!==key){
@@ -48,7 +48,9 @@ export function createBrandEnvironment() {
       u.uAspect.value=aspect;
       u.uProgress.value=frame.progress;
       u.uCinema.value.set(...cinemaLight(frame.kind,frame.progress));
+      u.uDepth.value.set(...cinemaDepth(frame.kind,frame.progress,distance));
       dustMaterial.uniforms.uFocus.value=focus;
+      dustMaterial.uniforms.uDistance.value=distance;
       dustMaterial.uniforms.uRatio.value=ratio;
       dust.rotation.set(frame.y*.08,frame.x*.12,brandWorlds[frame.kind].mode*.16);
       dust.position.x=frame.x*.12;dust.position.y=-frame.y*.08;

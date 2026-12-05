@@ -28,3 +28,18 @@ export function cinemaLight(kind:BrandKind,raw:number):[number,number,number,num
   const peak=4*p*(1-p);
   return [exposure*(.78+.22*gather),haze*(1-.42*gather),halo*(.55+.45*peak),defocus];
 }
+
+/** 三层空间的艺术深度（世界单位）及散射强度。不是天文距离或体积光线追踪。 */
+const depthProfiles={
+  orbit:[2.5,1.35,.76],light:[2.0,1.55,.92],time:[3.0,.95,.48],
+  space:[3.4,1.65,.68],mind:[2.2,1.25,.83],connection:[3.2,1.45,.72],
+} as const satisfies Record<BrandKind,readonly [number,number,number]>;
+export function cinemaDepth(kind:BrandKind,progress:number,cameraDistance:number):[number,number,number,number]{
+  const p=Number.isFinite(progress)?Math.max(0,Math.min(1,progress)):0;
+  const d=Number.isFinite(cameraDistance)?Math.max(3,Math.min(120,cameraDistance)):5.8;
+  const [far,near,scatter]=depthProfiles[kind];
+  const pulse=4*p*(1-p);
+  // 逆投影到各自深度平面：远层纹理在屏幕上更密，近层更疏。
+  // 中景主光场不变；只在现有远近层上应用独立坐标和视差。
+  return [1+far/d,1-near/d,scatter*(.55+.45*pulse),.65+.35*pulse];
+}

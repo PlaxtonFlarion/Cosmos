@@ -11,6 +11,7 @@ uniform float uMode;
 uniform float uProgress;
 uniform float uAspect;
 uniform vec2 uLook;
+uniform vec4 uDepth;
 uniform vec3 uTint;
 uniform vec3 uAccent;
 uniform vec4 uCinema;
@@ -88,18 +89,28 @@ void main(){
     field=glow(a-.25,.28)*.7+glow(b-.25,.28)*.7+bridge*.48*uProgress;
     detail=glow(a-.43,.025)*.4+glow(b-.43,.025)*.4+bridge*uProgress;
   }
-  float cloud=noise(q*3.4+vec2(uProgress*.21,0.0))*.62+noise(q*8.1)*.38;
+  // 逆投影的远近层坐标采用不同视差，保持中景品牌光场的构图。
+  vec2 farQ=q*uDepth.x-uLook*vec2(.078,-.06);
+  vec2 nearQ=q*uDepth.y+uLook*vec2(.13,-.10);
+  float farCloud=noise(farQ*3.4+vec2(uProgress*.21,0.0));
+  float nearCloud=noise(nearQ*8.1);
+  float cloud=farCloud*.62+nearCloud*.38;
   // 非射线步进的解析雾层；以各章光场作为散射源，避免额外全屏通道。
   float veil=1.0-exp(-uCinema.y*(.18+cloud*.82)*max(0.0,field));
   float halation=1.0-exp(-uCinema.z*max(0.0,field+detail*.25));
-  float farStars=star(q+uLook*.035,29.0)*.40;
-  float nearStars=star(q-uLook*.105+13.0,16.0)*.74;
+  float farStars=star(farQ,29.0)*.40;
+  float nearStars=star(nearQ+13.0,16.0)*.74;
+  // 远处柔雾与近处细纤维使用现有两次噪声采样；前景密度调制中景散射。
+  float filament=smoothstep(.42,.86,nearCloud);
+  float depthVeil=veil*(.35+.65*farCloud)*uDepth.z;
+  float scatterBand=halation*filament*uDepth.z*uDepth.w;
   float vignette=1.0-smoothstep(.58,1.42,length(uv*vec2(.93,.98)));
   float fade=(1.0-smoothstep(.74,1.0,abs(uv.x)))*(1.0-smoothstep(.73,1.0,abs(uv.y)));
   vec3 color=vec3(.006,.010,.022);
   color+=spectral*field*(.025+.08*cloud)+uTint*detail*.037;
   color+=uAccent*cloud*.009*vignette+uTint*(farStars+nearStars)*.22;
   color+=spectral*veil*.15+mix(spectral,uTint,.36)*halation*.085;
+  color+=mix(spectral,uTint,.24)*depthVeil*.11+mix(uTint,vec3(.88,.94,1.0),.34)*scatterBand*.065;
   color*=uCinema.x;
   color=color/(1.0+color*.36);
   float alpha=fade*(.45+.48*vignette);
@@ -114,6 +125,7 @@ void main(){
 export const cinemaDustVertex = `
 uniform float uRatio;
 uniform float uFocus;
+uniform float uDistance;
 uniform vec4 uCinema;
 attribute float aLight;
 varying float vLight;
@@ -124,7 +136,7 @@ void main(){
   vBlur=clamp(abs(distance-uFocus)*uCinema.w*.72,0.0,1.0);
   vLight=aLight;
   gl_Position=projectionMatrix*view;
-  gl_PointSize=clamp((1.5+aLight*2.2+vBlur*6.0)*uRatio*uFocus/distance,1.0,14.0);
+  gl_PointSize=clamp((1.5+aLight*2.2+vBlur*6.0)*uRatio*uDistance/distance,1.0,14.0);
 }
 `;
 export const cinemaDustFragment = `

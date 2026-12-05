@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { brandKinds } from '../src/engine/brand-choreography.ts';
-import { brandWorlds, brandAct, cinemaLight } from '../src/engine/brand-world.ts';
+import { brandWorlds, brandAct, cinemaLight, cinemaDepth } from '../src/engine/brand-world.ts';
 import { createBrandCache } from '../src/engine/brand-cache.ts';
 
 test('六章光谱与材质参数各自独立且有限，四幕字幕可逆定位',()=>{
@@ -55,5 +55,26 @@ test('六章电影光照曲线有界、可逆，形成后减雾且保留独立�
     }
     assert.deepEqual(cinemaLight(kind,NaN),start);
     assert.deepEqual(cinemaLight(kind,99),end);
+  }
+});
+
+test('六章远近层逆投影、散射及进度复现有界且各自独立',()=>{
+  assert.equal(new Set(brandKinds.map(k=>cinemaDepth(k,.5,6).join(':'))).size,6);
+  for(const kind of brandKinds){
+    const start=cinemaDepth(kind,0,6),end=cinemaDepth(kind,1,6);
+    assert.deepEqual(start,end);
+    assert.ok(cinemaDepth(kind,.5,6)[2]>start[2]);
+    for(const d of [3,5.8,10,60,120]){
+      for(let i=0;i<=200;i++){
+        const p=i/200,v=cinemaDepth(kind,p,d);
+        assert.deepEqual(v,cinemaDepth(kind,p,d));
+        assert.ok(v.every(Number.isFinite));
+        assert.ok(v[0]>1&&v[0]<=2.2&&v[1]>=.45-1e-12&&v[1]<1);
+        assert.ok(v[2]>=0&&v[2]<=1&&v[3]>=.65&&v[3]<=1);
+      }
+    }
+    const close=cinemaDepth(kind,.5,3),far=cinemaDepth(kind,.5,30);
+    assert.ok(close[0]>far[0]&&close[1]<far[1]);
+    assert.deepEqual(cinemaDepth(kind,NaN,NaN),cinemaDepth(kind,0,5.8));
   }
 });
