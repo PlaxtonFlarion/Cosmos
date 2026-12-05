@@ -22,7 +22,7 @@ Cosmos 是六个软件产品的统一公开品牌官网与技术文档入口。H
 使用 Node.js 22 或更高版本。
 
 ```bash
-npm install
+npm ci
 npm run dev
 npm run check
 npm run build
@@ -40,7 +40,7 @@ npm run build
 
 ## 部署
 
-Cloudflare Pages 可直接构建本公开仓库：生产分支为 `main`，构建命令为 `npm install && npm run build`，输出目录为 `dist`。先使用预览域名验收。SoftwareCenter 继续负责软件发布与经批准的公开文档分发。迁移和链接验证完成前，不修改现有生产 DNS 或删除旧站。
+Cloudflare Pages 可直接构建本公开仓库：生产分支为 `main`，构建命令为 `npm ci && npm run build`，输出目录为 `dist`。先使用预览域名验收。SoftwareCenter 继续负责软件发布与经批准的公开文档分发。迁移和链接验证完成前，不修改现有生产 DNS 或删除旧站。
 
 ## 建设范围
 
