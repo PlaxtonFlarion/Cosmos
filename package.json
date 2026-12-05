@@ -16,14 +16,14 @@
     "node": ">=22"
   },
   "dependencies": {
-    "astro": "^5.16.0",
+    "astro": "7.4.14",
     "three": "^0.180.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.4",
-    "@types/three": "^0.180.0",
-    "typescript": "^5.9.3",
     "@playwright/test": "1.56.1",
-    "axe-core": "4.14.0"
+    "@types/three": "^0.180.0",
+    "axe-core": "4.14.0",
+    "typescript": "^5.9.3"
   }
 }
