@@ -1,4 +1,5 @@
-import { brandShotStops, type BrandKind } from './brand-choreography.ts';
+import type {BrandKind} from './brand-timeline.ts';
+export {brandAct} from './brand-timeline.ts';
 
 type World = Readonly<{ mode: number; accent: string; key: readonly [number,number,number]; roughness: number; brush: number; film: number; cinema: readonly [number,number,number,number] }>;
 /** 每章的冷暖光谱、主光方向及表面反射特征独立；不依赖外部 HDR 贴图。 */
@@ -10,15 +11,6 @@ export const brandWorlds = {
   mind: {mode:4,accent:'#ac83f6',key:[.05,.96,.7],roughness:.31,brush:.16,film:.75,cinema:[1.22,.31,.68,.78]},
   connection: {mode:5,accent:'#79bde9',key:[.85,.25,.9],roughness:.17,brush:.42,film:.35,cinema:[1.15,.40,.73,.58]},
 } as const satisfies Record<BrandKind,World>;
-
-/** 四幕字幕只在镜头之间切换，不在每个输入帧重排正文。 */
-export function brandAct(progress: number) {
-  const p = Number.isFinite(progress) ? Math.max(0,Math.min(1,progress)) : 0;
-  for(let i=0;i<brandShotStops.length-1;i++){
-    if(p<(brandShotStops[i]+brandShotStops[i+1])/2) return i;
-  }
-  return brandShotStops.length-1;
-}
 
 /** 曝光、雾化、光晕与离焦幅度：同一进度完全可逆，不依赖时间累计。 */
 export function cinemaLight(kind:BrandKind,raw:number):[number,number,number,number] {

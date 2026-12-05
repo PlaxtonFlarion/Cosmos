@@ -1,5 +1,5 @@
 import { mountSpatialAtlas } from './spatial-atlas.ts';
-import { brandAct } from './brand-world.ts';
+import { brandAct } from './brand-timeline.ts';
 import { isBrandKind, type BrandFrame } from './brand-stage.ts';
 import { initialInspection,inspectRotate,inspectZoom,inspectDistance,inspectionGlide,glideFrame,type InspectionGlide } from './brand-inspection.ts';
 

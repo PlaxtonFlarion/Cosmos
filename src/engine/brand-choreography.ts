@@ -1,6 +1,6 @@
 /** 六章独立镜头与粒子成形路径。所有参数都是艺术构图，不是物理仿真。 */
-export const brandKinds = ['orbit','light','time','space','mind','connection'] as const;
-export type BrandKind = typeof brandKinds[number];
+import {brandShotStops,type BrandKind} from './brand-timeline.ts';
+export {brandKinds,brandShotStops,type BrandKind} from './brand-timeline.ts';
 type Vec3 = readonly [number, number, number];
 type Shot = readonly [distance: number, yaw: number, pitch: number, roll: number, gather: number, solid: number, dust: number];
 // 从现象、聚合、成形到稳定标识，各章保留不同节奏和镜头方位。
@@ -14,7 +14,6 @@ const shots = {
 } as const satisfies Record<BrandKind, readonly Shot[]>;
 const clamp = (value: number) => Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
 const ease = (value: number) => { const t = clamp(value); return t*t*(3-2*t); };
-export const brandShotStops = [0,.27,.66,1] as const;
 // 非均匀关键帧的保形三次 Hermite：同方向速度贯穿中间镜头，极值处自然减速。
 function shotChannel(points:readonly Shot[],index:number,channel:number,p:number){
   const x=brandShotStops;

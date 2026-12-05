@@ -1,5 +1,5 @@
 import { mountBrandGallery } from './brand-gallery.ts';
-import { brandAct } from './brand-world.ts';
+import { brandAct } from './brand-timeline.ts';
 import { continuumFrame,continuumProgress,isContinuumId } from './voyage-continuum.ts';
 import { isBrandKind, type BrandFrame, type BrandRenderer } from './brand-stage.ts';
 
