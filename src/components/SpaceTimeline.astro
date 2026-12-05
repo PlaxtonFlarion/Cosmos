@@ -1,4 +1,5 @@
 ---
+import NarrativeControls from './NarrativeControls.astro';
 import SpaceField from './SpaceField.astro';
 import { fabricStages } from '../content/fabric-stages';
 ---
@@ -6,15 +7,7 @@ import { fabricStages } from '../content/fabric-stages';
   <h3 id="space-timeline-title">空间织物轴</h3>
   <p class="lead">拖动进度，观察空间的折叠、汇聚、交织与成形。也可主动播放，离开画面时停止。</p>
   <SpaceField stage="folding" timeline/>
-  <label for="space-progress">叙事进度</label>
-  <input id="space-progress" type="range" min="0" max="300" step="1" value="0" aria-valuetext="折叠 · 0%"/>
-  <div class="stage-markers" aria-hidden="true">
-    {fabricStages.map(stage => <span>{stage.title}</span>)}
-  </div>
-  <div class="timeline-controls">
-    <p class="timeline-status"><span data-stage-label>折叠</span> · <span data-progress-label>0%</span></p>
-    <button type="button" class="action" data-play disabled>播放</button>
-  </div>
+  <NarrativeControls prefix="space" max={300} stages={fabricStages}/>
 </section>
 <script>
   import { mountNarrativeTimeline, setSceneAttribute as set } from '../engine/narrative-timeline';

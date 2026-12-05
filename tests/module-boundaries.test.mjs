@@ -18,7 +18,7 @@ function filesIn(dir) {
 // 仅约束当前真实存在的内容与渲染模块，不提前创造通用场景层。
 function layer(name) {
   if (name.startsWith('content/')) return 'content';
-  if (name.startsWith('engine/shaders/') || ['engine/render-policy.ts', 'engine/gravity-field.ts', 'engine/light-field.ts', 'engine/narrative-playback.ts', 'engine/time-field.ts', 'engine/space-field.ts', 'engine/narrative-progress.ts'].includes(name)) return 'pure';
+  if (name.startsWith('engine/shaders/') || ['engine/render-policy.ts', 'engine/gravity-field.ts', 'engine/light-field.ts', 'engine/narrative-playback.ts', 'engine/time-field.ts', 'engine/space-field.ts', 'engine/narrative-progress.ts', 'engine/mind-field.ts'].includes(name)) return 'pure';
   if (name.startsWith('engine/')) return 'engine';
   return 'other';
 }
@@ -110,6 +110,9 @@ test('依赖规则拒绝反向依赖、内容层 Three.js 和纯逻辑层渲染�
   assert.equal(allowed('engine/space-field.ts', 'engine/narrative-progress.ts'), true);
   assert.equal(allowed('engine/space-field.ts', 'content/fabric-stages.ts'), false);
   assert.equal(allowed('engine/narrative-progress.ts', 'three'), false);
+  assert.equal(allowed('engine/mind-field.ts', 'three'), false);
+  assert.equal(allowed('engine/mind-field.ts', 'engine/narrative-progress.ts'), true);
+  assert.equal(allowed('engine/mind-field.ts', 'content/mind-stages.ts'), false);
   assert.equal(allowed('engine/time-field.ts', 'content/time-stages.ts'), false);
   assert.equal(allowed('engine/narrative-playback.ts', 'three'), false);
   assert.equal(allowed('engine/narrative-timeline.ts', 'engine/narrative-playback.ts'), true);

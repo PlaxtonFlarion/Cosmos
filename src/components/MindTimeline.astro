@@ -1,0 +1,35 @@
+---
+import NarrativeControls from './NarrativeControls.astro';
+import MindField from './MindField.astro';
+import { mindStages } from '../content/mind-stages';
+---
+<section class="mind-timeline narrative-timeline" data-mind-timeline hidden aria-labelledby="mind-timeline-title">
+  <h3 id="mind-timeline-title">星辰意识轴</h3>
+  <p class="lead">拖动进度，观察感知、推演、决策与行动的光路变化。也可主动播放，离开画面时停止。</p>
+  <MindField stage="perception" timeline/>
+  <NarrativeControls prefix="mind" max={300} stages={mindStages}/>
+</section>
+<script>
+  import { mountNarrativeTimeline, setSceneAttribute as set } from '../engine/narrative-timeline';
+  import { mindFieldAt } from '../engine/mind-field';
+  import { mindStages } from '../content/mind-stages';
+
+  const root = document.querySelector<HTMLElement>('[data-mind-timeline]');
+  if (root) {
+    const svg = root.querySelector<SVGSVGElement>('[data-mind-timeline-field]');
+    const signals = svg?.querySelector<SVGGElement>('[data-mind-channel="signals"]');
+    const branches = svg?.querySelector<SVGGElement>('[data-mind-channel="branches"]');
+    const selected = svg?.querySelector<SVGGElement>('[data-mind-channel="selected"]');
+    const action = svg?.querySelector<SVGGElement>('[data-mind-channel="action"]');
+    if (signals && branches && selected && action) {
+      mountNarrativeTimeline(root, 3, progress => {
+        const frame = mindFieldAt(progress);
+        set(signals, 'opacity', frame.signals);
+        set(branches, 'opacity', frame.branches);
+        set(selected, 'opacity', frame.selected);
+        set(action, 'opacity', frame.action);
+        return mindStages.find(stage => stage.id === frame.stage)?.title ?? '';
+      });
+    }
+  }
+</script>

@@ -1,0 +1,22 @@
+---
+import MindTimeline from './MindTimeline.astro';
+import MindField from './MindField.astro';
+import { mindStages } from '../content/mind-stages';
+---
+<section class="section mind-stages narrative-stages" aria-labelledby="mind-stages-title">
+  <p class="eyebrow">MIND / FOUR MOVEMENTS</p>
+  <h2 id="mind-stages-title">星辰如何触及现实</h2>
+  <p class="lead">观察信号如何收束为行动。这是艺术隐喻，不代表真实代理的内部推理；行动必须遵守人类授权。</p>
+  <MindTimeline/>
+  <ol>
+    {mindStages.map((stage, index) => (
+      <li>
+        <details open={index === 0}>
+          <summary>{String(index + 1).padStart(2, '0')} · {stage.title}</summary>
+          <MindField stage={stage.id}/>
+          <p>{stage.description}</p>
+        </details>
+      </li>
+    ))}
+  </ol>
+</section>

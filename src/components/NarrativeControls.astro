@@ -1,0 +1,19 @@
+---
+interface Props {
+  prefix: string;
+  max: number;
+  stages: readonly { title: string }[];
+}
+const { prefix, max, stages } = Astro.props;
+const first = stages[0].title;
+const inputId = prefix + '-progress';
+---
+<label for={inputId}>叙事进度</label>
+<input id={inputId} type="range" min="0" max={max} step="1" value="0" aria-valuetext={first + ' · 0%'}/>
+<div class="stage-markers" aria-hidden="true">
+  {stages.map(stage => <span>{stage.title}</span>)}
+</div>
+<div class="timeline-controls">
+  <p class="timeline-status"><span data-stage-label>{first}</span> · <span data-progress-label>0%</span></p>
+  <button type="button" class="action" data-play disabled>播放</button>
+</div>

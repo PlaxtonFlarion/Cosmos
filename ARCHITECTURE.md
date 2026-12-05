@@ -16,6 +16,8 @@ Framix 采用 `time-stages.ts`、纯数学 `time-field.ts` 及独立 TimeField/T
 
 Fabric 采用 `fabric-stages.ts`、`space-field.ts` 与 SpaceField/SpaceTimeline/SpaceStages，固定 20 个节点与 31 条边，通过折叠、汇聚、交织、成形表现抽象空间结构。四章共享纯数学 `narrative-progress.ts`，统一关键帧定位、边界钳制与平滑插值，不共享场景几何；Fabric 继续复用已有播放、生命周期及样式契约。
 
+ProxyMind 采用 `mind-stages.ts`、`mind-field.ts` 与 MindField/MindTimeline/MindStages，通过四组固定光路的强度变化表达感知、推演、决策、行动，并保留抽象授权边界；不描述真实代理内部推理。五章复用 `NarrativeControls.astro` 的原生滑块、阶段刻度、播放按钮及可访问标签，保持既有章节 ID 和选择器；场景几何、绘制回调与静态内容仍独立，保留 `/macrocosm/mind/` 和 `/microcosm/mind/` 路径。
+
 ## 模块依赖约束
 
 内容层仅依赖内容层；Shader 和纯渲染规则仅依赖纯逻辑模块；渲染场景可依赖引擎内部模块及 Three.js，但不得反向依赖内容、页面或布局。使用现有 TypeScript 解析器检查内容与引擎的静态导入、重导出、动态导入及循环依赖，纳入现有单元测试门禁。此检查不等同于完整 Astro 页面依赖图或 DOM 全局变量纯度检查，新增边界随真实场景演进。

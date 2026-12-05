@@ -1,4 +1,5 @@
 ---
+import NarrativeControls from './NarrativeControls.astro';
 import LightField from './LightField.astro';
 import { lightStages } from '../content/light-stages';
 ---
@@ -6,15 +7,7 @@ import { lightStages } from '../content/light-stages';
   <h3 id="light-timeline-title">光学时间轴</h3>
   <p class="lead">沿着微光的旅程拖动进度，或主动播放；离开画面时停止。</p>
   <LightField stage="emission" timeline/>
-  <label for="light-progress">叙事进度</label>
-  <input id="light-progress" type="range" min="0" max="300" step="1" value="0" aria-valuetext="发光 · 0%"/>
-  <div class="stage-markers" aria-hidden="true">
-    {lightStages.map(stage => <span>{stage.title}</span>)}
-  </div>
-  <div class="timeline-controls">
-    <p class="timeline-status"><span data-stage-label>发光</span> · <span data-progress-label>0%</span></p>
-    <button type="button" class="action" data-play disabled>播放</button>
-  </div>
+  <NarrativeControls prefix="light" max={300} stages={lightStages}/>
 </section>
 
 <script>

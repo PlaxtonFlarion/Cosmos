@@ -1,4 +1,5 @@
 ---
+import NarrativeControls from './NarrativeControls.astro';
 import GravityField from './GravityField.astro';
 import { gravityStages } from '../content/gravity-stages';
 ---
@@ -6,15 +7,7 @@ import { gravityStages } from '../content/gravity-stages';
   <h3 id="gravity-timeline-title">引力时间轴</h3>
   <p class="lead">拖动进度，观察星尘在五个阶段之间连续变化。可主动播放或暂停，离开画面时停止。</p>
   <GravityField stage="chaos" timeline/>
-  <label for="gravity-progress">叙事进度</label>
-  <input id="gravity-progress" type="range" min="0" max="100" step="1" value="0" aria-valuetext="混沌 · 0%"/>
-  <div class="stage-markers" aria-hidden="true">
-    {gravityStages.map(stage => <span>{stage.title}</span>)}
-  </div>
-  <div class="timeline-controls">
-    <p class="timeline-status"><span data-stage-label>混沌</span> · <span data-progress-label>0%</span></p>
-    <button type="button" class="action" data-play disabled>播放</button>
-  </div>
+  <NarrativeControls prefix="gravity" max={100} stages={gravityStages}/>
 </section>
 
 <script>

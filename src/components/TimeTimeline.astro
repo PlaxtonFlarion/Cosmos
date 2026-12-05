@@ -1,4 +1,5 @@
 ---
+import NarrativeControls from './NarrativeControls.astro';
 import TimeField from './TimeField.astro';
 import { timeStages } from '../content/time-stages';
 ---
@@ -6,15 +7,7 @@ import { timeStages } from '../content/time-stages';
   <h3 id="time-timeline-title">时间切片轴</h3>
   <p class="lead">拖动进度，观察瞬间凝结、轨迹重构与回溯。也可主动播放，离开画面时停止。</p>
   <TimeField stage="slicing" timeline/>
-  <label for="time-progress">叙事进度</label>
-  <input id="time-progress" type="range" min="0" max="300" step="1" value="0" aria-valuetext="切片 · 0%"/>
-  <div class="stage-markers" aria-hidden="true">
-    {timeStages.map(stage => <span>{stage.title}</span>)}
-  </div>
-  <div class="timeline-controls">
-    <p class="timeline-status"><span data-stage-label>切片</span> · <span data-progress-label>0%</span></p>
-    <button type="button" class="action" data-play disabled>播放</button>
-  </div>
+  <NarrativeControls prefix="time" max={300} stages={timeStages}/>
 </section>
 <script>
   import { mountNarrativeTimeline, setSceneAttribute as set } from '../engine/narrative-timeline';
