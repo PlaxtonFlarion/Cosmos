@@ -1,3 +1,4 @@
+import { brandAct } from './brand-world.ts';
 import { isBrandKind, type BrandFrame, type BrandRenderer } from './brand-stage.ts';
 
 /** 仅一个事件驱动帧队列；滚动映射与用户接管相互独立。 */
@@ -51,6 +52,8 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
     let gesture: { id: number; x: number; y: number; width: number; initial: number; dragging: boolean } | undefined;
     let dragTarget: number | undefined;
     let inputTarget: number | undefined;
+    const film = Array.from(scene.section.querySelectorAll<HTMLElement>('[data-film-cue]'));
+    let lastAct = -1;
     const checkpoints = Array.from(scene.section.querySelectorAll<HTMLButtonElement>('[data-voyage-seek]'));
     let hover: { x: number; y: number } | null | undefined;
     let lookX = 0, lookY = 0;
@@ -73,6 +76,11 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
       if (stage.textContent !== title) stage.textContent = title;
       if (percent.textContent !== label) percent.textContent = label;
       scene.section.style.setProperty('--voyage-progress', String(normalized));
+      const act=brandAct(normalized);
+      if(act!==lastAct){
+        lastAct=act;
+        film.forEach((cue,index)=>{cue.hidden=index!==act;});
+      }
       for (const checkpoint of checkpoints) {
         const selected = Number(checkpoint.dataset.voyageSeek) === Math.round(normalized * scene.segments);
         if (checkpoint.getAttribute('aria-pressed') !== String(selected)) checkpoint.setAttribute('aria-pressed',String(selected));

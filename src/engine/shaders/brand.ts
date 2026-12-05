@@ -2,10 +2,12 @@
 export const brandVertex = `
 varying vec3 vNormal;
 varying vec3 vEye;
+varying vec3 vLocal;
 void main() {
   vec4 view = modelViewMatrix * vec4(position, 1.0);
   vNormal = normalize(normalMatrix * normal);
   vEye = -view.xyz;
+  vLocal = position;
   gl_Position = projectionMatrix * view;
 }
 `;
@@ -13,25 +15,33 @@ export const brandFragment = `
 uniform vec3 uTint;
 uniform float uGlass;
 uniform float uFormation;
+uniform vec3 uAccent;
+uniform vec3 uKey;
+uniform float uRoughness;
+uniform float uBrush;
+uniform float uFilm;
 varying vec3 vNormal;
 varying vec3 vEye;
+varying vec3 vLocal;
 void main() {
   vec3 n = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0);
   vec3 eye = normalize(vEye);
   vec3 r = reflect(-eye, n);
   float fresnel = pow(1.0 - abs(dot(n, eye)), 3.0);
-  float key = max(dot(n, normalize(vec3(-0.65, 0.8, 1.0))), 0.0);
-  float soft = pow(max(dot(r, normalize(vec3(-0.6, 0.55, 1.0))), 0.0), 7.0);
-  float strip = pow(max(dot(r, normalize(vec3(0.85, 0.1, 0.7))), 0.0), 35.0);
+  float key = max(dot(n, normalize(uKey)), 0.0);
+  float soft = pow(max(dot(r, normalize(uKey)), 0.0), mix(18.0,4.0,uRoughness));
+  float strip = pow(max(dot(r, normalize(vec3(-uKey.x, 0.16, 0.72))), 0.0), mix(64.0,16.0,uRoughness));
+  float brushed = 0.82 + 0.18 * cos(vLocal.y*48.0 + vLocal.z*17.0);
+  strip *= mix(1.0,brushed,uBrush);
   float rim = pow(max(dot(r, normalize(vec3(0.05, -0.9, -0.35))), 0.0), 12.0);
   vec3 color = uTint * (0.10 + key * mix(0.22, 0.5, uGlass));
   color += mix(uTint, vec3(0.97,0.99,1.0), 0.7) * (soft * 1.25 + strip * 1.8);
-  color += vec3(0.21,0.50,0.9) * rim * 0.78 + uTint * fresnel * 0.48;
+  color += uAccent * rim * 0.78 + mix(uTint,uAccent,.38) * fresnel * 0.48;
   color += uGlass * vec3(0.12,0.19,0.27) * (0.2 + fresnel);
   // 薄膜虹彩近似随真实表面观察角变化，结晶时增强而非全局叠色。
-  float optical = 0.5 + 0.5 * cos(14.0 * abs(dot(n, eye)));
+  float optical = 0.5 + 0.5 * cos(mix(8.0,22.0,uFilm) * abs(dot(n, eye)));
   vec3 film = 0.5 + 0.5 * cos(vec3(0.0,2.1,4.2) + optical * 4.0);
-  color += film * fresnel * uGlass * 0.16 * uFormation;
+  color += film * fresnel * uGlass * uFilm * 0.38 * uFormation;
   color *= 0.62 + 0.38 * uFormation;
   color = color / (vec3(0.65) + color);
   gl_FragColor = vec4(color, 1.0);

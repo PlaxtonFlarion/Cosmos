@@ -1,6 +1,8 @@
 ---
 import Symbol from './Symbol.astro';
 import { universes } from '../content/universes';
+import { brandAct } from '../engine/brand-world';
+import { brandFilm } from '../content/brand-film';
 import { chapterStories } from '../content/chapter-stories';
 import GravityField from './GravityField.astro';
 import { gravityStages } from '../content/gravity-stages';
@@ -38,6 +40,7 @@ const scenes = {
   {universes.map((u, index) => {
     const story = chapterStories[u.slug];
     const scene = scenes[u.slug];
+    const initialAct = brandAct(scene.initial);
     const initialStage = scene.stages[Math.round(scene.initial * (scene.stages.length - 1))];
     return <article class="voyage-chapter" id={'voyage-' + u.slug} data-voyage-chapter={u.slug} style={`--chapter:${u.color};--voyage-progress:${scene.initial}`} aria-labelledby={'voyage-title-' + u.slug}>
       <div class="voyage-viewport">
@@ -69,6 +72,7 @@ const scenes = {
             <div class="voyage-checkpoints" aria-label="场景分镜">{scene.stages.map((beat,i) => <button type="button" data-voyage-seek={i} aria-pressed={i === Math.round(scene.initial * (scene.stages.length - 1)) ? "true" : "false"}>{beat.title}</button>)}</div>
             <div class="voyage-control-row"><span data-voyage-percent>{Math.round(scene.initial * 100)}%</span><div class="voyage-buttons"><button type="button" data-voyage-play aria-pressed="false">自动演绎</button><button type="button" data-voyage-follow aria-pressed="true">跟随滚动</button></div></div>
           </div>
+          <div class="voyage-film"><p class="eyebrow">THE FILM / 四幕演绎</p><div class="voyage-film-captions">{brandFilm[u.slug].map((cue,i)=><p data-film-cue={i} hidden={i!==initialAct}>{cue}</p>)}</div></div>
           <p class="voyage-question">{story.question}</p>
           <div class="voyage-actions">
             <a class="action primary" href={'/macrocosm/' + u.slug + '/'}>进入完整故事 ↗</a>

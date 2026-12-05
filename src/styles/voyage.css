@@ -63,3 +63,16 @@
 .voyage-checkpoints button { flex:1 1 44px; min-width:0; min-height:44px; padding:6px 8px; border:1px solid var(--line); background:transparent; color:var(--muted); border-radius:6px; font:inherit; font-size:12px; cursor:pointer; }
 .voyage-checkpoints button[aria-pressed="true"] { color:var(--chapter); border-color:var(--chapter); background:color-mix(in srgb,var(--chapter) 10%,transparent); }
 .voyage-visual:has(.voyage-mark[data-brand-ready]) .voyage-scene { opacity:.33; }
+
+/* 环境着色器绘制当前主场，静态环境仍保留各章气质。字幕位置不随四幕切换抖动。 */
+[data-voyage-chapter="appserver"] .voyage-nebula { background:radial-gradient(ellipse at 45% 49%,#090c18 5%,#445ca53a 27%,transparent 48%),radial-gradient(ellipse at 70% 25%,#566cd622,transparent 46%); }
+[data-voyage-chapter="memrix"] .voyage-nebula { background:conic-gradient(from 58deg at 24% 51%,transparent 0deg,#e8cba02e 23deg,#d28b7021 44deg,#7c87d126 68deg,transparent 90deg); }
+[data-voyage-chapter="framix"] .voyage-nebula { background:repeating-linear-gradient(119deg,transparent 0 44px,#8499e012 46px 49px,transparent 53px 88px),radial-gradient(ellipse,#637cb32a,transparent 54%); }
+[data-voyage-chapter="fabric"] .voyage-nebula { background:radial-gradient(ellipse at 25% 70%,#5fb9a733,transparent 43%),radial-gradient(ellipse at 65% 26%,#266b8325,transparent 48%); }
+[data-voyage-chapter="mind"] .voyage-nebula { background:radial-gradient(ellipse at 50% 31%,#b49de537,transparent 29%),radial-gradient(ellipse at 22% 70%,#645cbd2e,transparent 33%),radial-gradient(ellipse at 78% 70%,#9c78c92c,transparent 33%); }
+[data-voyage-chapter="aether"] .voyage-nebula { background:radial-gradient(ellipse at 30% 45%,#6aa5df33,transparent 28%),radial-gradient(ellipse at 70% 57%,#71d5dd2b,transparent 28%); }
+.voyage-film { border-top:1px solid var(--line); padding-top:12px; margin:12px 0; }
+.voyage-film p[data-film-cue] { min-height:3.8em; margin:6px 0 0; color:var(--chapter)!important; font-size:clamp(14px,1.4vw,16px); }
+.voyage-film-captions { display:grid; }
+.voyage-film-captions > p { grid-area:1 / 1; }
+.voyage-film-captions > p[hidden] { display:block!important; visibility:hidden; }

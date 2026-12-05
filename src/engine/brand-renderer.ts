@@ -1,9 +1,11 @@
 import { WebGLRenderer, Scene, PerspectiveCamera } from 'three';
+import { createBrandEnvironment } from './brand-environment';
+import { createBrandCache } from './brand-cache';
 import { createSculpture, type Sculpture } from './brand-sculptures';
 import { pixelRatio } from './render-policy';
 import type { BrandFrame, BrandRenderer } from './brand-stage';
 
-/** 六个标识共享一张透明画布和一个 WebGL 上下文；仅当前目标持有网格。 */
+/** 六个标识共享一张透明画布和一个 WebGL 上下文；当前与最近一个雕塑共用有限缓存。 */
 export function createBrandRenderer(): BrandRenderer {
   const canvas = document.createElement('canvas');
   canvas.className = 'brand-webgl';
@@ -15,6 +17,12 @@ export function createBrandRenderer(): BrandRenderer {
   let failed = false;
   renderer.debug.onShaderError = () => { failed = true; };
   const scene = new Scene();
+  const environment = createBrandEnvironment();
+  scene.add(environment.root);
+  const cache = createBrandCache<Sculpture>(key => {
+    const [kind,color] = key.split(':');
+    return createSculpture(kind as BrandFrame['kind'],color);
+  }, item => item.dispose());
   const camera = new PerspectiveCamera(34,1,.1,30);
   camera.position.set(0,0,5.8);
   let sculpture: Sculpture | undefined;
@@ -24,23 +32,22 @@ export function createBrandRenderer(): BrandRenderer {
   let width = 0, height = 0, ratio = 0;
   let lost = false, disposed = false;
   function hide() {
-    if (active) { delete active.host.dataset.brandReady; delete active.host.dataset.brandPhase; }
+    if (active) { delete active.host.dataset.brandReady; delete active.host.dataset.brandPhase; delete active.host.dataset.brandWorld; }
     canvas.hidden = true;
   }
-  function clearModel() {
-    if (!sculpture) return;
-    scene.remove(sculpture.root);
-    sculpture.dispose();
+  function detachModel() {
+    if (sculpture) scene.remove(sculpture.root);
     sculpture = undefined;
     model = '';
   }
+  function clearModel() { detachModel(); cache.clear(); }
   function draw(frame: BrandFrame) {
     if (lost || failed || disposed) return;
     try {
       const key = frame.kind + ':' + frame.color;
       if (model !== key) {
-        clearModel();
-        sculpture = createSculpture(frame.kind,frame.color);
+        detachModel();
+        sculpture = cache.get(key);
         scene.add(sculpture.root);
         model = key;
       }
@@ -59,6 +66,7 @@ export function createBrandRenderer(): BrandRenderer {
       if (signature !== last) {
         const shot = sculpture?.pose(frame.progress,frame.x,frame.y,dpr);
         if (shot) camera.position.z = shot.distance / Math.min(1,camera.aspect);
+        environment.pose(frame,camera.aspect);
         renderer.render(scene,camera);
         if (failed) throw new Error('标识 Shader 编译失败');
         last=signature;
@@ -66,6 +74,7 @@ export function createBrandRenderer(): BrandRenderer {
       canvas.hidden=false;
       frame.host.dataset.brandReady='';
       frame.host.dataset.brandPhase = frame.progress.toFixed(3);
+      frame.host.dataset.brandWorld = frame.kind;
     } catch (error) {
       console.warn('三维标识绘制失败，保留矢量标识。',error);
       dispose();
@@ -79,6 +88,8 @@ export function createBrandRenderer(): BrandRenderer {
     if (disposed) return;
     hide(); disposed=true;
     clearModel();
+    scene.remove(environment.root);
+    environment.dispose();
     canvas.removeEventListener('webglcontextlost',onLost);
     canvas.removeEventListener('webglcontextrestored',onRestored);
     renderer.dispose();

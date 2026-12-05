@@ -1,6 +1,8 @@
 import {test,expect} from '@playwright/test';
 test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',async({page},testInfo)=>{
   test.skip(testInfo.project.name !== '桌面 Chromium','桌面 GPU 专项');
+  // 六章共十二张 GPU 截图；软件渲染 CI 的截图耗时不作为交互帧率阈值。
+  test.setTimeout(150_000);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.addInitScript(()=>{
     window.brandContexts=0;window.brandDraws=0;window.brandPointDraws=0;
@@ -41,6 +43,8 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
     await expect.poll(()=>page.evaluate(()=>window.brandDraws)).toBeGreaterThan(before);
     await expect(host).toHaveAttribute('data-brand-ready','');
     await expect(host).toHaveAttribute('data-brand-phase','1.000');
+    await expect(host).toHaveAttribute('data-brand-world', /^(orbit|light|time|space|mind|connection)$/);
+    await expect(page.locator('#voyage-'+slug+' [data-film-cue]:visible')).toHaveAttribute('data-film-cue','3');
     await host.screenshot({path:testInfo.outputPath(slug+'-sculpture.png')});
   }
   expect(await page.evaluate(()=>window.brandContexts)).toBe(1);
@@ -80,6 +84,7 @@ test('分镜直达与反向还原共享同一三维帧',async({page},testInfo)=>
   await buttons.first().click();
   await host.scrollIntoViewIfNeeded();
   await expect(host).toHaveAttribute('data-brand-phase','0.000');
+  await expect(chapter.locator('[data-film-cue]:visible')).toHaveAttribute('data-film-cue','0');
   await expect(buttons.first()).toHaveAttribute('aria-pressed','true');
   await expect(chapter.getByRole('button',{name:'跟随滚动'})).toHaveAttribute('aria-pressed','false');
 });

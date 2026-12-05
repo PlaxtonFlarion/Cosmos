@@ -1,6 +1,7 @@
 import { Group, Mesh, BufferGeometry, Float32BufferAttribute, ShaderMaterial, DoubleSide, Color, Points, AdditiveBlending, DynamicDrawUsage, Vector3 } from 'three';
 import { sculptBand, sculptCrystal, type BandOptions, type MeshData } from './brand-geometry';
 import type { BrandKind } from './brand-stage';
+import { brandWorlds } from './brand-world';
 import { brandShot, brandOrigin, writeBrandParticle } from './brand-choreography.ts';
 import { brandVertex, brandFragment, dustVertex, dustFragment } from './shaders/brand';
 
@@ -12,9 +13,14 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
   const geometry: BufferGeometry[] = [];
   const parts: Mesh<BufferGeometry, ShaderMaterial>[] = [];
   const tint = new Color(color);
+  const profile = brandWorlds[kind];
   const material = (glass: number, strength: number) => new ShaderMaterial({
     vertexShader: brandVertex, fragmentShader: brandFragment, side: DoubleSide,
-    uniforms: { uTint: { value: tint.clone().multiplyScalar(strength) }, uGlass: { value: glass }, uFormation: { value: 1 } },
+    uniforms: {
+      uTint:{value:tint.clone().multiplyScalar(strength)},uGlass:{value:glass},uFormation:{value:1},
+      uAccent:{value:new Color(profile.accent)},uKey:{value:new Vector3(profile.key[0],profile.key[1],profile.key[2])},
+      uRoughness:{value:Math.max(.04,profile.roughness*(1-glass*.5))},uBrush:{value:profile.brush*(1-glass*.8)},uFilm:{value:profile.film},
+    },
   });
   const metal = material(0, 1);
   const dark = material(.15, .43);
