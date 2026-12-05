@@ -3,6 +3,7 @@ import { createBrandEnvironment } from './brand-environment';
 import { createBrandCache } from './brand-cache';
 import { createSculpture, type Sculpture } from './brand-sculptures';
 import { pixelRatio } from './render-policy';
+import { brandOptics } from './brand-choreography';
 import type { BrandFrame, BrandRenderer } from './brand-stage';
 
 /** 六个标识共享一张透明画布和一个 WebGL 上下文；当前与最近一个雕塑共用有限缓存。 */
@@ -23,8 +24,6 @@ export function createBrandRenderer(): BrandRenderer {
     const [kind,color] = key.split(':');
     return createSculpture(kind as BrandFrame['kind'],color);
   }, item => item.dispose());
-  // 六章独立镜头焦距；通过等效距离补偿，避免展厅或宽幅构图裁掉标识。
-  const lenses = {orbit:36,light:30,time:39,space:37,mind:29,connection:40} as const;
   const camera = new PerspectiveCamera(34,1,.1,30);
   camera.position.set(0,0,5.8);
   let sculpture: Sculpture | undefined;
@@ -66,16 +65,16 @@ export function createBrandRenderer(): BrandRenderer {
       }
       const signature = [key,w,h,dpr,frame.progress,frame.x,frame.y,frame.inspection?.yaw,frame.inspection?.pitch,frame.inspection?.zoom].join(':');
       if (signature !== last) {
-        const shot = sculpture?.pose(frame.progress,frame.x,frame.y,dpr,frame.inspection);
-        const lens=lenses[frame.kind];
-        if(camera.fov!==lens){camera.fov=lens;camera.updateProjectionMatrix();}
-        if (shot) camera.position.z = shot.distance * Math.tan(17*Math.PI/180) / Math.tan(lens*Math.PI/360) / Math.min(1,camera.aspect);
-        // 宽银幕略微偏左留出辅助场景的负空间；展厅自由观察仍以中心为基准。
-        const offset=!frame.inspection&&camera.aspect>1.7?Math.min(1.6,(camera.aspect-1.7)*2):0;
-        if(camera.filmOffset!==offset){camera.filmOffset=offset;camera.updateProjectionMatrix();}
+        sculpture?.pose(frame.progress,frame.x,frame.y,dpr,frame.inspection);
+        const optics=brandOptics(frame.kind,frame.progress,camera.aspect,Boolean(frame.inspection));
+        camera.position.z=optics.distance;
         const zoom=frame.inspection?.zoom??1;
-        if(camera.zoom!==zoom){camera.zoom=zoom;camera.updateProjectionMatrix();}
-        sculpture?.focus(camera.position.z);
+        // 单次更新投影；宽高比仍在尺寸变化时独立更新。
+        if(camera.fov!==optics.fov||camera.filmOffset!==optics.filmOffset||camera.zoom!==zoom){
+          camera.fov=optics.fov;camera.filmOffset=optics.filmOffset;camera.zoom=zoom;
+          camera.updateProjectionMatrix();
+        }
+        sculpture?.focus(optics.focus);
         environment.pose(frame,camera.aspect,camera.position.z,dpr);
         renderer.render(scene,camera);
         if (failed) throw new Error('标识 Shader 编译失败');

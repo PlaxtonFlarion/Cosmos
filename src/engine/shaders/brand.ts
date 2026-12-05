@@ -69,6 +69,9 @@ void main() {
   color+=uAccent*grazing*uCinema.z*.24;
   float depth=max(0.0,vEye.z-uFocus);
   float aerial=1.0-exp(-depth*uCinema.y*.28);
+  // 焦外层只调整局部反射对比度，不模拟真实光学模糊，也不增加后处理。
+  float focusFalloff=smoothstep(.15,1.25,abs(vEye.z-uFocus))*uCinema.w;
+  color=mix(color,color*.72+uTint*.08,focusFalloff*.28);
   color=mix(color,mix(uAccent,vec3(.018,.026,.048),.82),aerial);
   // 新生成的表面先保留低反射色，再恢复既有材质；前沿不改变透明度或深度写入。
   color=mix(color,uTint*.42+uAccent*.18,anneal*.35);

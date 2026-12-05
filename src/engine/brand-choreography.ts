@@ -15,13 +15,47 @@ const shots = {
 const clamp = (value: number) => Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
 const ease = (value: number) => { const t = clamp(value); return t*t*(3-2*t); };
 export const brandShotStops = [0,.27,.66,1] as const;
+// 非均匀关键帧的保形三次 Hermite：同方向速度贯穿中间镜头，极值处自然减速。
+function shotChannel(points:readonly Shot[],index:number,channel:number,p:number){
+  const x=brandShotStops;
+  const slope=(i:number)=>(points[i+1][channel]-points[i][channel])/(x[i+1]-x[i]);
+  const tangent=(i:number)=>{
+    if(i===0||i===x.length-1)return 0;
+    const a=slope(i-1),b=slope(i);
+    if(a*b<=0)return 0;
+    const left=x[i]-x[i-1],right=x[i+1]-x[i];
+    const w1=2*right+left,w2=right+2*left;
+    return (w1+w2)/(w1/a+w2/b);
+  };
+  const h=x[index+1]-x[index],u=clamp((p-x[index])/h),u2=u*u,u3=u2*u;
+  const a=points[index][channel],b=points[index+1][channel];
+  return (2*u3-3*u2+1)*a+(u3-2*u2+u)*h*tangent(index)+(-2*u3+3*u2)*b+(u3-u2)*h*tangent(index+1);
+}
 export function brandShot(kind: BrandKind, progress: number) {
   const p = clamp(progress);
   const index = p < .27 ? 0 : p < .66 ? 1 : 2;
   const t = ease((p-brandShotStops[index])/(brandShotStops[index+1]-brandShotStops[index]));
   const a = shots[kind][index], b = shots[kind][index+1];
   const mix = (i: number) => a[i]+(b[i]-a[i])*t;
-  return {distance:mix(0), yaw:mix(1), pitch:mix(2), roll:mix(3), gather:mix(4), solid:mix(5), dust:mix(6)};
+  const camera=(i:number)=>shotChannel(shots[kind],index,i,p);
+  return {distance:camera(0), yaw:camera(1), pitch:camera(2), roll:camera(3), gather:mix(4), solid:mix(5), dust:mix(6)};
+}
+
+// 焦距以视场角表示，不冒充物理镜头毫米数；焦平面偏移单位为相机空间世界单位。
+const optics={
+  orbit:[36,-5,.32],light:[30,7,-.46],time:[39,-7,.55],
+  space:[37,6,.40],mind:[29,-4,-.38],connection:[40,-8,.48],
+} as const satisfies Record<BrandKind,readonly [number,number,number]>;
+export function brandOptics(kind:BrandKind,progress:number,aspect:number,inspection=false){
+  const p=clamp(progress),safeAspect=Number.isFinite(aspect)&&aspect>0?Math.max(.1,aspect):1;
+  const [base,variation,depth]=optics[kind];
+  const envelope=Math.sin(Math.PI*p)**2;
+  // 自由观察保留原焦距及中心焦平面，拖拽与缩放不改变叙事进度。
+  const fov=base+(inspection?0:variation*envelope);
+  const distance=brandShot(kind,p).distance*Math.tan(17*Math.PI/180)/Math.tan(fov*Math.PI/360)/Math.min(1,safeAspect);
+  const focus=distance+(inspection?0:depth*envelope*Math.cos(Math.PI*p));
+  const filmOffset=!inspection&&safeAspect>1.7?Math.min(1.6,(safeAspect-1.7)*2):0;
+  return {fov,distance,focus,filmOffset};
 }
 
 /** 确定性的六种起源：轨道尘埃、光束、时间片、织网、分支、双星。 */
