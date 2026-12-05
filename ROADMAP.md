@@ -40,6 +40,24 @@ Astro + 严格 TypeScript + Three.js + GLSL（WebGL2），CSS 与 SVG 提供轻�
 | P5 精修与发布 | 性能预算、键盘、移动端、低 GPU 设备无障碍、跨浏览器与视觉验收、预览部署；获得授权并验证迁移后方可切换正式站点。 |
 | P6 长期维护 | 依赖与安全审查、设计和代码债务、内容时效；达到目标后仅进行有意义的变更。 |
 
+## III · Living Knowledge（当前优先级）
+
+先完成六个独立、具有创意与跟手交互的知识世界，再停止内容扩张。使用文档的迁移、同步机制、旧站退役、Starlight 与 Pagefind 全部延后，不拉取三个私有服务端项目内容。服务器与客户端的原创知识均明确区分通用原理和产品事实。
+
+| 迭代 | 交付与收束条件 |
+| --- | --- |
+| III.01 Content Foundation | 六世界统一模型、30 个原理章节、稳定锚点、真实实验入口、内容边界与测试。 |
+| III.02 Living Knowledge Engine | 以首个实际知识场景验证输入、状态与连续反馈；原生阅读与减少动效降级；不新增重复渲染生命周期。 |
+| III.03 Gravity of Order | AppServer：因果轨迹、身份、状态、并发权威、效果与恢复。 |
+| III.04 Geometry of Meaning | Fabric：向量投影、相似度、筛选、预算与隔离。 |
+| III.05 Constellation of Devices | Aether：设备身份、连接、容量、并行及证据。 |
+| III.06 Spectrum of Light | Memrix：采样、分配、基线、诊断与报告。 |
+| III.07 Anatomy of Time | Framix：时钟、切片、缺口、事件与测量。 |
+| III.08 Architecture of Mind | ProxyMind：意图、工具、授权、效果与反馈。 |
+| III.09 Knowledge Constellation | 六世界知识关联、交互精修、性能和无障碍验收；完成后暂停新增功能与文档迁移。 |
+
+阶段完成需对应真实证据；不得仅将静态占位或共用模板换色视为独立视觉世界。桌面 60 FPS、移动端 30 FPS 为测量目标而非已验证结果。
+
 ## 初始基线
 
 首版包含 17 个静态路由、类型化注册表、基础符号及 Horizon Shader；提交 78ce32c 的 CI 静态检查已通过。依赖锁文件已提交；基线 26ba571 的 CI 已通过单元测试、类型检查、静态构建、产物门禁与桌面/移动 Chromium 回归。自动化浏览器通过不等于视觉验收，真实 GPU 性能与人工视觉验收仍待完成。

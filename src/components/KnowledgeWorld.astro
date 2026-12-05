@@ -1,0 +1,37 @@
+---
+import { getKnowledgeWorld } from '../content/knowledge-worlds';
+import type { Universe } from '../content/universes';
+interface Props { universe: Universe }
+const { universe } = Astro.props;
+const world = getKnowledgeWorld(universe.slug);
+---
+<section id="knowledge" class="section knowledge-world" data-knowledge-world={universe.slug} aria-labelledby="knowledge-title">
+  <p class="eyebrow">LIVING KNOWLEDGE / {world.signature}</p>
+  <h2 id="knowledge-title">{world.name}</h2>
+  <p class="lead">{world.question}</p>
+  <p class="knowledge-medium">探索媒介 · {world.medium}</p>
+  <p class="notice">原创工程知识导读 · 非产品内部架构或实际能力承诺。现有机制实验使用合成数据；专属视觉讲解将在后续独立建设。</p>
+  <nav class="knowledge-track" aria-label="知识章节">
+    {world.chapters.map(([id,title],i)=><a href={'#knowledge-'+id}><span aria-hidden="true">{String(i+1).padStart(2,'0')}</span>{title}</a>)}
+  </nav>
+  <div class="knowledge-chapters">
+    {world.chapters.map(([id,title,question,insight,target],i)=><details id={'knowledge-'+id} open={i===0} data-knowledge-chapter={id}>
+      <summary><span class="eyebrow" aria-hidden="true">{String(i+1).padStart(2,'0')}</span><span>{title}</span></summary>
+      <div class="knowledge-explanation"><h3>{question}</h3><p>{insight}</p>{target && <a class="action" href={'#'+target}>在已有实验中观察 ↗</a>}</div>
+    </details>)}
+  </div>
+  <p><a class="text-link" href="#mechanisms">进入完整机制实验室 ↗</a> · <a class="text-link" href="#architecture">原有技术导读 ↗</a></p>
+</section>
+<style>
+.knowledge-world{scroll-margin-top:24px}.knowledge-world h2,.knowledge-medium{color:var(--chapter)}
+.knowledge-track{display:flex;flex-wrap:wrap;gap:4px 16px;margin:24px 0;color:var(--muted)}
+.knowledge-track a{display:inline-flex;align-items:center;gap:8px;min-height:44px;border-bottom:1px solid var(--line);font-size:14px}
+.knowledge-track a span{font-size:11px;color:var(--chapter)}
+.knowledge-chapters{border-top:1px solid var(--line)}
+.knowledge-chapters details{border-bottom:1px solid var(--line);scroll-margin-top:24px}
+.knowledge-chapters details:target{border-color:var(--chapter)}
+.knowledge-chapters summary{cursor:pointer;min-height:56px;padding:18px 4px;color:var(--chapter);font-size:clamp(18px,2.5vw,24px)}
+.knowledge-chapters summary .eyebrow{margin-inline:10px}
+.knowledge-explanation{padding:0 24px 24px;max-width:760px;color:var(--muted);line-height:1.85}
+.knowledge-explanation h3{color:var(--ink);font-size:18px}
+</style>

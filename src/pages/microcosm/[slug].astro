@@ -1,4 +1,5 @@
 ---
+import KnowledgeWorld from '../../components/KnowledgeWorld.astro';
 import MicroGuide from '../../components/MicroGuide.astro';
 import ChapterPrelude from '../../components/ChapterPrelude.astro';
 import Base from '../../layouts/Base.astro';
@@ -14,6 +15,7 @@ const { u } = Astro.props;
 <Base title={u.name + ' 技术导航 · Cosmos'} active="micro">
   <article class="detail" style={`--chapter:${u.color}`}>
     <ChapterPrelude universe={u} mode="microcosm"/>
+    <KnowledgeWorld universe={u}/>
     <MicroGuide universe={u}/>
     <ChapterNavigation slug={u.slug} mode="microcosm"/>
   </article>
