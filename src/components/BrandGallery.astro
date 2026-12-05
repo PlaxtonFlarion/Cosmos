@@ -13,7 +13,7 @@ import '../styles/brand-gallery.css';
       <div class="gallery-header-actions"><button type="button" data-gallery-map-toggle aria-pressed="false" hidden>星域航行</button><button type="button" data-gallery-close autofocus>关闭展厅 <span aria-hidden="true">×</span></button></div>
     </header>
     <nav class="gallery-nav" aria-label="展厅星域">
-      {universes.map(u=><button type="button" data-gallery-select={u.slug} aria-pressed="false" style={`--sector:${u.color}`}><span>{u.number}</span>{u.name}</button>)}
+      {universes.map(u=><button type="button" data-gallery-select={u.slug} aria-pressed="false" style={`--sector:${u.color}`}>{u.name}</button>)}
     </nav>
     <div data-gallery-map hidden><SpatialAtlas gallery/></div>
     <div class="gallery-body" data-gallery-body>

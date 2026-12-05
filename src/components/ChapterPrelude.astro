@@ -11,13 +11,13 @@ const links=chapterLinks(universe.slug);
 <section class="page-head chapter-prelude" data-chapter-prelude={universe.slug} data-chapter-scale={mode}>
   <div class="chapter-coordinate">
     <a class="text-link" href={'/'+mode+'/'}>← {macro?'宏观宇宙':'微观宇宙'}</a>
-    <span>{universe.number} / {universe.theme}</span>
+    <span>{universe.theme}</span>
     <a class="text-link" href={links.atlas}>宇宙星图 ↗</a>
   </div>
   <nav class="chapter-rail" aria-label="星域导航">
     {universes.map(u=>{
       const target=chapterLinks(u.slug);
-      return <a href={macro?target.macro:target.micro} style={`--sector:${u.color}`} aria-current={u.slug===universe.slug?'page':undefined}><span aria-hidden="true">{u.number}</span>{u.name}</a>;
+      return <a href={macro?target.macro:target.micro} style={`--sector:${u.color}`} aria-current={u.slug===universe.slug?'page':undefined}>{u.name}</a>;
     })}
   </nav>
   <div class="chapter-opening">

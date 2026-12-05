@@ -12,7 +12,6 @@ html:has(.brand-gallery[open]) { overflow:hidden; scrollbar-gutter:stable; }
 .gallery-header button span { margin-left:6px; font-size:20px; }
 .gallery-nav { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px; border-block:1px solid var(--line); padding:6px 0; }
 .gallery-nav button { display:flex; align-items:center; justify-content:center; gap:9px; background:transparent; border-color:transparent; min-width:0; overflow-wrap:anywhere; padding:6px 4px; font-size:clamp(11px,1.4vw,14px); }
-.gallery-nav button span { color:var(--muted); font-size:10px; }
 .gallery-nav button[aria-pressed="true"] { color:var(--sector); border-color:var(--sector); background:color-mix(in srgb,var(--sector) 9%,transparent); }
 .gallery-body { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(260px, .9fr); align-items:center; gap:clamp(20px,4vw,56px); flex:1; min-width:0; }
 .gallery-art { min-width:0; }

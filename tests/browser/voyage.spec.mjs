@@ -97,3 +97,13 @@ test('六章艺术指导在首页、双尺度与展厅保持同一品牌身份',
     await expect(page.locator('[data-chapter-prelude] [data-art-signature]')).toHaveAttribute('data-art-mode',mode);
   }
 });
+
+test('首页六章仅保留可操作进度滑块并移除展示编号',async({page})=>{
+  await page.goto('/');
+  for(const u of universes){
+    const section=page.locator('#voyage-'+u.slug);
+    await expect(section.locator('input[type=range]')).toHaveCount(1);
+    await expect(section.locator('.voyage-meter,.voyage-index')).toHaveCount(0);
+    await expect(page.locator('[data-voyage-link="'+u.slug+'"]')).toHaveText(u.name);
+  }
+});

@@ -6,7 +6,6 @@
 .chapter-coordinate a{display:inline-flex;align-items:center;min-height:44px;white-space:normal;letter-spacing:normal;}
 .chapter-rail{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:10px 0 clamp(32px,5vw,60px);border-block:1px solid var(--line);padding:6px 0;}
 .chapter-rail a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:0;padding:4px;border-bottom:1px solid transparent;color:var(--muted);font-size:clamp(11px,1.25vw,14px);overflow-wrap:anywhere;}
-.chapter-rail a span{font-size:10px;color:var(--sector);font-variant-numeric:tabular-nums;}
 .chapter-rail a[aria-current=page],.chapter-rail a:hover{color:var(--sector);border-color:var(--sector);background:color-mix(in srgb,var(--sector) 7%,transparent);}
 .chapter-opening{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.85fr);gap:clamp(24px,5vw,64px);align-items:center;}
 .chapter-opening-copy{min-width:0;}
@@ -18,10 +17,8 @@
 .chapter-concepts li{padding:8px 0;border-bottom:1px solid var(--chapter);font-size:13px;}
 /* 章节目录由卡片网格改为连续的展览长卷，保持整行原生点击。 */
 .chapter-index.grid{display:block;border-top:1px solid var(--line);}
-.chapter-index .chapter{display:grid;grid-template-columns:64px minmax(108px,.65fr) minmax(0,1.55fr) auto;align-items:center;gap:clamp(12px,3vw,32px);min-height:0;padding:clamp(16px,3vw,32px) 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;transition:none;}
+.chapter-index .chapter{display:grid;grid-template-columns:minmax(108px,.65fr) minmax(0,1.55fr) auto;align-items:center;gap:clamp(12px,3vw,32px);min-height:0;padding:clamp(16px,3vw,32px) 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;transition:none;}
 .chapter-index .chapter:hover,.chapter-index .chapter:focus-visible{transform:none;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--chapter) 6%,transparent),transparent);border-color:var(--chapter);}
-.chapter-number{color:var(--chapter);font-size:clamp(24px,3.8vw,46px);font-weight:300;font-variant-numeric:tabular-nums;}
-.chapter-number small{display:block;font-size:9px;letter-spacing:.06em;color:var(--muted);}
 .chapter-art{min-width:0;display:grid;place-items:center;aspect-ratio:1;max-width:174px;position:relative;isolation:isolate;background:radial-gradient(circle,color-mix(in srgb,var(--chapter) 12%,transparent),transparent 68%);}
 .chapter-art::before{content:"";position:absolute;inset:9%;border-radius:50%;border:1px solid color-mix(in srgb,var(--chapter) 20%,transparent);transform:scaleY(.75) rotate(-20deg);pointer-events:none;}
 .chapter-art .symbol{width:82%;height:auto;--symbol-phase:.6;}
@@ -33,7 +30,7 @@
 .chapter-index .chapter .chapter-index-concepts{font-size:12px;}
 .chapter-index-enter{font-size:13px;color:var(--chapter);white-space:nowrap;}
 .nav nav a{padding:6px 0;}
-@media(max-width:760px){.chapter-rail{grid-template-columns:repeat(3,minmax(0,1fr));}.chapter-index .chapter{grid-template-columns:clamp(84px,22vw,132px) minmax(0,1fr);gap:10px 16px;}.chapter-number{grid-column:1/-1;font-size:20px;display:flex;gap:9px;align-items:center;}.chapter-number small{display:inline;}.chapter-index-enter{grid-column:2;}.nav nav{gap:2px 12px;}}
+@media(max-width:760px){.chapter-rail{grid-template-columns:repeat(3,minmax(0,1fr));}.chapter-index .chapter{grid-template-columns:clamp(84px,22vw,132px) minmax(0,1fr);gap:10px 16px;}.chapter-index-enter{grid-column:2;}.nav nav{gap:2px 12px;}}
 @media(max-width:650px){.chapter-opening{grid-template-columns:1fr;gap:18px;}.chapter-prelude{padding-top:136px;}.chapter-translation{font-size:12px;}.chapter-coordinate span{letter-spacing:.04em;}.chapter-index .chapter h3{font-size:25px;}}
 
 /* GENESIS：全站共用的艺术坐标、编辑式排版与材质层级。 */

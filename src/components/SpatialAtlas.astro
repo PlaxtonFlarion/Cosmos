@@ -15,7 +15,7 @@ const prefix=gallery?'gallery-space':'atlas-space';
   </div>
   <p class="space-hint" id={prefix+'-hint'}>拖动空白区域改变观察角度，点击星域聚焦；方向键调整视角，Home 复位。星域连线仅表示阅读旅程。</p>
   <div class="space-picks" role="group" aria-label="选择航行目标">
-    {atlasSectors.map(({universe},i)=><button type="button" data-space-pick={universe.slug} aria-pressed={i===0?'true':'false'} style={`--sector:${universe.color}`}>{universe.number} / {universe.name}</button>)}
+    {atlasSectors.map(({universe},i)=><button type="button" data-space-pick={universe.slug} aria-pressed={i===0?'true':'false'} style={`--sector:${universe.color}`}>{universe.name}</button>)}
   </div>
   <article class="space-panel" data-space-panel={atlasSectors[0].universe.slug} style={`--sector:${atlasSectors[0].universe.color}`}>
     <div><p class="eyebrow" data-space-name>DESTINATION / {atlasSectors[0].universe.name}</p><h3 data-space-title>{atlasSectors[0].universe.title}</h3><p data-space-line>{atlasSectors[0].universe.line}</p></div>
