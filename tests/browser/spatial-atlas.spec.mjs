@@ -119,3 +119,27 @@ test('完整航行抵达末站，重新开启后离屏取消，原生入口指�
   await expect(stage).toHaveAttribute('data-space-tour','idle');
   await expect(tour).toHaveAttribute('aria-pressed','false');
 });
+
+test('展厅星图缩放与航行接管保持星域选择，双指释放不产生旋转',async({page},info)=>{
+  test.skip(info.project.name!=='桌面 Chromium','真实触点注入专项');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/?gallery=appserver&phase=660#voyage-appserver');
+  const dialog=page.getByRole('dialog');await dialog.getByRole('button',{name:'星域航行'}).click();
+  const atlas=dialog.locator('[data-spatial-atlas]'),stage=atlas.locator('[data-space-stage]');
+  await stage.focus();await page.keyboard.press('+');
+  await expect(stage).toHaveAttribute('data-camera-zoom','1.120');
+  await page.keyboard.press('Home');await expect(stage).toHaveAttribute('data-camera-zoom','1.000');
+  const box=await stage.boundingBox();expect(box).not.toBeNull();
+  const cdp=await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
+  const touches=(gap)=>[-1,1].map((sign,id)=>({x:box.x+box.width*.5+sign*gap,y:box.y+box.height*.48,id}));
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:touches(30)});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:touches(45)});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await expect(stage).toHaveAttribute('data-camera-zoom','1.250');
+  await expect(stage).toHaveAttribute('data-camera-yaw','0.000');
+  await expect(stage).not.toHaveAttribute('data-gliding','');
+  await expect(stage).toHaveAttribute('data-space-selected','appserver');
+  await dialog.getByRole('button',{name:'返回雕塑'}).click();
+  await expect(dialog.locator('[data-gallery-phase]')).toHaveValue('660');
+});

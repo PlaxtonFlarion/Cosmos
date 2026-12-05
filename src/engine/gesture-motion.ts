@@ -3,13 +3,15 @@ type Sample={x:number;y:number;at:number};
 export const glideDuration=180;
 export function gestureVelocity(){
   const samples:Sample[]=[];
+  let lastMotion=-Infinity;
   return {
-    clear(){samples.length=0;},
+    clear(){samples.length=0;lastMotion=-Infinity;},
     push(x:number,y:number,at:number){
       if(![x,y,at].every(Number.isFinite))return;
       const last=samples.at(-1);
       if(last&&at<last.at)return;
-      if(last&&at-last.at>80)samples.length=0;
+      if(last&&at-last.at>80){samples.length=0;lastMotion=-Infinity;}
+      if(last&&(x!==last.x||y!==last.y))lastMotion=at;
       if(samples.at(-1)?.at===at)samples.pop();
       samples.push({x,y,at});
       while(samples.length>12||samples[0].at<at-80)samples.shift();
@@ -17,7 +19,7 @@ export function gestureVelocity(){
     release(now:number){
       const first=samples[0],last=samples.at(-1);
       if(!first||!last)return null;
-      return {dx:last.x-first.x,dy:last.y-first.y,dt:last.at-first.at,age:now-last.at};
+      return {dx:last.x-first.x,dy:last.y-first.y,dt:last.at-first.at,age:now-lastMotion};
     },
   };
 }

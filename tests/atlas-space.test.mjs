@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {atlasPoint,atlasHome,atlasTurn,atlasFocus,atlasFlight,atlasRoutePoint,atlasRouteFlight,routeProgress,projectAtlas} from '../src/engine/atlas-space.ts';
+import {atlasPoint,atlasHome,atlasTurn,atlasZoom,atlasFocus,atlasFlight,atlasRoutePoint,atlasRouteFlight,routeProgress,projectAtlas} from '../src/engine/atlas-space.ts';
 const points=[[18,29],[50,18],[82,29],[82,70],[50,79],[18,70]].map(([x,y],i)=>atlasPoint(x,y,i));
 test('六星域深度不同，初始投影保留阅读环与窄屏可点击空间',()=>{
   assert.equal(new Set(points.map(p=>p[2])).size,6);
@@ -53,4 +53,15 @@ test('五段空间航线精确经过星域、共享切线且镜头连续接管',
     const interrupted=atlasRouteFlight(points,leg,atlasTurn(from,100,-40,320),.46);
     assert.deepEqual(atlasRouteFlight(points,leg,interrupted,0),interrupted);
   }
+});
+
+test('星图缩放连续可逆、边界有界，不改变空间姿态',()=>{
+  const camera=atlasTurn(atlasHome(),15,-10,320);
+  const zoom=atlasZoom(camera,1.2);
+  assert.equal(zoom.zoom,1.2);
+  assert.ok(Math.abs(atlasZoom(zoom,1/1.2).zoom-1)<1e-12);
+  assert.equal(atlasZoom(camera,100).zoom,1.25);
+  assert.equal(atlasZoom(camera,.001).zoom,.8);
+  assert.equal(atlasZoom(camera,NaN),camera);
+  for(const k of ['yaw','pitch','x','y'])assert.equal(zoom[k],camera[k]);
 });

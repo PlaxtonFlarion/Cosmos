@@ -48,7 +48,8 @@ export function mountObservationGesture<V>(host:HTMLElement,signal:AbortSignal,m
   host.addEventListener('pointermove',move,{signal});
   function end(event:PointerEvent){
     const old=pointers.get(event.pointerId);if(!old)return;
-    if(event.type==='pointerup'){
+    if(event.type!=='pointerup'){cancel();return;}
+    {
       if(old.x!==event.clientX||old.y!==event.clientY)move(event);
       if(pointers.size===1&&event.pointerType!=='mouse'&&!motion.matches){
         const sample=velocity.release(event.timeStamp);
