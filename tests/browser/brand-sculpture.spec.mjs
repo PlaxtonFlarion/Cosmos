@@ -5,7 +5,7 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
   test.setTimeout(210_000);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.addInitScript(()=>{
-    window.brandContexts=0;window.brandDraws=0;window.brandPointDraws=0;window.cinemaPointDraws=0;window.brandTrailDraws=0;window.deformationUniforms=[];window.depthUniforms=[];window.rigUniforms=[];window.machiningAttributes=0;window.framingUniforms=[];window.lifeUniforms=[];window.generationUniforms=[];window.packedAttributes=[];window.worldForms=[];window.worldStructureDraws=0;window.worldProtection=[];window.architectureMaterials=[];window.dimensionFields=[];window.layerSpaces=[];
+    window.brandContexts=0;window.brandDraws=0;window.brandPointDraws=0;window.cinemaPointDraws=0;window.brandTrailDraws=0;window.deformationUniforms=[];window.depthUniforms=[];window.rigUniforms=[];window.machiningAttributes=0;window.framingUniforms=[];window.lifeUniforms=[];window.generationUniforms=[];window.packedAttributes=[];window.worldForms=[];window.worldStructureDraws=0;window.worldProtection=[];window.architectureMaterials=[];window.dimensionFields=[];window.layerSpaces=[];window.energyPrograms=0;
     const names=new WeakMap();
     const locate=WebGL2RenderingContext.prototype.getUniformLocation;
     WebGL2RenderingContext.prototype.getUniformLocation=function(program,name){const location=locate.call(this,program,name);if(location&&this.canvas.classList.contains('brand-webgl'))names.set(location,name);return location;};
@@ -25,7 +25,7 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
       return uniform4.call(this,location,x,y,z,w);
     };
     const attrib=WebGL2RenderingContext.prototype.getAttribLocation;
-    WebGL2RenderingContext.prototype.getAttribLocation=function(program,name){const value=attrib.call(this,program,name);if(name==='aFinish'&&value>=0&&this.canvas.classList.contains('brand-webgl'))window.machiningAttributes++;return value;};
+    WebGL2RenderingContext.prototype.getAttribLocation=function(program,name){const value=attrib.call(this,program,name);if(value>=0&&this.canvas.classList.contains('brand-webgl')){if(name==='aFinish')window.machiningAttributes++;if(name==='aEnergy')window.energyPrograms++;}return value;};
     const pointer=WebGL2RenderingContext.prototype.vertexAttribPointer;
     WebGL2RenderingContext.prototype.vertexAttribPointer=function(index,size,type,normalized,stride,offset){
       if(this.canvas.classList.contains('brand-webgl')&&size===3&&type===this.SHORT&&normalized)window.packedAttributes.push(index);
@@ -105,6 +105,7 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
   }
   expect(await page.evaluate(()=>window.brandContexts)).toBe(1);
   expect(await page.evaluate(()=>window.machiningAttributes)).toBeGreaterThan(0);
+  expect(await page.evaluate(()=>window.energyPrograms)).toBeGreaterThanOrEqual(2);
   expect(await page.evaluate(()=>new Set(window.packedAttributes).size)).toBeGreaterThanOrEqual(4);
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(page.locator('[data-brand-ready]')).toHaveCount(0);

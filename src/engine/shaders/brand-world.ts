@@ -192,6 +192,7 @@ uniform float uDistance;
 uniform vec4 uCinema;
 uniform vec4 uFraming;
 attribute float aLight;
+attribute float aEnergy;
 varying float vLight;
 varying float vBlur;
 void main(){
@@ -199,9 +200,9 @@ void main(){
   float distance=max(.5,-view.z);
   // 以焦点相对距离控制散景，避免远摄与广角切换造成突变。
   vBlur=clamp(abs(distance-uFocus)/max(1.0,uFocus)*5.2*uFraming.z*uCinema.w,0.0,1.0);
-  vLight=aLight;
+  vLight=aLight*(.68+.52*aEnergy);
   gl_Position=projectionMatrix*view;
-  gl_PointSize=clamp((1.5+aLight*2.2+vBlur*8.0)*uRatio*uDistance/distance*(.85+.30*uDimension.z),1.0,14.0);
+  gl_PointSize=clamp((1.5+aLight*2.2+aEnergy*1.1+vBlur*8.0)*uRatio*uDistance/distance*(.85+.30*uDimension.z),1.0,14.0);
 }
 `;
 export const cinemaDustFragment = `
@@ -223,13 +224,14 @@ void main(){
 export const structureVertex = `
 attribute float aAcross;
 attribute float aStrength;
+attribute float aEnergy;
 varying vec3 vPosition;
 varying vec3 vView;
-varying vec2 vField;
+varying vec3 vField;
 varying vec4 vClip;
 void main(){
   vec4 view=modelViewMatrix*vec4(position,1.0);
-  vPosition=position;vView=view.xyz;vField=vec2(aAcross,aStrength);
+  vPosition=position;vView=view.xyz;vField=vec3(aAcross,aStrength,aEnergy);
   vClip=projectionMatrix*view;
   gl_Position=vClip;
 }
@@ -244,7 +246,7 @@ uniform vec4 uDimension;
 uniform float uProgress;
 varying vec3 vPosition;
 varying vec3 vView;
-varying vec2 vField;
+varying vec3 vField;
 varying vec4 vClip;
 void main(){
   if(vField.y<.002)discard;
@@ -266,8 +268,11 @@ void main(){
   float fine=1.0-smoothstep(.35,2.4,fwidth(phase));
   float finish=1.0-(1.0-grain)*uArchitecture.y*fine*(.24+.20*uDimension.z);
   float shine=pow(light,2.0+8.0*uArchitecture.z);
-  float alpha=vField.y*(.05+.12*light+.12*edge+.045*ridge)*protection*uArchitecture.w*(.70+.30*uDimension.y);
-  vec3 color=mix(uTint,vec3(.78,.88,1.0),clamp(edge*.34+ridge*.16+grazing*.22+shine*uArchitecture.z*.24,0.0,.85))*(.34+.66*light)*finish*uCinema.x;
+  // 能量沿真实截面插值，不透过未建立的段；脊线与对应信标共享节点值。
+  float charge=pow(clamp(vField.z,0.0,1.0),1.7);
+  float pulse=charge*(.12+.44*ridge+.24*edge)*(.65+.35*uDimension.y);
+  float alpha=vField.y*(.05+.12*light+.12*edge+.045*ridge+pulse*.12)*protection*uArchitecture.w*(.70+.30*uDimension.y);
+  vec3 color=mix(uTint,vec3(.78,.88,1.0),clamp(edge*.34+ridge*.16+grazing*.22+shine*uArchitecture.z*.24+pulse*.32,0.0,.85))*(.34+.66*light+pulse*.24)*finish*uCinema.x;
   gl_FragColor=vec4(color,alpha);
   #include <colorspace_fragment>
 }

@@ -3,6 +3,7 @@ import {worldForm,worldLandmarkCount,writeWorldLandmarks} from './genesis-world'
 import {structureVertices,structureTopology,writeWorldStructure} from './genesis-structure';
 import {worldProtection,architectureMaterial} from './genesis-composition';
 import {dimensionField} from './dimension-field';
+import {applyDimensionLayers} from './dimension-energy';
 import { brandWorlds, cinemaLight, cinemaDepth, type LightRig } from './brand-world';
 import { worldVertex, worldFragment, cinemaDustVertex, cinemaDustFragment, structureVertex, structureFragment } from './shaders/brand-world';
 import type {CinemaFraming} from './brand-choreography';
@@ -31,6 +32,8 @@ export function createBrandEnvironment() {
   const landmarks=new Float32BufferAttribute(positions,3).setUsage(DynamicDrawUsage);
   dustGeometry.setAttribute('position',landmarks);
   dustGeometry.setAttribute('aLight',new Float32BufferAttribute(lights,1));
+  const pointEnergy=new Float32BufferAttribute(new Float32Array(worldLandmarkCount),1).setUsage(DynamicDrawUsage);
+  dustGeometry.setAttribute('aEnergy',pointEnergy);
   let landmarkKey='';
   const dustMaterial=new ShaderMaterial({vertexShader:cinemaDustVertex,fragmentShader:cinemaDustFragment,transparent:true,depthTest:true,depthWrite:false,blending:AdditiveBlending,
     uniforms:{uRatio:{value:1},uFocus:{value:5.8},uDistance:{value:5.8},uCinema:material.uniforms.uCinema,uFraming:material.uniforms.uFraming,uTint:{value:new Color()},uDimension:material.uniforms.uDimension}});
@@ -40,6 +43,8 @@ export function createBrandEnvironment() {
   const shellGeometry=new BufferGeometry(),topology=structureTopology();
   const shellPositions=new Float32BufferAttribute(new Float32Array(structureVertices*3),3).setUsage(DynamicDrawUsage);
   const shellStrength=new Float32BufferAttribute(new Float32Array(structureVertices),1).setUsage(DynamicDrawUsage);
+  const meshEnergy=new Float32BufferAttribute(new Float32Array(structureVertices),1).setUsage(DynamicDrawUsage);
+  shellGeometry.setAttribute('aEnergy',meshEnergy);
   shellGeometry.setAttribute('position',shellPositions);shellGeometry.setAttribute('aStrength',shellStrength);
   shellGeometry.setAttribute('aAcross',new Float32BufferAttribute(topology.across,1));shellGeometry.setIndex(Array.from(topology.index));
   const shellMaterial=new ShaderMaterial({vertexShader:structureVertex,fragmentShader:structureFragment,side:DoubleSide,transparent:true,depthWrite:false,depthTest:true,
@@ -79,7 +84,9 @@ export function createBrandEnvironment() {
       if(landmarkKey!==geometryKey){
         writeWorldLandmarks(landmarks.array as Float32Array,frame.kind,progress,targetKind,transition);
         writeWorldStructure(shellPositions.array as Float32Array,shellStrength.array as Float32Array,frame.kind,progress,targetKind,transition);
-        landmarks.needsUpdate=true;shellPositions.needsUpdate=true;shellStrength.needsUpdate=true;landmarkKey=geometryKey;
+        applyDimensionLayers(landmarks.array as Float32Array,shellPositions.array as Float32Array,pointEnergy.array as Float32Array,meshEnergy.array as Float32Array,frame.kind,progress,targetKind,transition);
+        landmarks.needsUpdate=true;shellPositions.needsUpdate=true;shellStrength.needsUpdate=true;
+        pointEnergy.needsUpdate=true;meshEnergy.needsUpdate=true;landmarkKey=geometryKey;
       }
       u.uTransition.value=transition;
       u.uRig.value.set(...rig);
