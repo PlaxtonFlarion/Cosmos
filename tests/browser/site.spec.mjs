@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 
-const chapters = ['appserver', 'memrix', 'framix', 'fabric', 'mind', 'aether'];
+import { universes } from '../../src/content/universes.ts';
+
+const chapters = universes.map(({ slug }) => slug);
 
 test('首页可阅读、无横向溢出，并能通过链接切换宇宙尺度', async ({ page }) => {
   const errors = [];
@@ -50,7 +52,7 @@ test.describe('无 JavaScript 的静态体验', () => {
     await expect(page.locator('main h1')).toBeVisible();
     await page.locator('a.action[href="/microcosm/"]').click();
     await expect(page).toHaveURL(/\/microcosm\/$/);
-    await expect(page.locator('a.chapter')).toHaveCount(6);
+    await expect(page.locator('a.chapter')).toHaveCount(chapters.length);
   });
 });
 
