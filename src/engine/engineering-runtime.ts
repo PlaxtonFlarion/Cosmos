@@ -1,3 +1,5 @@
+import { mountObservation } from './engineering-observatory.ts';
+import { decodeExperiment,type Experiment } from './engineering-observation.ts';
 import { createEngineeringReplay,replayModes } from './engineering-topology.ts';
 import { engineeringSteps,sandboxControls,normalizeSandbox,type Scenario } from './engineering-model.ts';
 import type { LabId } from './micro-labs.ts';
@@ -52,6 +54,17 @@ export function mountEngineering(root:HTMLElement){
   const life=new AbortController(),{signal}=life;
   let scenario:Scenario='normal',step=0,playing=false,timer:number|undefined,visible=false;
   const put=(node:Element|undefined|null,text:string)=>{if(node&&node.textContent!==text)node.textContent=text;};
+  function readExperiment():Experiment {
+    return {mode:scenario,step,...(sandbox?.checked?{parameters:normalizeSandbox(slug,[Number(knobs[0]?.value),Number(knobs[1]?.value)])}:{})};
+  }
+  const observation=mountObservation(root,slug,()=>({experiment:readExperiment(),replay}),restoreExperiment,seek,signal);
+  function restoreExperiment(experiment:Experiment){
+    pause();
+    scenario=experiment.mode;select.value=scenario;step=experiment.step;
+    if(sandbox)sandbox.checked=!!experiment.parameters;
+    knobs.forEach((knob,i)=>knob.value=String(experiment.parameters?.[i]??spec[i].initial));
+    syncSandbox(false);
+  }
   function inspect(){
     const node=nodes[inspected];
     if(!node)return;
@@ -114,6 +127,7 @@ export function mountEngineering(root:HTMLElement){
     input.setAttribute('aria-valuetext','第 '+step+' 步：'+f.event);
     previous.disabled=step===0;following.disabled=step===engineeringSteps;
     root.dataset.engineeringMode=scenario;root.dataset.engineeringPosition=String(step);
+    observation?.render();
   }
   function pause(){
     if(timer!==undefined)window.clearTimeout(timer);
@@ -166,5 +180,8 @@ export function mountEngineering(root:HTMLElement){
   motion.addEventListener('change',syncMotion,{signal});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();},{signal});
   window.addEventListener('pagehide',event=>{pause();if(!event.persisted){observer.disconnect();life.abort();}},{signal});
-  syncMotion();render();root.querySelectorAll<HTMLElement>('[data-engineering-controls]').forEach(c=>c.hidden=false);
+  syncMotion();
+  const requested=decodeExperiment(slug,new URLSearchParams(location.search).get('experiment'));
+  if(requested)restoreExperiment(requested);else render();
+  root.querySelectorAll<HTMLElement>('[data-engineering-controls]').forEach(c=>c.hidden=false);
 }

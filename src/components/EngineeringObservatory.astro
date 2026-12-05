@@ -1,0 +1,22 @@
+---
+import { engineeringSteps } from '../engine/engineering-model';
+---
+<details class="engineering-observatory" data-observatory data-engineering-controls hidden>
+  <summary><span class="eyebrow">OBSERVATORY / TRACE &amp; SNAPSHOT</span><strong>工程观测空间</strong><span>完整事件 · 快照对照 · 配置分享</span></summary>
+  <div class="observation-content">
+    <div class="observation-actions"><button type="button" data-observe-capture>捕获快照</button><button type="button" data-observe-restore disabled>恢复快照</button><button type="button" data-observe-share>生成配置链接</button></div>
+    <p class="observation-note">快照仅保留在当前页面。分享链接仅包含章节、场景、步骤及合成参数；接收者可重算，不会收到实际运行日志。</p>
+    <p data-observe-status role="status"></p>
+    <div data-observe-link hidden class="observation-link"><label for="experiment-share">可分享的实验地址</label><input id="experiment-share" readonly data-observe-url/><button type="button" data-observe-copy>复制链接</button></div>
+    <section data-observe-diff hidden class="observation-diff" aria-label="快照差异">
+      <h3>快照 → 当前</h3><p data-observe-context></p><p data-observe-delta></p>
+      <table><thead><tr><th scope="col">指标</th><th scope="col">快照</th><th scope="col">当前</th></tr></thead><tbody>{[0,1,2].map(i=><tr data-observe-metric={i}><th scope="row"></th><td></td><td></td></tr>)}</tbody></table>
+    </section>
+    <div class="observation-trace-heading"><h3>完整事件追踪</h3><label><input type="checkbox" data-observe-filter/> 仅关注分支</label></div>
+    <p data-observe-count class="observation-note"></p>
+    <ol class="observation-trace" data-observe-trace>
+      {Array.from({length:engineeringSteps+1},(_,i)=><li hidden data-observe-row={i}><button type="button" data-observe-seek={i}><span class="observation-step">{String(i).padStart(2,'0')}</span><span data-observe-event></span><span data-observe-point></span></button></li>)}
+    </ol>
+    <p class="observation-note">点击事件可回到相应时间点。关注分支包含拒绝、资源约束和故障等，不等同严重度。</p>
+  </div>
+</details>

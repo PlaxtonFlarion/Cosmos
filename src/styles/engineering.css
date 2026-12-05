@@ -87,3 +87,25 @@
 .sandbox-knob input[type=range]{width:100%;min-width:0;min-height:44px;margin:0}
 .engineering-sandbox [data-sandbox-defaults]{justify-self:start;grid-column:1/-1}
 @media(max-width:550px){.engineering-sandbox fieldset{grid-template-columns:1fr}}
+
+.engineering-observatory{margin:18px 0;border:1px solid var(--line);border-radius:12px;background:#0d1827;padding:14px;min-width:0}
+.engineering-observatory summary{cursor:pointer;color:var(--chapter);padding:8px 0}
+.engineering-observatory summary strong{display:block;font-size:20px;font-weight:500;margin:4px 0}
+.engineering-observatory summary span{font-size:12px;color:var(--muted)}
+.observation-content{display:grid;gap:12px;padding-top:14px;border-top:1px solid var(--line)}
+.observation-actions{display:flex;flex-wrap:wrap;gap:6px}
+.observation-note,.observation-content p{font-size:13px;color:var(--muted);line-height:1.6;margin:0}
+.observation-link{display:grid;gap:8px;min-width:0}
+.observation-link input{width:100%;min-width:0;min-height:44px;background:#080e19;color:var(--ink);border:1px solid var(--line);padding:8px;font:inherit}
+.observation-diff h3,.observation-trace-heading h3{font-size:16px;color:var(--chapter);margin:8px 0}
+.observation-diff table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px}
+.observation-diff th,.observation-diff td{text-align:left;padding:8px 4px;overflow-wrap:anywhere;border-bottom:1px solid var(--line);font-weight:400}
+.observation-diff .is-changed{color:var(--chapter);background:#203047}
+.observation-trace-heading{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:6px}
+.observation-trace-heading label{display:flex;gap:6px;align-items:center;min-height:44px;font-size:12px;color:var(--muted)}
+.observation-trace{padding:0;margin:0;list-style:none;max-height:360px;overflow:auto;overscroll-behavior:contain}
+.observation-trace li{padding:3px 0}
+.engineering .observation-trace button{width:100%;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;font-size:12px;overflow-wrap:anywhere}
+.observation-step{color:var(--chapter);font-variant-numeric:tabular-nums}
+.observation-trace button[aria-current=step]{border-color:var(--chapter)}
+.observation-trace .is-attention [data-observe-point]{color:#eac09a}
