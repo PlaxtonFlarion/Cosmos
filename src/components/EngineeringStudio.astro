@@ -1,5 +1,7 @@
 ---
 import { engineeringLessons } from '../content/engineering-lessons';
+import { nodeNotes } from '../content/engineering-node-notes';
+import { topologies,topologyPath,edgeKey,replayModes } from '../engine/engineering-topology';
 import { engineeringFrame, engineeringSteps } from '../engine/engineering-model';
 import type { LabId } from '../engine/micro-labs';
 import '../styles/engineering.css';
@@ -7,7 +9,10 @@ interface Props { slug:LabId }
 const {slug}=Astro.props;
 const lesson=engineeringLessons[slug];
 const initial=engineeringFrame(slug,'normal',0);
-const positions=[68,216,364,512];
+const topology=topologies[slug];
+const notes=nodeNotes[slug];
+const samples=replayModes.map(mode=>engineeringFrame(slug,mode,0));
+const arrow='engineering-arrow-'+slug;
 ---
 <section id="mechanisms" class="micro-panel engineering" data-engineering={slug} aria-labelledby="mechanism-title">
   <p class="eyebrow">ENGINEERING STUDIO / {lesson.subtitle}</p>
@@ -23,29 +28,42 @@ const positions=[68,216,364,512];
   </div>
   <div class="engineering-stage">
     <div class="engineering-map">
-      <svg viewBox="0 0 580 100" aria-hidden="true" focusable="false">
-        <path d="M68 50 H512" stroke="#6f829c" stroke-opacity=".45" stroke-width="1.5" fill="none"/>
-        {positions.map((x,i)=><g data-engineering-orbit={i} class:list={['engineering-orbit',{'is-active':i===0}]}><circle cx={x} cy="50" r="31" fill="currentColor" fill-opacity=".05" stroke="currentColor" stroke-opacity=".24"/><circle cx={x} cy="50" r="21" fill="#101a2b" stroke="currentColor" stroke-opacity=".8"/><circle cx={x} cy="50" r="5" fill="currentColor"/><text x={x} y="12" fill="currentColor" font-size="10" text-anchor="middle">{String(i+1).padStart(2,'0')}</text></g>)}
-        <circle data-engineering-signal cx="68" cy="50" r="8" fill="none" stroke="#f0f6ff" stroke-width="2"/>
-      </svg>
-      <ol class="engineering-nodes">
-        {lesson.nodes.map((name,i)=><li data-engineering-node={i} class:list={[{'is-active':i===0}]}><span>{name}</span><strong data-engineering-state>{initial.nodes[i]}</strong></li>)}
-      </ol>
+      <div class="engineering-map-header"><span>INTERACTIVE TOPOLOGY</span><span data-engineering-route-status>等待事件</span></div>
+      <div class="engineering-graph">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <defs><marker id={arrow} markerWidth="3" markerHeight="3" refX="2.5" refY="1.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L3 1.5 L0 3Z" fill="#9bb5d8"/></marker></defs>
+          {topology.edges.map(([from,to])=><path class="engineering-edge" data-engineering-edge={edgeKey(from,to)} d={topologyPath(topology.positions[from],topology.positions[to])} marker-end={'url(#'+arrow+')'} vector-effect="non-scaling-stroke"/>)}
+        </svg>
+        {lesson.nodes.map((name,i)=><button type="button" data-engineering-node={i} data-node-title={name} data-node-role={notes[i][0]} data-node-note={notes[i][1]} data-node-invariant={notes[i][2]} class:list={['engineering-graph-node',{'is-active':i===0}]} style={`left:${topology.positions[i][0]}%;top:${topology.positions[i][1]}%`} aria-pressed={i===0?'true':'false'} disabled><span class="engineering-node-index">{String(i+1).padStart(2,'0')}</span><span>{name}</span><strong data-engineering-state>{initial.nodes[i]}</strong></button>)}
+      </div>
+      <p class="engineering-route" data-engineering-route>等待初始事件；选中节点查看职责与观察边界。</p>
+      <aside class="engineering-inspector" aria-label="节点检查器">
+        <div><p class="eyebrow">NODE INSPECTOR</p><h3 data-inspector-title>{lesson.nodes[0]} · {notes[0][0]}</h3><p data-inspector-state>{initial.nodes[0]}</p></div>
+        <div><p data-inspector-note>{notes[0][1]}</p><p class="engineering-invariant"><strong>观察约束：</strong><span data-inspector-invariant>{notes[0][2]}</span></p></div>
+      </aside>
+      <noscript><details><summary>全部节点职责</summary>{notes.map((note,i)=><p><strong>{lesson.nodes[i]} · {note[0]}</strong> — {note[1]} {note[2]}</p>)}</details></noscript>
     </div>
     <dl class="engineering-metrics">
       {initial.metrics.map(m=><div><dt data-engineering-label>{m.label}</dt><dd data-engineering-value>{m.value}</dd></div>)}
     </dl>
     <figure class="engineering-trace">
-      <figcaption>{initial.trend} · 合成序列</figcaption>
+      <figcaption>{initial.trend} · 统一量程的合成序列</figcaption>
+      <div class="engineering-compare-control" data-engineering-controls hidden><label><input type="checkbox" data-engineering-compare checked/> 显示三场景对照</label></div>
+      <div class="engineering-legend" data-engineering-comparison hidden>{lesson.scenarios.map((name,i)=><span data-engineering-legend={replayModes[i]}><i aria-hidden="true"></i>{String.fromCharCode(65+i)} / {name}</span>)}</div>
       <svg viewBox="0 0 480 132" role="img" aria-label={initial.trend+' 初始 '+initial.trace[0]}>
         {[18,48,78,108].map(y=><path d={`M24 ${y} H464`} stroke="#8191aa" stroke-opacity=".23" fill="none"/>)}
         <path data-engineering-baseline stroke="#8191aa" stroke-dasharray="4 5" fill="none"/>
+        {replayModes.map(mode=><path data-engineering-other={mode} class="engineering-other" d="" stroke-width="1.6" fill="none" visibility="hidden"/>)}
         <path data-engineering-chart d="M24 108" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
         <circle data-engineering-dot cx="24" cy="108" r="4" fill="currentColor"/>
         <text x="24" y="126" font-size="9" fill="#b4c3da">0</text><text x="464" y="126" font-size="9" fill="#b4c3da" text-anchor="end">12</text>
         <text data-engineering-upper x="24" y="12" font-size="10" fill="#b4c3da"></text><text data-engineering-lower x="464" y="103" font-size="10" fill="#b4c3da" text-anchor="end"></text>
       </svg>
     </figure>
+    <div class="engineering-comparison" data-engineering-comparison hidden>
+      <table><caption>同一步骤 · 三场景指标对照</caption><thead><tr><th scope="col">指标</th>{replayModes.map((mode,i)=><th scope="col" data-comparison-heading={mode} title={lesson.scenarios[i]}>{String.fromCharCode(65+i)}</th>)}</tr></thead>
+      <tbody>{initial.metrics.map((m,i)=><tr><th scope="row">{m.label}</th>{samples.map((sample,j)=><td data-comparison-cell={replayModes[j]+'-'+i}>{sample.metrics[i].value}</td>)}</tr>)}</tbody></table>
+    </div>
   </div>
   <div data-engineering-controls hidden>
     <div class="engineering-transport"><button type="button" data-engineering-prev>上一步</button><button type="button" data-engineering-play aria-pressed="false">运行</button><button type="button" data-engineering-next>下一步</button><button type="button" data-engineering-reset>复位</button></div>

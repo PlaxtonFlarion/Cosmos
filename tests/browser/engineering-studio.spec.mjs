@@ -43,3 +43,35 @@ test('主动运行可暂停、手动时间轴立即接管',async({page})=>{
   await expect(lab.getByRole('button',{name:'运行'})).toHaveAttribute('aria-pressed','false');
   await expect(slider).toHaveValue('3');
 });
+
+test('独立有向拓扑、节点检查器与三场景统一量程对照',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/microcosm/appserver/#mechanisms');
+  const lab=page.locator('[data-engineering]');
+  const step=lab.locator('[data-engineering-step]');
+  await lab.locator('[data-engineering-scenario]').selectOption('fault');
+  await step.fill('5');
+  await expect(lab.locator('[data-engineering-edge="0-1"]')).toHaveClass(/is-active/);
+  await expect(lab.locator('[data-engineering-edge="1-3"]')).toHaveClass(/is-active/);
+  await expect(lab.locator('[data-engineering-edge="0-2"]')).not.toHaveClass(/is-active/);
+  await expect(lab.locator('[data-engineering-node="2"]')).not.toHaveClass(/is-active/);
+  await lab.locator('[data-engineering-node="1"]').click();
+  await expect(lab.locator('[data-inspector-title]')).toContainText('持久化');
+  await expect(lab.locator('[data-inspector-state]')).toHaveText('已登记');
+  await step.fill('12');
+  await expect(lab.locator('[data-comparison-cell="fault-0"]')).toHaveText('1');
+  await expect(lab.locator('[data-comparison-cell="compare-0"]')).toHaveText('4');
+  const upper=await lab.locator('[data-engineering-upper]').textContent();
+  await lab.locator('[data-engineering-scenario]').selectOption('compare');
+  await step.fill('5');
+  await expect(lab.locator('[data-engineering-edge="0-2"]')).toHaveClass(/needs-attention/);
+  await expect(lab.locator('[data-engineering-edge="1-3"]')).not.toHaveClass(/is-active/);
+  await expect(lab.locator('[data-engineering-upper]')).toHaveText(upper);
+  await lab.getByLabel('显示三场景对照').uncheck();
+  await expect(lab.locator('.engineering-comparison')).toBeHidden();
+  await expect(lab.locator('[data-engineering-other="fault"]')).toHaveAttribute('visibility','hidden');
+  await lab.getByLabel('显示三场景对照').check();
+  await expect(lab.locator('.engineering-comparison')).toBeVisible();
+  await expect(lab.locator('[data-engineering-other="fault"]')).toHaveAttribute('visibility','visible');
+  await expect(step).toHaveValue('5');
+});

@@ -1,4 +1,5 @@
-import { engineeringFrame,engineeringSteps,type Scenario } from './engineering-model.ts';
+import { createEngineeringReplay,replayModes } from './engineering-topology.ts';
+import { engineeringSteps,type Scenario } from './engineering-model.ts';
 import type { LabId } from './micro-labs.ts';
 
 /** 离散事件不需要永久动画循环；图表坐标以完整当前场景为固定范围，回放不抖动。 */
@@ -14,12 +15,25 @@ export function mountEngineering(root:HTMLElement){
   const path=root.querySelector<SVGPathElement>('[data-engineering-chart]');
   const baseline=root.querySelector<SVGPathElement>('[data-engineering-baseline]');
   const dot=root.querySelector<SVGCircleElement>('[data-engineering-dot]');
-  const signalDot=root.querySelector<SVGCircleElement>('[data-engineering-signal]');
-  if(!picker||!slider||!play||!prev||!next||!count||!log||!path||!baseline||!dot||!signalDot)return;
-  const select=picker,input=slider,playButton=play,previous=prev,following=next,counter=count,events=log,chart=path,base=baseline,marker=dot,signalMarker=signalDot;
+  if(!picker||!slider||!play||!prev||!next||!count||!log||!path||!baseline||!dot)return;
+  const select=picker,input=slider,playButton=play,previous=prev,following=next,counter=count,events=log,chart=path,base=baseline,marker=dot;
   const states=Array.from(root.querySelectorAll<HTMLElement>('[data-engineering-state]'));
-  const nodes=Array.from(root.querySelectorAll<HTMLElement>('[data-engineering-node]'));
-  const orbits=Array.from(root.querySelectorAll<SVGGElement>('[data-engineering-orbit]'));
+  const nodes=Array.from(root.querySelectorAll<HTMLButtonElement>('[data-engineering-node]'));
+  const edges=Array.from(root.querySelectorAll<SVGPathElement>('[data-engineering-edge]'));
+  const route=root.querySelector<HTMLElement>('[data-engineering-route]');
+  const routeStatus=root.querySelector<HTMLElement>('[data-engineering-route-status]');
+  const compare=root.querySelector<HTMLInputElement>('[data-engineering-compare]');
+  const comparisons=Array.from(root.querySelectorAll<HTMLElement>('[data-engineering-comparison]'));
+  const otherPaths=Array.from(root.querySelectorAll<SVGPathElement>('[data-engineering-other]'));
+  const legend=Array.from(root.querySelectorAll<HTMLElement>('[data-engineering-legend]'));
+  const comparisonCells=Array.from(root.querySelectorAll<HTMLTableCellElement>('[data-comparison-cell]'));
+  const headings=Array.from(root.querySelectorAll<HTMLElement>('[data-comparison-heading]'));
+  const inspectorTitle=root.querySelector<HTMLElement>('[data-inspector-title]');
+  const inspectorState=root.querySelector<HTMLElement>('[data-inspector-state]');
+  const inspectorNote=root.querySelector<HTMLElement>('[data-inspector-note]');
+  const inspectorInvariant=root.querySelector<HTMLElement>('[data-inspector-invariant]');
+  const replay=createEngineeringReplay(slug);
+  let inspected=0;
   const labels=Array.from(root.querySelectorAll<HTMLElement>('[data-engineering-label]'));
   const values=Array.from(root.querySelectorAll<HTMLElement>('[data-engineering-value]'));
   const upper=root.querySelector<SVGTextElement>('[data-engineering-upper]');
@@ -28,26 +42,62 @@ export function mountEngineering(root:HTMLElement){
   const life=new AbortController(),{signal}=life;
   let scenario:Scenario='normal',step=0,playing=false,timer:number|undefined,visible=false;
   const put=(node:Element|undefined|null,text:string)=>{if(node&&node.textContent!==text)node.textContent=text;};
+  function inspect(){
+    const node=nodes[inspected];
+    if(!node)return;
+    nodes.forEach((item,i)=>{const value=String(i===inspected);if(item.getAttribute('aria-pressed')!==value)item.setAttribute('aria-pressed',value);});
+    put(inspectorTitle,(node.dataset.nodeTitle??'')+' · '+(node.dataset.nodeRole??''));
+    put(inspectorState,states[inspected]?.textContent??'');
+    put(inspectorNote,node.dataset.nodeNote??'');
+    put(inspectorInvariant,node.dataset.nodeInvariant??'');
+  }
   function render(){
-    const f=engineeringFrame(slug,scenario,step);
-    const full=engineeringFrame(slug,scenario,engineeringSteps).trace;
-    const lo=Math.min(...full),hi=Math.max(lo+1,...full);
+    const samples=replay.at(step);
+    const selected=samples[replayModes.indexOf(scenario)];
+    const f=selected.frame;
+    const {lo,hi}=replay;
+    const showComparison=compare?.checked??false;
+    comparisons.forEach(node=>node.hidden=!showComparison);
     const y=(v:number)=>108-(v-lo)/(hi-lo)*90;
     const x=(i:number)=>24+i/engineeringSteps*440;
     states.forEach((node,i)=>put(node,f.nodes[i]));
-    nodes.forEach((node,i)=>node.classList.toggle('is-active',i===f.active));
-    orbits.forEach((node,i)=>node.classList.toggle('is-active',i===f.active));
-    signalMarker.setAttribute('cx',String(68+148*f.active));
+    const visited=new Set(selected.flow.edges.flatMap(key=>key.split('-').map(Number)));
+    nodes.forEach((node,i)=>node.classList.toggle('is-active',step===0?i===0:visited.has(i)));
+    edges.forEach(edge=>{
+      const active=selected.flow.edges.includes(edge.dataset.engineeringEdge??'');
+      edge.classList.toggle('is-active',active);
+      edge.classList.toggle('needs-attention',active&&selected.flow.attention);
+    });
+    put(routeStatus,step===0?'等待事件':selected.flow.attention?'需关注 / 分支':'当前数据流');
+    put(route,selected.flow.edges.length?selected.flow.edges.map(key=>{
+      const [from,to]=key.split('-').map(Number);
+      return (nodes[from]?.dataset.nodeTitle??'')+' → '+(nodes[to]?.dataset.nodeTitle??'');
+    }).join(' · '):'当前无事件流转');
+    inspect();
     f.metrics.forEach((m,i)=>{put(labels[i],m.label);put(values[i],m.value);});
-    chart.setAttribute('d',f.trace.map((v,i)=>(i?'L':'M')+x(i).toFixed(2)+' '+y(v).toFixed(2)).join(' '));
-    base.setAttribute('d','M24 '+y(full[0]).toFixed(2)+' H464');
+    const line=(trace:number[])=>trace.map((v,i)=>(i?'L':'M')+x(i).toFixed(2)+' '+y(v).toFixed(2)).join(' ');
+    chart.setAttribute('d',line(f.trace));
+    otherPaths.forEach((path,i)=>{
+      path.setAttribute('d',line(samples[i].frame.trace));
+      path.setAttribute('visibility',showComparison&&samples[i].mode!==scenario?'visible':'hidden');
+    });
+    legend.forEach(node=>node.classList.toggle('is-current',node.dataset.engineeringLegend===scenario));
+    headings.forEach(node=>node.classList.toggle('is-current',node.dataset.comparisonHeading===scenario));
+    comparisonCells.forEach(cell=>{
+      const [mode,index]=(cell.dataset.comparisonCell??'').split('-');
+      const sample=samples.find(item=>item.mode===mode);
+      if(sample)put(cell,sample.frame.metrics[Number(index)].value);
+      cell.classList.toggle('is-current',mode===scenario);
+    });
+    base.setAttribute('d','M24 '+y(f.trace[0]).toFixed(2)+' H464');
     marker.setAttribute('cx',String(x(step)));marker.setAttribute('cy',String(y(f.trace[step])));
     put(upper,hi.toFixed(1));put(lower,lo.toFixed(1));
-    chart.ownerSVGElement?.setAttribute('aria-label',f.trend+'：'+f.trace.map(v=>v.toFixed(1)).join('，'));
+    chart.ownerSVGElement?.setAttribute('aria-label',f.trend+'：'+(showComparison?samples:[selected]).map(s=>String.fromCharCode(65+replayModes.indexOf(s.mode))+' '+s.frame.trace.map(v=>v.toFixed(1)).join('，')).join('；'));
     const rows=[];
+    const history=replay.history(scenario,step);
     for(let i=Math.max(0,step-3);i<=step;i++){
       const li=document.createElement('li'),number=document.createElement('span');
-      number.textContent=String(i).padStart(2,'0');li.append(number,document.createTextNode(engineeringFrame(slug,scenario,i).event));rows.push(li);
+      number.textContent=String(i).padStart(2,'0');li.append(number,document.createTextNode(history[i].event));rows.push(li);
     }
     events.replaceChildren(...rows);
     input.value=String(step);put(counter,step+' / '+engineeringSteps);
@@ -77,6 +127,8 @@ export function mountEngineering(root:HTMLElement){
   root.querySelector('[data-engineering-reset]')?.addEventListener('click',()=>seek(0),{signal});
   input.addEventListener('input',()=>seek(input.valueAsNumber),{signal});
   select.addEventListener('change',()=>{scenario=select.value as Scenario;seek(0);},{signal});
+  compare?.addEventListener('change',()=>{pause();render();},{signal});
+  nodes.forEach((node,i)=>{node.disabled=false;node.addEventListener('click',()=>{inspected=i;inspect();},{signal});});
   const observer=new IntersectionObserver(entries=>{visible=entries.some(e=>e.isIntersecting);if(!visible)pause();});
   observer.observe(root);
   function syncMotion(){pause();playButton.disabled=motion.matches;}
