@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { brandKinds } from '../src/engine/brand-choreography.ts';
-import { brandWorlds, brandAct, cinemaLight, cinemaDepth, surfaceLight } from '../src/engine/brand-world.ts';
+import { brandWorlds, brandAct, cinemaLight, cinemaDepth, surfaceLight, cinemaRig, blendRig } from '../src/engine/brand-world.ts';
 import { createBrandCache } from '../src/engine/brand-cache.ts';
 
 test('六章光谱与材质参数各自独立且有限，四幕字幕可逆定位',()=>{
@@ -90,5 +90,29 @@ test('六章微表面参数独立、可逆且结晶能量在终点消退',()=>{
       assert.deepEqual(v,surfaceLight(kind,i/1000));
     }
     assert.deepEqual(surfaceLight(kind,NaN),start);
+  }
+});
+
+test('六章动态摄影灯光单位向量、可逆、融合端点一致',()=>{
+  for(const kind of brandKinds){
+    const start=cinemaRig(kind,0),end=cinemaRig(kind,1);
+    assert.deepEqual(start,end);
+    assert.notDeepEqual(cinemaRig(kind,.5),start);
+    assert.deepEqual(cinemaRig(kind,NaN),start);
+    for(let i=0;i<=1000;i++){
+      const rig=cinemaRig(kind,i/1000);
+      assert.ok(Math.abs(Math.hypot(...rig.slice(0,3))-1)<1e-12);
+      assert.ok(rig[3]>0&&rig[3]<1);
+      assert.deepEqual(rig,cinemaRig(kind,i/1000));
+    }
+  }
+  for(let i=0;i<brandKinds.length-1;i++){
+    const a=cinemaRig(brandKinds[i],1),b=cinemaRig(brandKinds[i+1],1);
+    assert.deepEqual(blendRig(a,b,0),a);assert.deepEqual(blendRig(a,b,1),b);
+    for(let j=0;j<=1000;j++){
+      const p=j/1000,v=blendRig(a,b,p),rev=blendRig(b,a,1-p);
+      assert.ok(Math.abs(Math.hypot(...v.slice(0,3))-1)<1e-12);
+      assert.ok(v.every((n,k)=>Math.abs(n-rev[k])<1e-12));
+    }
   }
 });

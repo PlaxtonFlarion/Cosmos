@@ -4,7 +4,7 @@ import { Group, Mesh, BufferGeometry, Float32BufferAttribute, ShaderMaterial, Do
 import type { MeshData } from './brand-geometry';
 import { artRibbon,cutCrystal,partFormation,partBirthPhase,ribbonBirth,type ArtRibbon } from './brand-art';
 import type { BrandKind } from './brand-stage';
-import { brandWorlds, cinemaLight, surfaceLight } from './brand-world';
+import { brandWorlds, cinemaLight, surfaceLight, type LightRig } from './brand-world';
 import { brandShot, brandOrigin } from './brand-choreography.ts';
 import { deformationOffsets,deformationPhase } from './brand-deform';
 import { kineticPose,kineticPartCounts } from './brand-kinetics';
@@ -12,7 +12,7 @@ import { surfaceSampler, surfaceBirth, writeMorphParticle } from './brand-morph'
 import { trailCount,trailVertices,trailWeights,trailOpacity,writeMorphTrail } from './brand-trails';
 import { brandVertex, brandFragment, dustVertex, dustFragment, trailVertex, trailFragment } from './shaders/brand';
 
-export type Sculpture = { root: Group; pose: (progress: number, x: number, y: number, ratio: number, inspection?: InspectionView) => ReturnType<typeof brandShot>; focus: (distance:number)=>void; reveal:(value:number)=>void; triangles:(out:Float32Array)=>void; dispose: () => void };
+export type Sculpture = { root: Group; pose: (progress: number, x: number, y: number, ratio: number, inspection?: InspectionView) => ReturnType<typeof brandShot>; focus: (distance:number)=>void; light:(rig:LightRig)=>void; reveal:(value:number)=>void; triangles:(out:Float32Array)=>void; dispose: () => void };
 
 /** 六种独立雕塑；按共享渲染器的有限缓存生成与释放。 */
 export function createSculpture(kind: BrandKind, color: string): Sculpture {
@@ -29,7 +29,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
       uTint:{value:tint.clone().multiplyScalar(strength)},uGlass:{value:glass},uFormation:{value:1},
       uAccent:{value:new Color(profile.accent)},uKey:{value:new Vector3(profile.key[0],profile.key[1],profile.key[2])},
       uCinema:{value:new Vector4(...cinemaLight(kind,0))},uFocus:{value:5.8},uDeformation:{value:0},
-      uSurface:{value:new Vector4(...surfaceLight(kind,0))},
+      uFill:{value:.25},uSurface:{value:new Vector4(...surfaceLight(kind,0))},
       uRoughness:{value:Math.max(.04,profile.roughness*(1-glass*.5))},uBrush:{value:profile.brush*(1-glass*.8)},uFilm:{value:profile.film},
     },
   });
@@ -196,6 +196,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
         }
       }
     },
+    light(rig){for(const surface of [metal,dark,crystal]){surface.uniforms.uKey.value.set(rig[0],rig[1],rig[2]);surface.uniforms.uFill.value=rig[3];}},
     focus(distance){for(const surface of [metal,dark,crystal])surface.uniforms.uFocus.value=distance;},
     dispose() {
       geometry.forEach(g => g.dispose());

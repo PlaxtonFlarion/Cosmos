@@ -24,6 +24,7 @@ uniform float uGlass;
 uniform float uFormation;
 uniform vec3 uAccent;
 uniform vec3 uKey;
+uniform float uFill;
 uniform float uRoughness;
 uniform float uBrush;
 uniform float uFilm;
@@ -59,7 +60,9 @@ void main() {
   strip*=mix(1.0,brushed,max(uBrush,uGlass*.35));
   soft*=1.0-grain*.10*uSurface.z*grainAA;
   float rim = pow(max(dot(r, normalize(vec3(0.05, -0.9, -0.35))), 0.0), 12.0);
-  vec3 color = uTint * (0.10 + key * mix(0.22, 0.5, uGlass));
+  float bounce=max(dot(n,normalize(vec3(-uKey.x,-.45,.7))),0.0);
+  vec3 color = uTint * (0.075 + key * mix(0.22, 0.5, uGlass));
+  color += mix(uTint,uAccent,.4)*bounce*uFill*.28;
   color += mix(uTint, vec3(0.97,0.99,1.0), 0.7) * (soft * 1.25 + strip * 1.8);
   color += uAccent * rim * 0.78 + mix(uTint,uAccent,.38) * fresnel * 0.48;
   color += uGlass * vec3(0.12,0.19,0.27) * (0.2 + fresnel);

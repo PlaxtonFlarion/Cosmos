@@ -4,6 +4,7 @@ import { createBrandEnvironment } from './brand-environment';
 import { createBrandCache } from './brand-cache';
 import { createSculpture, type Sculpture } from './brand-sculptures';
 import { pixelRatio } from './render-policy';
+import {cinemaRig,blendRig} from './brand-world';
 import { brandOptics } from './brand-choreography';
 import type { BrandFrame, BrandRenderer } from './brand-stage';
 
@@ -61,7 +62,7 @@ export function createBrandRenderer(): BrandRenderer {
           if(!fusion){fusion=createBrandFusion();scene.add(fusion.root);}
           pair.forEach(item=>{item.pose(1,0,0,1);item.root.visible=true;scene.add(item.root);});
           pair[0].triangles(fusion.from);pair[1].triangles(fusion.to);fusion.prepare(frame.color,target.color);
-          environment.root.visible=false;
+          environment.root.visible=true;
         }else{
           sculpture=cache.get(sourceKey);sculpture.root.visible=true;scene.add(sculpture.root);
         }
@@ -82,13 +83,17 @@ export function createBrandRenderer(): BrandRenderer {
       if (signature !== last) {
         const shot=sculpture?.pose(frame.progress,frame.x,frame.y,dpr,frame.inspection);
         if(shot)sculpture?.reveal(shot.solid);
+        let rig=cinemaRig(frame.kind,target?1:frame.progress),transition=0;
         let optics=brandOptics(frame.kind,target?1:frame.progress,camera.aspect,Boolean(frame.inspection));
         if(target&&pair&&fusion){
           const p=fusion.pose(frame.progress),end=brandOptics(target.kind,1,camera.aspect);
           optics={fov:optics.fov+(end.fov-optics.fov)*p.mix,distance:optics.distance+(end.distance-optics.distance)*p.mix,focus:optics.focus+(end.focus-optics.focus)*p.mix,filmOffset:0};
+          transition=p.mix;
+          rig=blendRig(rig,cinemaRig(target.kind,1),transition);
+          fusion.light(rig);
           pair[0].root.visible=p.source>.001;pair[1].root.visible=p.target>.001;
           pair[0].reveal(p.source);pair[1].reveal(p.target);
-          pair.forEach(item=>item.focus(optics.focus));
+          pair.forEach(item=>{item.focus(optics.focus);item.light(rig);});
         }
         camera.position.z=optics.distance;
         const zoom=frame.inspection?.zoom??1;
@@ -97,8 +102,8 @@ export function createBrandRenderer(): BrandRenderer {
           camera.fov=optics.fov;camera.filmOffset=optics.filmOffset;camera.zoom=zoom;
           camera.updateProjectionMatrix();
         }
-        sculpture?.focus(optics.focus);
-        if(!target)environment.pose(frame,camera.aspect,optics.distance,optics.focus,dpr);
+        sculpture?.focus(optics.focus);sculpture?.light(rig);
+        environment.pose(frame,camera.aspect,optics.distance,optics.focus,dpr,rig,transition);
         renderer.render(scene,camera);
         if (failed) throw new Error('标识 Shader 编译失败');
         last=signature;
