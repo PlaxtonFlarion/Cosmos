@@ -22,12 +22,27 @@ void main(){
   float horizontal=p.x*.9;
   float glow=exp(-horizontal*horizontal*6.-height*height*95.);
   color+=vec3(.28,.17,.11)*glow;
-  float band=p.y+.32*p.x-.20;
-  float cloud=fbm(p*5.+vec2(uTime*.006,0.))*fbm(p*18.+3.);
-  color+=vec3(.17,.21,.31)*exp(-band*band*24.)*cloud*.65;
-  float star=stars(p,78.)*.45+stars(p+vec2(3.,5.),154.)*.33+stars(p+vec2(7.,9.),39.)*.8;
-  star*=smoothstep(.02,.27,height);
-  color+=vec3(.72,.81,1.)*star*(.92+.08*sin(uTime*.8+hash(floor(p*80.))*6.28));
+  // 星云沿静态素材的斜向光带展开，保持参考画布裁切一致。
+  vec2 ref=vec2((x-.5)*1.6,uv.y*uSize.y/(900.*cover)-.5);
+  vec2 q=ref-vec2(.28,.233);
+  vec2 lane=vec2(.92*q.x+.39*q.y,-.39*q.x+.92*q.y);
+  // 保留两次 FBM 采样，以宽光晕、细尘带和暗隙塑造层次。
+  float haze=fbm(lane*vec2(4.,10.)+vec2(uTime*.006,0.));
+  float dust=fbm(lane*vec2(15.,28.)+3.);
+  float band=lane.y+(haze-.5)*.075;
+  float envelope=exp(-lane.x*lane.x*1.5)*smoothstep(.04,.22,height);
+  float broad=exp(-band*band*27.)*haze;
+  float core=exp(-band*band*125.)*haze*(.3+.7*dust);
+  float gapOffset=(band-.025)*21.;
+  float gap=exp(-gapOffset*gapOffset)*smoothstep(.36,.66,dust);
+  color+=envelope*(vec3(.09,.13,.24)*broad+vec3(.18,.16,.23)*core*(1.-.65*gap));
+  // 三层星野保持固定位置，仅较亮的近层星光缓慢变化。
+  float farStars=stars(ref+vec2(3.,5.),154.);
+  float midStars=stars(ref,78.);
+  float nearStars=stars(ref+vec2(7.,9.),39.);
+  float extinction=smoothstep(.035,.29,height);
+  float shimmer=.94+.06*sin(uTime*.65+hash(floor(ref*39.))*6.28);
+  color+=extinction*(vec3(.45,.60,.86)*farStars*.35+vec3(.66,.79,1.)*midStars*.48+vec3(1.,.88,.72)*nearStars*.68*shimmer);
   float ground=smoothstep(-.003,.001,height);
   vec3 earth=mix(vec3(.009,.014,.026),vec3(.04,.055,.08),smoothstep(-.14,0.,height));
   color=mix(earth,color,ground);
