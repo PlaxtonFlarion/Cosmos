@@ -1,16 +1,17 @@
-# Cosmos quality gates
-Targets are acceptance criteria, not measured results. Report evidence separately per commit.
+# Cosmos 质量门禁
 
-| Gate | Target |
+以下为验收目标，而非当前实测成绩。每次提交需单独记录验证证据。
+
+| 门禁 | 验收目标 |
 | --- | --- |
-| Reproducible builds | committed lockfile; npm ci, astro check and build green |
-| Architecture | route composition only; content independent of renderer; engine core independent of story text; no cyclic dependencies; no duplicated renderer lifecycle |
-| Static content | 100% internal routes and anchors valid; 17 current baseline routes preserved |
-| Browser behavior | Playwright smoke tests at 390 and 1440 CSS px; keyboard navigation; no uncaught errors; WebGL disabled and reduced-motion paths readable |
-| Accessibility | WCAG 2.2 AA target, zero known serious/critical automated findings; manual focus/contrast checks; no forced animation or audio |
-| Performance | initial HTML/CSS/JS budget measured separately; target <=150 KiB compressed non-renderer JS, defer 3D; LCP <=2.5s, CLS <=0.1, INP <=200ms at p75 when field data exists |
-| Rendering | target 60 fps on representative desktop, 30 fps fallback on representative mobile; report device, settings and measurements; adaptive pixel cap; stop in background/offscreen; dispose GPU objects |
-| Content | six narratives distinct; technical facts cite approved public source/version; never disclose private information; Horizon is fictional framing only |
-| Release | preview before migration; old links and anchors verified; no production DNS or deletion without explicit authorization |
+| 可复现构建 | 提交依赖锁文件；npm ci、astro check 与构建通过。 |
+| 架构 | 路由仅负责组合；内容独立于渲染器，引擎核心独立于故事文案；无循环依赖和重复渲染生命周期。 |
+| 静态内容 | 内部路由及锚点全部有效；保留当前 17 个基础路由。 |
+| 浏览器行为 | Playwright 覆盖 390 与 1440 CSS px 视口、键盘导航、无未捕获异常、禁用 WebGL 和减少动态效果时仍可阅读。 |
+| 无障碍 | 以 WCAG 2.2 AA 为目标，无已知严重或关键自动化问题；人工检查焦点和对比度；不强制动画或音频。 |
+| 性能 | 分别测量初始 HTML、CSS 与 JS 预算；非渲染器 JS 压缩后目标不超过 150 KiB，延迟加载 3D；有真实用户数据时 LCP ≤2.5s、CLS ≤0.1、INP ≤200ms（p75）。 |
+| 渲染 | 代表性桌面设备目标 60 FPS，代表性移动设备降级目标 30 FPS；报告设备、设置与测量值；自适应像素上限，后台或离开视口时暂停，释放 GPU 资源。 |
+| 内容 | 六个故事各具特色；技术事实引用获准公开的来源及版本；不泄露私有信息；Horizon 仅为艺术叙事。 |
+| 发布 | 迁移前进行预览，验证旧链接与锚点；未经明确授权不得更改生产 DNS 或删除旧站。 |
 
-Do not mark a target passed without actual measurement. Synthetic tests are not field p75. When a browser, deployment or external dependency is unavailable, state that and prioritize verified work. A static build is not visual acceptance.
+未经实际测量不得标记目标已通过。实验室测试不等于真实用户 p75。无法使用浏览器、部署环境或外部依赖时，明确说明限制，优先推进可验证的工作。静态构建成功不等于视觉验收完成。
