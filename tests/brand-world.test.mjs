@@ -116,3 +116,16 @@ test('六章动态摄影灯光单位向量、可逆、融合端点一致',()=>{
     }
   }
 });
+
+test('成组预约保留已缓存目标、创建前释放非目标，活动资源从不超过二',()=>{
+  const live=new Set(),released=[];
+  const cache=createBrandCache(key=>{const entry={key};live.add(entry);assert.ok(live.size<=2);return entry;},entry=>{assert.ok(live.delete(entry));released.push(entry.key);});
+  const b=cache.get('light');cache.get('time');
+  const [a,target]=cache.acquire(['orbit','light']);
+  assert.equal(target,b);assert.deepEqual(released,['time']);
+  assert.equal(cache.size,2);assert.equal(cache.get('orbit'),a);
+  assert.throws(()=>cache.acquire(['orbit','orbit']));
+  assert.throws(()=>cache.acquire(['orbit','light','space']));
+  for(let i=0;i<1000;i++)cache.acquire(i%2?['time','space']:['orbit','light']);
+  cache.clear();cache.clear();assert.equal(live.size,0);assert.equal(cache.size,0);
+});

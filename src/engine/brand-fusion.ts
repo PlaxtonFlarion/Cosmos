@@ -1,12 +1,12 @@
-import {BufferGeometry,Float32BufferAttribute,Mesh,ShaderMaterial,DoubleSide,Color,Vector4} from 'three';
+import {BufferGeometry,Float32BufferAttribute,Mesh,ShaderMaterial,DoubleSide,Color,Vector4,DynamicDrawUsage} from 'three';
 import type {LightRig} from './brand-world';
 import {fusionCount,fusionPhase} from './brand-fusion-model';
 /** 一张可复用的三角面流；端点来自真实实体，不增加纹理或独立上下文。 */
 export function createBrandFusion(){
   const geometry=new BufferGeometry();
-  const from=new Float32BufferAttribute(new Float32Array(fusionCount*9),3);
-  const to=new Float32BufferAttribute(new Float32Array(fusionCount*9),3);
-  const centerFrom=new Float32BufferAttribute(new Float32Array(fusionCount*9),3),centerTo=new Float32BufferAttribute(new Float32Array(fusionCount*9),3);
+  const from=new Float32BufferAttribute(new Float32Array(fusionCount*9),3).setUsage(DynamicDrawUsage);
+  const to=new Float32BufferAttribute(new Float32Array(fusionCount*9),3).setUsage(DynamicDrawUsage);
+  const centerFrom=new Float32BufferAttribute(new Float32Array(fusionCount*9),3).setUsage(DynamicDrawUsage),centerTo=new Float32BufferAttribute(new Float32Array(fusionCount*9),3).setUsage(DynamicDrawUsage);
   const arcs=new Float32Array(fusionCount*9);
   for(let i=0;i<fusionCount;i++){
     const a=i*2.399963229728653;

@@ -77,8 +77,7 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
     // 重复的尺寸通知不应触发额外绘制，尤其在减少动态效果模式下。
     if(w===lastWidth&&h===lastHeight&&ratio===lastRatio)return;
     if(w!==lastWidth||h!==lastHeight){quality.reset();timing.reset();}
-    renderer.setPixelRatio(ratio);
-    renderer.setSize(w,h,false);
+    renderer.setDrawingBufferSize(w,h,ratio);
     lastWidth=w;lastHeight=h;lastRatio=ratio;
     renderer.getDrawingBufferSize(uniforms.uSize.value);
     canvas.dataset.renderQuality=quality.name;

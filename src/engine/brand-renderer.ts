@@ -33,6 +33,7 @@ export function createBrandRenderer(): BrandRenderer {
   let sculpture: Sculpture | undefined;
   let pair: [Sculpture,Sculpture]|undefined;
   let fusion:ReturnType<typeof createBrandFusion>|undefined;
+  let fusionKey='';
   let active: BrandFrame | null = null;
   let model = '';
   let last = '';
@@ -41,6 +42,7 @@ export function createBrandRenderer(): BrandRenderer {
   function hide() {
     if (active) { delete active.host.dataset.brandReady; delete active.host.dataset.brandPhase; delete active.host.dataset.brandWorld; delete active.host.dataset.brandFusion; delete active.host.dataset.brandQuality; }
     canvas.hidden = true;
+    delete canvas.dataset.renderModels;
   }
   function detachModel() {
     if (sculpture) scene.remove(sculpture.root);
@@ -50,7 +52,16 @@ export function createBrandRenderer(): BrandRenderer {
     environment.root.visible=true;
     model = '';
   }
-  function clearModel() { detachModel(); cache.clear(); }
+  function clearModel() {
+    detachModel();cache.clear();
+    if(fusion){scene.remove(fusion.root);fusion.dispose();fusion=undefined;fusionKey='';}
+  }
+  function park(){
+    timing.reset();quality.reset();clearModel();
+    // 离屏不保留大绘制缓冲区；上下文及轻量环境仍可复用。
+    if(!lost)renderer.setDrawingBufferSize(1,1,1);
+    width=height=ratio=0;last='';
+  }
   let drawnQuality=quality.name;
   function draw(frame: BrandFrame) {
     if (lost || failed || disposed) return;
@@ -62,10 +73,11 @@ export function createBrandRenderer(): BrandRenderer {
         timing.reset();quality.reset();
         detachModel();
         if(target){
-          pair=[cache.get(sourceKey),cache.get(target.kind+':'+target.color)];
+          const [from,to]=cache.acquire([sourceKey,target.kind+':'+target.color]);
+          pair=[from,to];
           if(!fusion){fusion=createBrandFusion();scene.add(fusion.root);}
           pair.forEach(item=>{item.pose(1,0,0,1);item.root.visible=true;scene.add(item.root);});
-          pair[0].triangles(fusion.from);pair[1].triangles(fusion.to);fusion.prepare(frame.color,target.color);
+          if(fusionKey!==key){pair[0].triangles(fusion.from);pair[1].triangles(fusion.to);fusion.prepare(frame.color,target.color);fusionKey=key;}
           environment.root.visible=true;
         }else{
           sculpture=cache.get(sourceKey);sculpture.root.visible=true;scene.add(sculpture.root);
@@ -77,8 +89,7 @@ export function createBrandRenderer(): BrandRenderer {
       const dpr = quality.ratio(w,h,devicePixelRatio);
       if (w !== width || h !== height || dpr !== ratio) {
         if(w!==width||h!==height){quality.reset();timing.reset();}
-        renderer.setPixelRatio(dpr);
-        renderer.setSize(w,h,false);
+        renderer.setDrawingBufferSize(w,h,dpr);
         camera.aspect = w/h;
         width=w; height=h; ratio=dpr;
       }
@@ -128,6 +139,7 @@ export function createBrandRenderer(): BrandRenderer {
       frame.host.dataset.brandQuality=drawnQuality;
       canvas.dataset.renderQuality=drawnQuality;
       canvas.dataset.renderTiming=timing.source;
+      canvas.dataset.renderModels=String(cache.size);
       if(target)frame.host.dataset.brandFusion=frame.kind+'-'+target.kind;
     } catch (error) {
       console.warn('三维标识绘制失败，保留矢量标识。',error);
@@ -135,7 +147,7 @@ export function createBrandRenderer(): BrandRenderer {
     }
   }
   const onLost = (event: Event) => {event.preventDefault(); lost=true; timing.reset();quality.reset();hide();};
-  const onRestored = () => {lost=false; timing.reset();quality.reset();last=''; width=0; if (active) draw(active);};
+  const onRestored = () => {lost=false; timing.reset();quality.reset();last=''; width=0; if (active) draw(active);else park();};
   canvas.addEventListener('webglcontextlost',onLost);
   canvas.addEventListener('webglcontextrestored',onRestored);
   function dispose() {
@@ -144,7 +156,6 @@ export function createBrandRenderer(): BrandRenderer {
     clearModel();
     scene.remove(environment.root);
     environment.dispose();
-    if(fusion){scene.remove(fusion.root);fusion.dispose();}
     canvas.removeEventListener('webglcontextlost',onLost);
     canvas.removeEventListener('webglcontextrestored',onRestored);
     timing.dispose();
@@ -158,7 +169,7 @@ export function createBrandRenderer(): BrandRenderer {
       if (!frame || frame.host !== active?.host) { hide(); last=''; }
       if(!frame&&!active)return;
       active=frame;
-      if (!frame) { timing.reset();quality.reset();clearModel(); return; }
+      if (!frame) { park(); return; }
       draw(frame);
     },
     dispose,

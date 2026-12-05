@@ -1,3 +1,4 @@
+import {resourceScope} from './render-resources';
 import {fusionCount,fusionFace} from './brand-fusion-model';
 import type { InspectionView } from './brand-inspection';
 import { Group, Mesh, BufferGeometry, Float32BufferAttribute, ShaderMaterial, DoubleSide, Color, Points, AdditiveBlending, DynamicDrawUsage, Vector3, Vector4, LineSegments } from 'three';
@@ -16,14 +17,15 @@ export type Sculpture = { root: Group; pose: (progress: number, x: number, y: nu
 
 /** 六种独立雕塑；按共享渲染器的有限缓存生成与释放。 */
 export function createSculpture(kind: BrandKind, color: string): Sculpture {
+  const resources=resourceScope();
+  try{
   const root = new Group();
-  const geometry: BufferGeometry[] = [];
   const parts: Mesh<BufferGeometry, ShaderMaterial>[] = [];
   const samplers: ReturnType<typeof surfaceSampler>[]=[];
   const warps:Float32Array[]=[];
   const tint = new Color(color);
   const profile = brandWorlds[kind];
-  const material = (glass: number, strength: number) => new ShaderMaterial({
+  const material = (glass: number, strength: number) => resources.own(new ShaderMaterial({
     vertexShader: brandVertex, fragmentShader: brandFragment, side: DoubleSide,
     uniforms: {
       uTint:{value:tint.clone().multiplyScalar(strength)},uGlass:{value:glass},uFormation:{value:1},
@@ -32,12 +34,12 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
       uFill:{value:.25},uSurface:{value:new Vector4(...surfaceLight(kind,0))},
       uRoughness:{value:Math.max(.04,profile.roughness*(1-glass*.5))},uBrush:{value:profile.brush*(1-glass*.8)},uFilm:{value:profile.film},
     },
-  });
+  }));
   const metal = material(0, 1);
   const dark = material(.15, .43);
   const crystal = material(1, .83);
   function mesh(data: MeshData & {pathPhase?:number[];finish?:number[]}, surface = metal, ribbon?:ArtRibbon, variant=0) {
-    const g = new BufferGeometry();
+    const g = resources.own(new BufferGeometry());
     g.setAttribute('position', new Float32BufferAttribute(data.positions, 3));
     g.setIndex(data.indices);
     const birth=new Float32Array(data.positions.length/3);
@@ -67,7 +69,6 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
     g.setAttribute('aWarp',new Float32BufferAttribute(warp,3));
     g.computeBoundingSphere();
     if(g.boundingSphere)g.boundingSphere.radius+=maxOffset;
-    geometry.push(g);
     const node = new Mesh(g, surface);
     root.add(node);
     parts.push(node);
@@ -104,26 +105,26 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
   // 每个部件保留粒子槽位，部件内部按真实三角面面积采样。
   const count = 192;
   const buffer = new Float32Array(count * 3);
-  const dustGeometry = new BufferGeometry();
+  const dustGeometry = resources.own(new BufferGeometry());
   const position = new Float32BufferAttribute(buffer,3).setUsage(DynamicDrawUsage);
   dustGeometry.setAttribute('position',position);
   dustGeometry.setAttribute('aLight',new Float32BufferAttribute(
     Array.from({length:count},(_,i)=>.42+.58*((i*17)%31)/30),1));
-  const dustMaterial = new ShaderMaterial({
+  const dustMaterial = resources.own(new ShaderMaterial({
     vertexShader:dustVertex, fragmentShader:dustFragment,
     transparent:true, depthWrite:false, blending:AdditiveBlending,
     uniforms:{uTint:{value:tint.clone()},uDust:{value:1},uRatio:{value:1}},
-  });
+  }));
   const dust = new Points(dustGeometry,dustMaterial);
   dust.frustumCulled=false;
   root.add(dust);
   // 单个固定缓冲的光迹层，真实深度遮挡；不依赖上一帧，也不增加常驻循环。
-  const trailGeometry=new BufferGeometry();
+  const trailGeometry=resources.own(new BufferGeometry());
   const trailPosition=new Float32BufferAttribute(new Float32Array(trailVertices*3),3).setUsage(DynamicDrawUsage);
   trailGeometry.setAttribute('position',trailPosition);
   trailGeometry.setAttribute('aWeight',new Float32BufferAttribute(trailWeights(),1));
-  const trailMaterial=new ShaderMaterial({vertexShader:trailVertex,fragmentShader:trailFragment,transparent:true,depthTest:true,depthWrite:false,blending:AdditiveBlending,
-    uniforms:{uTint:{value:tint.clone()},uAccent:{value:new Color(profile.accent)},uTrailOpacity:{value:0}}});
+  const trailMaterial=resources.own(new ShaderMaterial({vertexShader:trailVertex,fragmentShader:trailFragment,transparent:true,depthTest:true,depthWrite:false,blending:AdditiveBlending,
+    uniforms:{uTint:{value:tint.clone()},uAccent:{value:new Color(profile.accent)},uTrailOpacity:{value:0}}}));
   const trails=new LineSegments(trailGeometry,trailMaterial);trails.frustumCulled=false;trails.visible=false;root.add(trails);
   const samples = Array.from({length:count},(_,i)=>{
     const k=i%parts.length,part=parts[k];
@@ -199,11 +200,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
     },
     light(rig){for(const surface of [metal,dark,crystal]){surface.uniforms.uKey.value.set(rig[0],rig[1],rig[2]);surface.uniforms.uFill.value=rig[3];}},
     focus(distance,aperture=.5){for(const surface of [metal,dark,crystal]){surface.uniforms.uFocus.value=distance;surface.uniforms.uAperture.value=aperture;}},
-    dispose() {
-      geometry.forEach(g => g.dispose());
-      dustGeometry.dispose(); dustMaterial.dispose();
-      trailGeometry.dispose();trailMaterial.dispose();
-      metal.dispose(); dark.dispose(); crystal.dispose();
-    },
+    dispose(){resources.close();},
   };
+  }catch(error){resources.close();throw error;}
 }
