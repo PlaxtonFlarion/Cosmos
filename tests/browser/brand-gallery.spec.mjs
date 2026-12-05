@@ -15,6 +15,12 @@ test('原生沉浸展厅切换六章、独立观察、退出恢复首页焦点',
     await expect(stage.locator('[data-gallery-mark="'+slug+'"] .brand-symbol')).toHaveCount(1);
     await expect(dialog.locator('[data-gallery-panel]:visible')).toHaveCount(1);
     await expect(dialog.locator('[data-gallery-phase]')).toHaveValue('1000');
+    const href=await dialog.locator('[data-gallery-engineering]:visible').getAttribute('href');
+    const target=new URL(href,'https://cosmos.invalid');
+    expect(target.pathname).toBe('/microcosm/'+slug+'/');
+    expect(target.searchParams.get('experiment')).toBe('v1:'+slug+':normal:12');
+    expect(target.searchParams.get('phase')).toBe('1000');
+    expect(target.hash).toBe('#mechanisms');
   }
   await dialog.getByRole('button',{name:'向右旋转'}).click();
   await expect.poll(async()=>Number(await stage.getAttribute('data-gallery-yaw'))).toBeGreaterThan(.1);
@@ -97,6 +103,12 @@ test('观察手势被复位或时间轴输入接管后不再写入旧姿态',asy
 
 test('同一星域跨尺度保留演绎相位，并进入真实教学回放观察点',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/#voyage-appserver');
+  const chapter=page.locator('#voyage-appserver');
+  await chapter.locator('[data-voyage-progress]').fill('200');
+  await expect(chapter.locator('[data-voyage-percent]')).toHaveText('50%');
+  await chapter.locator('[data-gallery-open]').click();
+  await expect(page.getByRole('dialog').locator('[data-gallery-phase]')).toHaveValue('500');
   await page.goto('/?gallery=appserver&phase=660#voyage-appserver');
   const dialog=page.getByRole('dialog');
   await expect(dialog.locator('[data-gallery-phase]')).toHaveValue('660');

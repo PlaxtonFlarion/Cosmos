@@ -90,10 +90,10 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
     const p=phaseToken(progress);
     if(lab&&lab.dataset.phaseReady!==p){
       const slug=panels[index].dataset.galleryPanel,step=panels[index].dataset.galleryStops?.split(',')[act];
-      const url=new URL(lab.href);
-      url.searchParams.set('phase',p);
-      url.searchParams.set('experiment','v1:'+slug+':normal:'+step);
-      lab.href=url.pathname+url.search+url.hash;lab.dataset.phaseReady=p;
+      if(slug&&step!==undefined){
+        lab.href='/microcosm/'+slug+'/?phase='+p+'&experiment=v1:'+slug+':normal:'+step+'#mechanisms';
+        lab.dataset.phaseReady=p;
+      }
     }
     if(phase.value!==p)phase.value=p;
     const z=String(Math.round(view.zoom*100));

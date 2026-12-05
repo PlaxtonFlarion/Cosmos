@@ -18,8 +18,10 @@ export function mountNarrativeTimeline(root: HTMLElement, segments: number, draw
   const keyframeStep = max / segments;
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const portal=document.querySelector<HTMLElement>('[data-scale-portal]');
+  const requested=incomingPhase();
+  let handoff=requested!==undefined;
   const render = (progress: number) => {
-    if(portal)syncScaleLinks(portal,progress);
+    if(portal&&(handoff||progress!==0)){handoff=true;syncScaleLinks(portal,progress);}
     const value = Math.round(progress * max);
     const percent = Math.round(progress * 100) + '%';
     if (slider.value !== String(value)) slider.value = String(value);
@@ -59,10 +61,9 @@ export function mountNarrativeTimeline(root: HTMLElement, segments: number, draw
     reconcile();
   };
   // 仅主动点击启动播放；挂起或离屏后不自行恢复。
-  const requested=incomingPhase();
   if(requested!==undefined)slider.value=String(Math.round(requested*max));
   syncMotion();
-  slider.addEventListener('input', seek, { signal });
+  slider.addEventListener('input',()=>{handoff=true;seek();},{signal});
   button.addEventListener('click', () => {
     if (player.isPlaying()) player.pause();
     else if (eligible()) player.play();
