@@ -1,5 +1,6 @@
 ---
 import Symbol from './Symbol.astro';
+import BrandGallery from './BrandGallery.astro';
 import { universes } from '../content/universes';
 import { brandAct } from '../engine/brand-world';
 import { brandFilm } from '../content/brand-film';
@@ -75,6 +76,7 @@ const scenes = {
           <div class="voyage-film"><p class="eyebrow">THE FILM / 四幕演绎</p><div class="voyage-film-captions">{brandFilm[u.slug].map((cue,i)=><p data-film-cue={i} hidden={i!==initialAct}>{cue}</p>)}</div></div>
           <p class="voyage-question">{story.question}</p>
           <div class="voyage-actions">
+            <button type="button" data-gallery-open={u.slug} hidden>进入沉浸展厅 ⤢</button>
             <a class="action primary" href={'/macrocosm/' + u.slug + '/'}>进入完整故事 ↗</a>
             <a class="action" href={'/microcosm/' + u.slug + '/'}>探索技术 ↘</a>
           </div>
@@ -87,6 +89,7 @@ const scenes = {
     <p>六种现象，六种设计语言。同一旅程的另一端，等待你亲自拆解、实验与探索。</p>
     <a class="text-link" href="/microcosm/">深入微观宇宙 ↘</a>
   </div>
+  <BrandGallery/>
 </section>
 <script>
   import { createBrandStage } from '../engine/brand-stage';

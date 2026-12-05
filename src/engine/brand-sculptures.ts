@@ -1,3 +1,4 @@
+import type { InspectionView } from './brand-inspection';
 import { Group, Mesh, BufferGeometry, Float32BufferAttribute, ShaderMaterial, DoubleSide, Color, Points, AdditiveBlending, DynamicDrawUsage, Vector3 } from 'three';
 import { sculptBand, sculptCrystal, type BandOptions, type MeshData } from './brand-geometry';
 import type { BrandKind } from './brand-stage';
@@ -5,7 +6,7 @@ import { brandWorlds } from './brand-world';
 import { brandShot, brandOrigin, writeBrandParticle } from './brand-choreography.ts';
 import { brandVertex, brandFragment, dustVertex, dustFragment } from './shaders/brand';
 
-export type Sculpture = { root: Group; pose: (progress: number, x: number, y: number, ratio: number) => ReturnType<typeof brandShot>; dispose: () => void };
+export type Sculpture = { root: Group; pose: (progress: number, x: number, y: number, ratio: number, inspection?: InspectionView) => ReturnType<typeof brandShot>; dispose: () => void };
 
 /** 六种独立雕塑；每种在进入当前视口时生成，离开则释放旧几何。 */
 export function createSculpture(kind: BrandKind, color: string): Sculpture {
@@ -152,7 +153,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
   let shot = brandShot(kind,0);
   return {
     root,
-    pose(progress, x, y, ratio) {
+    pose(progress, x, y, ratio, inspection) {
       // 仅指针转动时不重复计算粒子与几何；直接改变全局观察姿态。
       if (progress !== lastProgress) {
         shot = brandShot(kind,progress);
@@ -178,7 +179,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
         lastProgress=progress;
       }
       dustMaterial.uniforms.uRatio.value=ratio;
-      root.rotation.set(shot.pitch-y*.34, shot.yaw+x*.54, shot.roll);
+      root.rotation.set(shot.pitch-y*.34+(inspection?.pitch??0), shot.yaw+x*.54+(inspection?.yaw??0), shot.roll);
       return shot;
     },
     dispose() {

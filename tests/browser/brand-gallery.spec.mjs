@@ -1,0 +1,61 @@
+import {test,expect} from '@playwright/test';
+
+test('原生沉浸展厅切换六章、独立观察、退出恢复首页焦点',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/#voyage-appserver');
+  const opener=page.locator('#voyage-appserver [data-gallery-open]');
+  await opener.click();
+  const dialog=page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  const stage=dialog.locator('[data-gallery-stage]');
+  for(const slug of ['appserver','memrix','framix','fabric','mind','aether']){
+    await dialog.locator('[data-gallery-select="'+slug+'"]').click();
+    await expect(dialog.locator('[data-gallery-panel="'+slug+'"]')).toBeVisible();
+    await expect(stage.locator('[data-gallery-mark="'+slug+'"]')).toBeVisible();
+    await expect(dialog.locator('[data-gallery-panel]:visible')).toHaveCount(1);
+    await expect(dialog.locator('[data-gallery-phase]')).toHaveValue('1000');
+  }
+  await dialog.getByRole('button',{name:'向右旋转'}).click();
+  await expect.poll(async()=>Number(await stage.getAttribute('data-gallery-yaw'))).toBeGreaterThan(.1);
+  await dialog.locator('[data-gallery-zoom]').fill('150');
+  await expect(stage).toHaveAttribute('data-gallery-zoom','1.500');
+  await dialog.locator('[data-gallery-phase]').fill('0');
+  await expect(dialog.locator('[data-gallery-panel]:visible [data-gallery-cue]:visible')).toHaveAttribute('data-gallery-cue','0');
+  await dialog.getByRole('button',{name:'复位视角'}).click();
+  await expect(stage).toHaveAttribute('data-gallery-yaw','0.000');
+  await expect(stage).toHaveAttribute('data-gallery-zoom','1.000');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(opener).toBeFocused();
+  await expect(page).toHaveURL(/#voyage-appserver$/);
+});
+
+test('共享 GPU 画布进入展厅并恢复，拖动旋转不改变演化进度',async({page},info)=>{
+  test.skip(info.project.name!=='桌面 Chromium','桌面 GPU 专项');
+  test.setTimeout(60_000);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/#voyage-appserver');
+  await page.locator('#voyage-appserver [data-gallery-open]').click();
+  const dialog=page.getByRole('dialog'),stage=dialog.locator('[data-gallery-stage]');
+  await expect(stage).toHaveAttribute('data-brand-ready','');
+  await expect(page.locator('.brand-webgl')).toHaveCount(1);
+  const box=await stage.boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.move(box.x+box.width*.4,box.y+box.height*.4);
+  await page.mouse.down();
+  await page.mouse.move(box.x+box.width*.65,box.y+box.height*.5,{steps:4});
+  await page.mouse.up();
+  await expect.poll(async()=>Math.abs(Number(await stage.getAttribute('data-gallery-yaw')))).toBeGreaterThan(.2);
+  await expect(stage).toHaveAttribute('data-brand-phase','1.000');
+  await stage.hover();
+  await page.mouse.wheel(0,-160);
+  await expect.poll(async()=>Number(await stage.getAttribute('data-gallery-zoom'))).toBeGreaterThan(1.1);
+  await dialog.locator('[data-gallery-select="memrix"]').click();
+  await expect(stage).toHaveAttribute('data-brand-world','light');
+  await expect(page.locator('.brand-webgl')).toHaveCount(1);
+  await dialog.getByRole('button',{name:/关闭展厅/}).click();
+  await expect(dialog).toBeHidden();
+  await page.locator('#voyage-appserver [data-brand-view]').scrollIntoViewIfNeeded();
+  await expect(page.locator('#voyage-appserver [data-brand-view]')).toHaveAttribute('data-brand-ready','');
+  await expect(page.locator('.brand-webgl')).toHaveCount(1);
+});

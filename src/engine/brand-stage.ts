@@ -1,9 +1,11 @@
 /** 轻量异步边界；首个可见标识才请求 WebGL 模块，最新输入覆盖尚未完成的加载。 */
+import type { InspectionView } from './brand-inspection.ts';
 import { brandKinds, type BrandKind } from './brand-choreography.ts';
 export type { BrandKind } from './brand-choreography.ts';
 export type BrandFrame = {
   host: HTMLElement; kind: BrandKind; color: string;
   width: number; height: number; progress: number; x: number; y: number;
+  inspection?: InspectionView;
 };
 export type BrandRenderer = { show: (frame: BrandFrame | null) => void; dispose: () => void };
 export function isBrandKind(value: string | undefined): value is BrandKind {

@@ -1,0 +1,51 @@
+---
+import { universes } from '../content/universes';
+import { brandFilm } from '../content/brand-film';
+import { chapterStories } from '../content/chapter-stories';
+import Symbol from './Symbol.astro';
+import '../styles/brand-gallery.css';
+---
+<dialog class="brand-gallery" data-brand-gallery aria-labelledby="gallery-title">
+  <div class="gallery-shell">
+    <header class="gallery-header">
+      <div><p class="eyebrow">COSMOS / SCULPTURE GALLERY</p><h2 id="gallery-title" data-gallery-title>宇宙雕塑展厅</h2></div>
+      <button type="button" data-gallery-close autofocus>关闭展厅 <span aria-hidden="true">×</span></button>
+    </header>
+    <nav class="gallery-nav" aria-label="展厅星域">
+      {universes.map(u=><button type="button" data-gallery-select={u.slug} aria-pressed="false" style={`--sector:${u.color}`}><span>{u.number}</span>{u.name}</button>)}
+    </nav>
+    <div class="gallery-body">
+      <div class="gallery-art">
+        <div class="gallery-stage" data-gallery-stage tabindex="0" role="group" aria-label="雕塑观察区域" aria-describedby="gallery-hint">
+          <span class="gallery-crosshair" aria-hidden="true"></span>
+          {universes.map(u=><div class="gallery-fallback" data-gallery-mark={u.slug} hidden><Symbol kind={u.symbol} instance="gallery"/></div>)}
+          <span class="gallery-axis" aria-hidden="true">X / Y / Z</span>
+        </div>
+        <p id="gallery-hint">拖动旋转 · 滚轮或双指缩放 · 方向键调整角度 · Home 复位。无 WebGL 或减少动效时使用矢量预览。</p>
+      </div>
+      <div class="gallery-console">
+        {universes.map(u=><section data-gallery-panel={u.slug} data-gallery-kind={u.symbol} data-gallery-color={u.color} data-gallery-title={u.name+' · '+u.title} hidden>
+          <p class="eyebrow">{u.en} / {u.theme}</p>
+          <h3>{chapterStories[u.slug].headline}</h3>
+          <div class="gallery-captions">{brandFilm[u.slug].map((cue,i)=><p data-gallery-cue={i} hidden>{cue}</p>)}</div>
+          <p class="gallery-description">{chapterStories[u.slug].bridge}</p>
+          <div class="gallery-links"><a href={'/macrocosm/'+u.slug+'/'}>完整故事 ↗</a><a href={'/microcosm/'+u.slug+'/'}>技术世界 ↘</a></div>
+        </section>)}
+        <div class="gallery-controls">
+          <label for="gallery-phase">形态演化 <span data-gallery-percent>100%</span></label>
+          <input id="gallery-phase" type="range" min="0" max="1000" step="1" value="1000" data-gallery-phase/>
+          <label for="gallery-zoom">观察距离（缩放）</label>
+          <input id="gallery-zoom" type="range" min="70" max="180" step="1" value="100" data-gallery-zoom/>
+          <div class="gallery-directions" role="group" aria-label="观察角度控制">
+            <button type="button" data-gallery-key="ArrowLeft" aria-label="向左旋转">←</button>
+            <button type="button" data-gallery-key="ArrowUp" aria-label="向上旋转">↑</button>
+            <button type="button" data-gallery-key="ArrowDown" aria-label="向下旋转">↓</button>
+            <button type="button" data-gallery-key="ArrowRight" aria-label="向右旋转">→</button>
+            <button type="button" data-gallery-reset>复位视角</button>
+          </div>
+        </div>
+        <div class="gallery-travel"><button type="button" data-gallery-prev>← 上一星域</button><button type="button" data-gallery-next>下一星域 →</button></div>
+      </div>
+    </div>
+  </div>
+</dialog>

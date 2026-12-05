@@ -1,3 +1,4 @@
+import { mountBrandGallery } from './brand-gallery.ts';
 import { brandAct } from './brand-world.ts';
 import { isBrandKind, type BrandFrame, type BrandRenderer } from './brand-stage.ts';
 
@@ -200,9 +201,15 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
     } }];
   });
 
+  const gallery=mountBrandGallery(root,schedule,signal,motion);
   function frame(now: number) {
     pending = 0;
     if (suspended || document.hidden || signal.aborted) return;
+    if(gallery?.open){
+      items.forEach(item=>item.pause());
+      brand?.show(gallery.frame());
+      return;
+    }
     const height = window.innerHeight;
     // 先批量读取布局，再更新属性，避免滚动帧内交错读写导致同步重排。
     const positions = items.map(item => ({ item, rect: item.section.getBoundingClientRect(), bounds: item.pointerBounds(), mark: item.markBounds() }));
@@ -242,9 +249,9 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
   function cancel() { if (pending) cancelAnimationFrame(pending); pending = 0; }
   window.addEventListener('scroll', schedule, { passive: true, signal });
   window.addEventListener('resize', schedule, { passive: true, signal });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { cancel(); items.forEach(item => item.pause()); brand?.show(null); } else schedule(); }, { signal });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { cancel(); gallery?.suspend(); items.forEach(item => item.pause()); brand?.show(null); } else schedule(); }, { signal });
   window.addEventListener('pagehide', event => {
-    suspended = true; cancel(); items.forEach(item => item.pause()); brand?.show(null);
+    suspended = true; cancel(); gallery?.suspend(); items.forEach(item => item.pause()); brand?.show(null);
     if (!event.persisted) { life.abort(); brand?.dispose(); }
   }, { signal });
   window.addEventListener('pageshow', event => { if (event.persisted) { suspended = false; schedule(); } }, { signal });

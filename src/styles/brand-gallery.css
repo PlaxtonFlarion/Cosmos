@@ -1,0 +1,53 @@
+/* 展厅进入原生 top layer，不用跨文档过渡或额外滚动动画。 */
+.brand-gallery { position:fixed; inset:0; margin:0; padding:0; width:100%; height:100%; max-width:none; max-height:none; border:0; background:#080b14; color:var(--ink); overflow:auto; overscroll-behavior:contain; }
+.brand-gallery:not([open]),.brand-gallery [hidden], [data-gallery-open][hidden] { display:none!important; }
+.brand-gallery::backdrop { background:#080b14; }
+html:has(.brand-gallery[open]) { overflow:hidden; scrollbar-gutter:stable; }
+.gallery-shell { min-height:100%; max-width:1800px; margin:auto; padding:clamp(16px,3vw,48px); display:flex; flex-direction:column; gap:18px; }
+.gallery-header { display:flex; justify-content:space-between; align-items:center; gap:16px; }
+.gallery-header h2 { font-weight:400; font-size:clamp(20px,3vw,38px); margin:8px 0; color:var(--chapter); }
+.gallery-header .eyebrow { margin:0; }
+.brand-gallery button, [data-gallery-open] { min-height:44px; font:inherit; color:var(--ink); background:#131d2b; border:1px solid var(--line); border-radius:6px; padding:8px 14px; cursor:pointer; }
+.gallery-header button { flex:none; }
+.gallery-header button span { margin-left:6px; font-size:20px; }
+.gallery-nav { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px; border-block:1px solid var(--line); padding:6px 0; }
+.gallery-nav button { display:flex; align-items:center; justify-content:center; gap:9px; background:transparent; border-color:transparent; min-width:0; overflow-wrap:anywhere; padding:6px 4px; font-size:clamp(11px,1.4vw,14px); }
+.gallery-nav button span { color:var(--muted); font-size:10px; }
+.gallery-nav button[aria-pressed="true"] { color:var(--sector); border-color:var(--sector); background:color-mix(in srgb,var(--sector) 9%,transparent); }
+.gallery-body { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(260px, .9fr); align-items:center; gap:clamp(20px,4vw,56px); flex:1; min-width:0; }
+.gallery-art { min-width:0; }
+.gallery-stage { isolation:isolate; position:relative; height:clamp(300px,65svh,820px); border:1px solid var(--line); border-radius:14px; background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--chapter) 10%,#0a1020),#080b14 68%); overflow:hidden; touch-action:none; user-select:none; cursor:grab; }
+.gallery-stage[data-dragging] { cursor:grabbing; }
+.gallery-stage:focus-visible { outline:2px solid var(--chapter); outline-offset:3px; }
+.gallery-stage .brand-webgl { position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; }
+.gallery-stage[data-brand-ready] .gallery-fallback { visibility:hidden; }
+.gallery-fallback { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; }
+.gallery-fallback .brand-symbol { width:min(55%,400px); height:min(55%,400px); --symbol-phase:var(--gallery-phase,1); transform:perspective(800px) rotateX(calc(var(--gallery-pitch,0) * -20deg)) rotateY(calc(var(--gallery-yaw,0)*45deg)) scale(var(--gallery-zoom,1)); }
+.gallery-crosshair { position:absolute; inset:12%; pointer-events:none; border:1px solid #a9bad516; border-radius:50%; }
+.gallery-axis { position:absolute; z-index:1; left:16px; bottom:16px; font-size:10px; letter-spacing:.24em; color:var(--muted); pointer-events:none; }
+#gallery-hint { font-size:12px; color:var(--muted); line-height:1.7; }
+.gallery-console { min-width:0; display:grid; gap:18px; align-content:center; }
+.gallery-console h3 { font-size:clamp(24px,3.2vw,42px); line-height:1.3; font-weight:400; color:var(--chapter); margin:14px 0; }
+.gallery-captions { min-height:4.4em; line-height:1.8; font-size:18px; }
+.gallery-description { color:var(--muted); line-height:1.8; }
+.gallery-links { display:flex; flex-wrap:wrap; gap:12px; }
+.gallery-links a { color:var(--chapter); text-decoration:underline; text-underline-offset:4px; padding:10px 0; }
+.gallery-controls { display:grid; gap:8px; border-block:1px solid var(--line); padding:16px 0; }
+.gallery-controls label { color:var(--muted); font-size:13px; }
+.gallery-controls label span { float:right; color:var(--chapter); }
+.gallery-controls input { min-width:0; width:100%; min-height:44px; margin:0; accent-color:var(--chapter); }
+.gallery-directions,.gallery-travel { display:flex; flex-wrap:wrap; gap:6px; }
+.gallery-directions button { padding:8px 12px; min-width:44px; }
+.gallery-travel { justify-content:space-between; }
+[data-gallery-open] { color:var(--chapter); background:transparent; border-color:var(--chapter); }
+@media(max-width:800px) {
+  .gallery-shell { gap:10px; }
+  .gallery-body { grid-template-columns:minmax(0,1fr); gap:12px; align-items:start; }
+  .gallery-stage { height:clamp(250px,43svh,480px); }
+  .gallery-nav { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .gallery-header h2 { overflow-wrap:anywhere; }
+  .gallery-console { gap:8px; }
+}
+
+/* 减少动效只关闭自动 GPU 演绎；展厅显式操作仍可改变静态预览姿态。 */
+@media(prefers-reduced-motion:reduce) { .gallery-fallback .brand-symbol { --symbol-phase:var(--gallery-phase,1)!important; } }

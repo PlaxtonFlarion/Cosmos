@@ -62,10 +62,12 @@ export function createBrandRenderer(): BrandRenderer {
         camera.updateProjectionMatrix();
         width=w; height=h; ratio=dpr;
       }
-      const signature = [key,w,h,dpr,frame.progress,frame.x,frame.y].join(':');
+      const signature = [key,w,h,dpr,frame.progress,frame.x,frame.y,frame.inspection?.yaw,frame.inspection?.pitch,frame.inspection?.zoom].join(':');
       if (signature !== last) {
-        const shot = sculpture?.pose(frame.progress,frame.x,frame.y,dpr);
+        const shot = sculpture?.pose(frame.progress,frame.x,frame.y,dpr,frame.inspection);
         if (shot) camera.position.z = shot.distance / Math.min(1,camera.aspect);
+        const zoom=frame.inspection?.zoom??1;
+        if(camera.zoom!==zoom){camera.zoom=zoom;camera.updateProjectionMatrix();}
         environment.pose(frame,camera.aspect);
         renderer.render(scene,camera);
         if (failed) throw new Error('标识 Shader 编译失败');
