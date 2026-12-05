@@ -34,3 +34,13 @@ test('五组世界融合端点精确，固定缓冲复用且逆序求值不依�
     }
   }
 });
+
+test('环形标志不重复首尾节点，双星桥初始保持分离',()=>{
+  for(const kind of ['orbit','time','connection'])for(const p of [0,.5,1]){
+    const out=new Float32Array(worldLandmarkCount*3);writeWorldLandmarks(out,kind,p);
+    const points=Array.from({length:worldLandmarkCount},(_,i)=>Array.from(out.slice(i*3,i*3+3),x=>Math.round(x*1e5)).join(':'));
+    assert.equal(new Set(points).size,worldLandmarkCount);
+  }
+  for(let i=48;i<56;i++)assert.ok(Math.abs(worldLandmark('connection',i,0)[0])>=1.4);
+  assert.ok(Math.abs(worldLandmark('connection',51,1)[0])<.25);
+});

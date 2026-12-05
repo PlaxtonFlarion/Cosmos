@@ -17,10 +17,10 @@ const tau=2*Math.PI;
  */
 export function worldLandmark(kind:BrandKind,index:number,raw:number):[number,number,number]{
   const p=clamp(raw),s=p*p*(3-2*p),g=Math.floor(index/8),t=(index%8)/7;
-  const u=t*2-1;
+  const u=t*2-1,azimuth=(index%8)*tau/8;
   switch(kind){
     case 'orbit':{
-      const angle=t*tau+g*.86+s*.62,r=1.18+g*.23+.18*(1-s);
+      const angle=azimuth+g*.86+s*.62,r=1.18+g*.23+.18*(1-s);
       return [r*Math.cos(angle),r*.64*Math.sin(angle),.9*Math.sin(angle)+g*.22-.66];
     }
     case 'light':{
@@ -28,7 +28,7 @@ export function worldLandmark(kind:BrandKind,index:number,raw:number):[number,nu
       return [u*1.8+.38,fan*(1.2+t*2.1),-.95+g*.28+t*.58];
     }
     case 'time':{
-      const angle=t*tau,r=1.05+g*.05;
+      const angle=azimuth,r=1.05+g*.05;
       return [r*Math.cos(angle)+(g-3)*(.19+.12*s),r*.75*Math.sin(angle), (g-3)*.48];
     }
     case 'space':{
@@ -40,8 +40,8 @@ export function worldLandmark(kind:BrandKind,index:number,raw:number):[number,nu
       return [r*Math.cos(angle),r*.76*Math.sin(angle),.75*Math.sin(t*Math.PI+g*.74)];
     }
     case 'connection':{
-      if(g===6)return [u*1.4,.26*Math.sin(t*Math.PI)*s,-.6+.8*t];
-      const sign=g<3?-1:1,angle=t*tau+g*.75+s*sign*.5,r=.48+(g%3)*.25;
+      if(g===6)return [(t<.5?-1:1)*(1.45-.22*s)*(1-s)+u*1.4*s,.26*Math.sin(t*Math.PI)*s,-.6+.8*t];
+      const sign=g<3?-1:1,angle=azimuth+g*.75+s*sign*.5,r=.48+(g%3)*.25;
       return [sign*(1.45-.22*s)+r*Math.cos(angle),r*.82*Math.sin(angle),.8*Math.sin(angle)+sign*.42];
     }
   }
