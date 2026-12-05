@@ -1,0 +1,7 @@
+/* 跨文档动效是渐进增强，仅在章节详情页引入；不接管真实链接。 */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .scale-mark { view-transition-name: var(--scale-name); }
+  ::view-transition-group(*) { animation-duration: 360ms; }
+  ::view-transition-group(root) { animation-duration: 220ms; }
+}

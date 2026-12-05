@@ -1,4 +1,5 @@
 import { universes, type Universe } from './universes.ts';
+import { chapterLinks } from './chapter-links.ts';
 
 /** 百分比坐标仅表达阅读旅程，不表示产品依赖或真实天体位置。 */
 export const atlasPositions = {
@@ -13,9 +14,7 @@ export const atlasPositions = {
 export const atlasSectors = universes.map(universe => ({
   universe,
   ...atlasPositions[universe.slug],
-  anchor: 'sector-' + universe.slug,
-  macro: '/macrocosm/' + universe.slug + '/',
-  micro: '/microcosm/' + universe.slug + '/',
+  ...chapterLinks(universe.slug),
 }));
 
 /** 按注册表顺序连接星域；不引入第二套章节顺序。 */

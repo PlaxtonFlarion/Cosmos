@@ -1,0 +1,52 @@
+---
+import { chapterLinks } from '../content/chapter-links';
+import type { Universe } from '../content/universes';
+import Symbol from './Symbol.astro';
+import '../styles/scale-transition.css';
+
+interface Props { universe: Universe; mode: 'macrocosm' | 'microcosm' }
+const { universe, mode } = Astro.props;
+const inward = mode === 'macrocosm';
+const links = chapterLinks(universe.slug);
+---
+<nav class="scale-portal" data-scale-portal={universe.slug} aria-label="尺度跃迁">
+  <div class="scale-mark" style={`--scale-name:scale-${universe.slug}`} aria-hidden="true">
+    <span class="scale-orbit"></span>
+    <Symbol kind={universe.symbol}/>
+  </div>
+  <div class="scale-copy">
+    <p class="eyebrow">SCALE TRANSITION / {universe.name}</p>
+    <p class="scale-direction">{inward ? '从星域到精密世界' : '从精密世界到星域'}</p>
+    <p class="scale-note">{inward ? '从艺术隐喻进入技术概念与实践。' : '回到同一星域，继续探索设计哲学。'}</p>
+    <div class="scale-actions">
+      <a class:list={['action', { primary: inward }]} href={inward ? links.micro : links.macro}>{inward ? '尺度跃迁 · 进入微观宇宙 ↘' : '返回宏观宇宙 ↗'}</a>
+      <a class="text-link" href={links.atlas}>返回所属星域 ↗</a>
+    </div>
+  </div>
+</nav>
+<style>
+  .scale-portal {
+    display: grid; grid-template-columns: 116px minmax(0, 1fr); align-items: center; gap: 24px;
+    max-width: 800px; padding: 24px; margin: 32px 0; border: 1px solid var(--line); border-radius: 20px;
+    background: radial-gradient(ellipse at 10% 50%, color-mix(in srgb, var(--chapter) 11%, transparent), transparent 58%), #0d1420;
+  }
+  .scale-mark {
+    width: 104px; height: 104px; position: relative; display: grid; place-items: center;
+    border-radius: 50%; color: var(--chapter);
+    background: radial-gradient(circle, color-mix(in srgb, var(--chapter) 15%, #080d18), #080d18 70%);
+    border: 1px solid color-mix(in srgb, var(--chapter) 45%, transparent);
+  }
+  .scale-orbit { position: absolute; inset: 8px; border: 1px dashed color-mix(in srgb, var(--chapter) 38%, transparent); border-radius: 50%; pointer-events: none; }
+  .scale-mark :global(.symbol) { width: 62px; height: 62px; float: none; margin: 0; }
+  .scale-copy { min-width: 0; }
+  .scale-copy p { margin: 0 0 10px; }
+  .scale-direction { font-size: clamp(19px, 3vw, 27px); color: var(--chapter); }
+  .scale-note { font-size: 14px; line-height: 1.8; color: var(--muted); }
+  .scale-actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .scale-actions .action { padding-inline: 16px; text-align: center; }
+  @media (max-width: 560px) {
+    .scale-portal { grid-template-columns: 1fr; gap: 16px; padding: 18px; }
+    .scale-mark { width: 84px; height: 84px; }
+    .scale-mark :global(.symbol) { width: 48px; height: 48px; }
+  }
+</style>
