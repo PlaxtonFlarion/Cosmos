@@ -1,11 +1,11 @@
 import {test,expect} from '@playwright/test';
 test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',async({page},testInfo)=>{
   test.skip(testInfo.project.name !== '桌面 Chromium','桌面 GPU 专项');
-  // 六章共十二张 GPU 截图；软件渲染 CI 的截图耗时不作为交互帧率阈值。
-  test.setTimeout(150_000);
+  // 六章共十八张 GPU 截图；软件渲染 CI 的截图耗时不作为交互帧率阈值。
+  test.setTimeout(210_000);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.addInitScript(()=>{
-    window.brandContexts=0;window.brandDraws=0;window.brandPointDraws=0;window.cinemaPointDraws=0;
+    window.brandContexts=0;window.brandDraws=0;window.brandPointDraws=0;window.cinemaPointDraws=0;window.brandTrailDraws=0;
     const get=HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext=function(kind,...args){
       if(this.classList.contains('brand-webgl')&&/^webgl/.test(kind)) window.brandContexts++;
@@ -14,6 +14,7 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
     const pointDraw=WebGL2RenderingContext.prototype.drawArrays;
     WebGL2RenderingContext.prototype.drawArrays=function(mode,...args){
       if(this.canvas.classList.contains('brand-webgl')&&mode===this.POINTS){window.brandPointDraws++;if(args[1]===56)window.cinemaPointDraws++;}
+      if(this.canvas.classList.contains('brand-webgl')&&mode===this.LINES&&args[1]===576)window.brandTrailDraws++;
       return pointDraw.call(this,mode,...args);
     };
     const draw=WebGL2RenderingContext.prototype.drawElements;
@@ -38,6 +39,12 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
     await expect(host).toHaveAttribute('data-brand-phase','0.000');
     await expect.poll(()=>page.evaluate(()=>window.brandPointDraws)).toBeGreaterThan(beforePoints);
     await host.screenshot({path:testInfo.outputPath(slug+'-origin-sculpture.png')});
+    const beforeTrails=await page.evaluate(()=>window.brandTrailDraws);
+    await slider.fill(String(Number(await slider.getAttribute('max'))/2));
+    await host.scrollIntoViewIfNeeded();
+    await expect(host).toHaveAttribute('data-brand-phase','0.500');
+    await expect.poll(()=>page.evaluate(()=>window.brandTrailDraws)).toBeGreaterThan(beforeTrails);
+    await host.screenshot({path:testInfo.outputPath(slug+'-formation-sculpture.png')});
     const formedPointDraws=await page.evaluate(()=>window.cinemaPointDraws);
     await slider.fill(await slider.getAttribute('max'));
     await host.scrollIntoViewIfNeeded();

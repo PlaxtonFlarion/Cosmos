@@ -95,3 +95,25 @@ void main(){
   #include <colorspace_fragment>
 }
 `;
+
+/** 三维运动光迹：沿真实解析粒子路径，以尾端权重混合章节色与白色头光。 */
+export const trailVertex = `
+attribute float aWeight;
+varying float vWeight;
+void main(){
+  vWeight=aWeight;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
+}
+`;
+export const trailFragment = `
+uniform vec3 uTint;
+uniform vec3 uAccent;
+uniform float uTrailOpacity;
+varying float vWeight;
+void main(){
+  vec3 color=mix(uAccent,uTint,smoothstep(.15,.8,vWeight));
+  color=mix(color,vec3(.94,.97,1.0),pow(vWeight,5.0)*.55);
+  gl_FragColor=vec4(color,vWeight*uTrailOpacity*.48);
+  #include <colorspace_fragment>
+}
+`;

@@ -1,12 +1,13 @@
 import type { InspectionView } from './brand-inspection';
-import { Group, Mesh, BufferGeometry, Float32BufferAttribute, ShaderMaterial, DoubleSide, Color, Points, AdditiveBlending, DynamicDrawUsage, Vector3, Vector4 } from 'three';
+import { Group, Mesh, BufferGeometry, Float32BufferAttribute, ShaderMaterial, DoubleSide, Color, Points, AdditiveBlending, DynamicDrawUsage, Vector3, Vector4, LineSegments } from 'three';
 import type { MeshData } from './brand-geometry';
 import { artRibbon,cutCrystal,partFormation,type ArtRibbon } from './brand-art';
 import type { BrandKind } from './brand-stage';
 import { brandWorlds, cinemaLight } from './brand-world';
 import { brandShot, brandOrigin } from './brand-choreography.ts';
 import { surfaceSampler, surfaceBirth, writeMorphParticle } from './brand-morph';
-import { brandVertex, brandFragment, dustVertex, dustFragment } from './shaders/brand';
+import { trailCount,trailVertices,trailWeights,trailOpacity,writeMorphTrail } from './brand-trails';
+import { brandVertex, brandFragment, dustVertex, dustFragment, trailVertex, trailFragment } from './shaders/brand';
 
 export type Sculpture = { root: Group; pose: (progress: number, x: number, y: number, ratio: number, inspection?: InspectionView) => ReturnType<typeof brandShot>; focus: (distance:number)=>void; dispose: () => void };
 
@@ -151,6 +152,14 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
   const dust = new Points(dustGeometry,dustMaterial);
   dust.frustumCulled=false;
   root.add(dust);
+  // 单个固定缓冲的光迹层，真实深度遮挡；不依赖上一帧，也不增加常驻循环。
+  const trailGeometry=new BufferGeometry();
+  const trailPosition=new Float32BufferAttribute(new Float32Array(trailVertices*3),3).setUsage(DynamicDrawUsage);
+  trailGeometry.setAttribute('position',trailPosition);
+  trailGeometry.setAttribute('aWeight',new Float32BufferAttribute(trailWeights(),1));
+  const trailMaterial=new ShaderMaterial({vertexShader:trailVertex,fragmentShader:trailFragment,transparent:true,depthTest:true,depthWrite:false,blending:AdditiveBlending,
+    uniforms:{uTint:{value:tint.clone()},uAccent:{value:new Color(profile.accent)},uTrailOpacity:{value:0}}});
+  const trails=new LineSegments(trailGeometry,trailMaterial);trails.frustumCulled=false;trails.visible=false;root.add(trails);
   const samples = Array.from({length:count},(_,i)=>{
     const k=i%parts.length,part=parts[k];
     const target=samplers[k](Math.floor(i/parts.length),Math.ceil((count-k)/parts.length));
@@ -177,6 +186,9 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
           part.updateMatrix();
         });
         dust.visible = shot.dust > .001;
+        const opacity=trailOpacity(shot.gather,shot.dust);
+        trails.visible=opacity>.001;
+        trailMaterial.uniforms.uTrailOpacity.value=opacity;
         if (dust.visible) {
           for (let i=0;i<count;i++) {
             const sample = samples[i];
@@ -184,6 +196,16 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
             writeMorphParticle(position.array as Float32Array,i*3,kind,sample.origin,target.x,target.y,target.z,shot.gather,i);
           }
           position.needsUpdate=true;
+          if(trails.visible){
+            for(let i=0;i<trailCount;i++){
+              // 每四个粒子取一个，并轮换余数，避免只采样偶数分支或固定部件。
+              const index=i*4+Math.floor(i/6)%4;
+              const sample=samples[index];
+              target.copy(sample.target).applyMatrix4(sample.part.matrix);
+              writeMorphTrail(trailPosition.array as Float32Array,i,kind,sample.origin,target.x,target.y,target.z,shot.gather,index);
+            }
+            trailPosition.needsUpdate=true;
+          }
         }
         const light=cinemaLight(kind,progress);
         for (const surface of [metal,dark,crystal]) {surface.uniforms.uFormation.value=shot.solid;surface.uniforms.uCinema.value.set(...light);}
@@ -198,6 +220,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
     dispose() {
       geometry.forEach(g => g.dispose());
       dustGeometry.dispose(); dustMaterial.dispose();
+      trailGeometry.dispose();trailMaterial.dispose();
       metal.dispose(); dark.dispose(); crystal.dispose();
     },
   };
