@@ -1,6 +1,7 @@
 import type { InspectionView } from './brand-inspection';
 import { Group, Mesh, BufferGeometry, Float32BufferAttribute, ShaderMaterial, DoubleSide, Color, Points, AdditiveBlending, DynamicDrawUsage, Vector3, Vector4 } from 'three';
-import { sculptBand, sculptCrystal, type BandOptions, type MeshData } from './brand-geometry';
+import type { MeshData } from './brand-geometry';
+import { artRibbon,cutCrystal,partFormation,type ArtRibbon } from './brand-art';
 import type { BrandKind } from './brand-stage';
 import { brandWorlds, cinemaLight } from './brand-world';
 import { brandShot, brandOrigin, writeBrandParticle } from './brand-choreography.ts';
@@ -38,13 +39,13 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
     parts.push(node);
     return node;
   }
-  const band = (options: BandOptions, surface = metal) => mesh(sculptBand(options), surface);
-  const gem = (radius: number, top: number, bottom: number, sides = 5, surface = crystal) => mesh(sculptCrystal(radius, top, bottom, sides), surface);
+  const band = (form:ArtRibbon, variant=0, surface=metal) => mesh(artRibbon(form,variant),surface);
+  const gem = (radius: number, top: number, bottom: number, sides = 5, surface = crystal) => mesh(cutCrystal(radius, top, bottom, sides), surface);
   let articulate: (phase: number) => void;
   switch (kind) {
     case 'orbit': {
-      const a = band({ radius: .91, width: .27, depth: .13, arc: Math.PI * 1.83, wave: .13, twist: .5 });
-      const b = band({ radius: .92, width: .23, depth: .17, arc: Math.PI * 1.82, start: Math.PI, wave: .09 }, dark);
+      const a = band('orbit');
+      const b = band('orbit',1,dark);
       const nucleus = gem(.3, .37, .37, 8, crystal);
       articulate = phase => {
         a.rotation.set(.65 + phase * .43, -.48, phase * 1.4 - .7);
@@ -54,8 +55,8 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
       break;
     }
     case 'light': {
-      const core = gem(.76, 1.14, .86, 3);
-      const lens = band({radius: .89, width: .085, depth: .055, arc: Math.PI*1.24, start: -1.45}, metal);
+      const core = gem(.67, 1.02, .78, 3);
+      const lens = band('light');
       const shards = Array.from({length: 4}, (_, i) => gem(.14 + i*.025, .37, .22, 3, i%2 ? metal : crystal));
       articulate = phase => {
         core.rotation.set(.16, phase * 1.1 - .55, -.17);
@@ -70,7 +71,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
       break;
     }
     case 'time': {
-      const frames = Array.from({length:3}, (_,i) => band({radius:.67, width:.24,depth:.115,squareness:.36,arc:Math.PI*1.82,start:.13}, i===0 ? metal : i===1 ? crystal : dark));
+      const frames = Array.from({length:3}, (_,i) => band('time',i,i===0 ? metal : i===1 ? crystal : dark));
       const trace = gem(.14,.21,.21,4,crystal);
       articulate = phase => {
         frames.forEach((frame,i) => {
@@ -84,17 +85,18 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
       break;
     }
     case 'space': {
-      const weave = band({radius:.91,width:.32,depth:.10,wave:.23,twist:1});
-      const counter = band({radius:.75,width:.28,depth:.10,wave:.18,twist:1,start:Math.PI/2},crystal);
+      const weave = band('space');
+      const counter = band('space',1,crystal);
       articulate = phase => {
         weave.rotation.set(.38+phase*.75, -.35, phase*.95-.45);
         counter.rotation.set(-.62+phase*.29,.82,-phase*.82+.4);
+        counter.position.z=-.12;
       };
       break;
     }
     case 'mind': {
-      const gate = band({radius:.45,width:.15,depth:.17,squareness:.68},metal);
-      const crystals = Array.from({length:3}, (_,i) => gem(.29,.62,.34,4,i===0?crystal:metal));
+      const gate = band('mind');
+      const crystals = Array.from({length:3}, (_,i) => gem(.23,.61,.27,6,i===0?crystal:metal));
       const core = gem(.17,.24,.24,5,crystal);
       articulate = phase => {
         gate.rotation.set(.24,-.2,phase*.8);
@@ -109,9 +111,9 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
       break;
     }
     case 'connection': {
-      const left = band({radius:.57,width:.23,depth:.15,arc:Math.PI*1.65,start:.45});
-      const right = band({radius:.57,width:.23,depth:.15,arc:Math.PI*1.65,start:Math.PI+.45},crystal);
-      const bridge = band({radius:.46,width:.12,depth:.095,arc:Math.PI*.94,start:.12,wave:.07},dark);
+      const left = band('connection');
+      const right = band('connection',1,crystal);
+      const bridge = band('bridge',0,dark);
       const signal = gem(.12,.18,.18,5,crystal);
       articulate = phase => {
         const gap = .78-phase*.24;
@@ -120,7 +122,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
         left.rotation.set(.32, -.3, -.2-phase*.3);
         right.rotation.set(-.37,.42,.25+phase*.3);
         bridge.rotation.set(.15,-.4,phase*.4);
-        bridge.scale.set(1.1+gap,.60,1);
+        bridge.scale.set(.65+gap*.5,.85,1);
         signal.position.set(-gap+2*gap*phase,.18-.36*phase,.36);
         signal.rotation.y = phase*4;
       };
@@ -160,7 +162,13 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
         shot = brandShot(kind,progress);
         for (const part of parts) part.scale.setScalar(1);
         articulate(progress);
-        for (const part of parts) part.updateMatrix();
+        // 先完成各部件当前真实变换，再采样粒子目标，避免粒子落到未缩放的轮廓。
+        parts.forEach((part,i)=>{
+          const growth=partFormation(kind,i,shot.solid);
+          part.visible=growth>.001;
+          part.scale.multiplyScalar(.04+.96*growth);
+          part.updateMatrix();
+        });
         dust.visible = shot.dust > .001;
         if (dust.visible) {
           for (let i=0;i<count;i++) {
@@ -169,11 +177,6 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
             writeBrandParticle(position.array as Float32Array,i*3,sample.origin,target.x,target.y,target.z,shot.gather,i);
           }
           position.needsUpdate=true;
-        }
-        const scale = .08 + .92 * shot.solid;
-        for (const part of parts) {
-          part.visible = shot.solid > .001;
-          part.scale.multiplyScalar(scale);
         }
         const light=cinemaLight(kind,progress);
         for (const surface of [metal,dark,crystal]) {surface.uniforms.uFormation.value=shot.solid;surface.uniforms.uCinema.value.set(...light);}
