@@ -3,7 +3,7 @@ import LightTimeline from './LightTimeline.astro';
 import LightField from './LightField.astro';
 import { lightStages } from '../content/light-stages';
 ---
-<section class="section light-stages" aria-labelledby="light-stages-title">
+<section class="section light-stages narrative-stages" aria-labelledby="light-stages-title">
   <p class="eyebrow">LIGHT / FOUR MOVEMENTS</p>
   <h2 id="light-stages-title">光如何留下痕迹</h2>
   <p class="lead">沿着微光的旅程，展开四个叙事片段。这是艺术隐喻，而非物理实验或产品测量数据。</p>
@@ -20,11 +20,3 @@ import { lightStages } from '../content/light-stages';
     ))}
   </ol>
 </section>
-<style>
-  .light-stages ol { list-style: none; padding: 0; max-width: 720px; margin: 32px 0; }
-  .light-stages li { border-top: 1px solid var(--line); }
-  .light-stages li:last-child { border-bottom: 1px solid var(--line); }
-  .light-stages summary { cursor: pointer; padding: 18px 8px; color: var(--chapter); font-size: 18px; }
-  .light-stages summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .light-stages details p { color: var(--muted); line-height: 1.9; margin: 0; padding: 0 8px 24px; }
-</style>

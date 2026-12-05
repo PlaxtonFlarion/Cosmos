@@ -12,6 +12,8 @@ AppServer 五阶段叙事采用独立的内容模块 `src/content/gravity-stages
 
 Memrix 采用独立的 `light-stages.ts`、纯数学 `light-field.ts` 与 `LightStages` / `LightField` 组件，通过发光、传播、衰减、观测四个关键画面表现定向波前和接收端。复用静态 HTML 与 SVG 的技术路径而非引力几何；无脚本阅读及键盘展开优先。`lightFieldAt` 以固定五个波前槽位插值；`LightTimeline` 与 `GravityTimeline` 共同调用 `narrative-timeline.ts`，统一帧调度、滑块、主动播放、可见性及动效偏好；场景绘制回调仅返回阶段标题。Memrix 的滑块使用 300 刻度以精确表达三个等分区间，界面显示归一化百分比。Horizon WebGL 生命周期暂不合并。
 
+Framix 采用 `time-stages.ts`、纯数学 `time-field.ts` 及独立 TimeField/TimeTimeline/TimeStages 组件，固定六个切片，光点沿折线轨迹连续插值，回溯阶段反向移动。复用已有时间轴运行时及 300 刻度；静态画面不依赖客户端脚本。三章共用 `src/styles/narrative.css`，由宏观详情路由引入，保留原场景选择器与可访问名称；各 SVG 场景画面样式独立。
+
 ## 模块依赖约束
 
 内容层仅依赖内容层；Shader 和纯渲染规则仅依赖纯逻辑模块；渲染场景可依赖引擎内部模块及 Three.js，但不得反向依赖内容、页面或布局。使用现有 TypeScript 解析器检查内容与引擎的静态导入、重导出、动态导入及循环依赖，纳入现有单元测试门禁。此检查不等同于完整 Astro 页面依赖图或 DOM 全局变量纯度检查，新增边界随真实场景演进。

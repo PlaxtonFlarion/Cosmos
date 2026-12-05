@@ -2,7 +2,7 @@
 import LightField from './LightField.astro';
 import { lightStages } from '../content/light-stages';
 ---
-<section class="light-timeline" data-light-timeline hidden aria-labelledby="light-timeline-title">
+<section class="light-timeline narrative-timeline" data-light-timeline hidden aria-labelledby="light-timeline-title">
   <h3 id="light-timeline-title">光学时间轴</h3>
   <p class="lead">沿着微光的旅程拖动进度，或主动播放；离开画面时停止。</p>
   <LightField stage="emission" timeline/>
@@ -45,15 +45,3 @@ import { lightStages } from '../content/light-stages';
   }
 </script>
 
-<style>
-  .light-timeline { max-width: 720px; margin: 32px 0; padding: 20px; border: 1px solid var(--line); border-radius: 16px; }
-  .light-timeline h3 { margin: 0 0 12px; }
-  .light-timeline label { color: var(--muted); font-size: 14px; }
-  .light-timeline input { display: block; width: 100%; min-height: 44px; margin: 0; accent-color: var(--accent); }
-  .light-timeline input:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-  .stage-markers { display: flex; justify-content: space-between; gap: 4px; color: var(--muted); font-size: 12px; }
-  .timeline-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
-  .timeline-controls button { color: var(--ink); cursor: pointer; }
-  .timeline-controls button:disabled { opacity: .55; cursor: default; }
-  .timeline-status { margin: 0; color: var(--chapter); font-variant-numeric: tabular-nums; }
-</style>

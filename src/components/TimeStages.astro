@@ -1,0 +1,22 @@
+---
+import TimeTimeline from './TimeTimeline.astro';
+import TimeField from './TimeField.astro';
+import { timeStages } from '../content/time-stages';
+---
+<section class="section time-stages narrative-stages" aria-labelledby="time-stages-title">
+  <p class="eyebrow">TIME / FOUR MOVEMENTS</p>
+  <h2 id="time-stages-title">时间如何成为轨迹</h2>
+  <p class="lead">展开四个时间片段，观察瞬间与连续变化的关系。这是艺术隐喻，而非真实时间实验。</p>
+  <TimeTimeline/>
+  <ol>
+    {timeStages.map((stage, index) => (
+      <li>
+        <details open={index === 0}>
+          <summary>{String(index + 1).padStart(2, '0')} · {stage.title}</summary>
+          <TimeField stage={stage.id}/>
+          <p>{stage.description}</p>
+        </details>
+      </li>
+    ))}
+  </ol>
+</section>

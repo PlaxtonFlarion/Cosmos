@@ -2,7 +2,7 @@
 import GravityField from './GravityField.astro';
 import { gravityStages } from '../content/gravity-stages';
 ---
-<section class="gravity-timeline" data-gravity-timeline hidden aria-labelledby="gravity-timeline-title">
+<section class="gravity-timeline narrative-timeline" data-gravity-timeline hidden aria-labelledby="gravity-timeline-title">
   <h3 id="gravity-timeline-title">引力时间轴</h3>
   <p class="lead">拖动进度，观察星尘在五个阶段之间连续变化。可主动播放或暂停，离开画面时停止。</p>
   <GravityField stage="chaos" timeline/>
@@ -52,15 +52,3 @@ import { gravityStages } from '../content/gravity-stages';
   }
 </script>
 
-<style>
-  .gravity-timeline { max-width: 720px; margin: 32px 0; padding: 20px; border: 1px solid var(--line); border-radius: 16px; }
-  .gravity-timeline h3 { margin: 0 0 12px; }
-  .gravity-timeline label { color: var(--muted); font-size: 14px; }
-  .gravity-timeline input { display: block; width: 100%; min-height: 44px; margin: 0; accent-color: var(--accent); }
-  .gravity-timeline input:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-  .stage-markers { display: flex; justify-content: space-between; gap: 4px; color: var(--muted); font-size: 12px; }
-  .timeline-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
-  .timeline-controls button { color: var(--ink); cursor: pointer; }
-  .timeline-controls button:disabled { opacity: .55; cursor: default; }
-  .timeline-status { margin: 0; color: var(--chapter); font-variant-numeric: tabular-nums; }
-</style>
