@@ -34,7 +34,7 @@
 @media(max-width:650px){.chapter-opening{grid-template-columns:1fr;gap:18px;}.chapter-prelude{padding-top:136px;}.chapter-translation{font-size:12px;}.chapter-coordinate span{letter-spacing:.04em;}.chapter-index .chapter h3{font-size:25px;}}
 
 /* GENESIS：全站共用的艺术坐标、编辑式排版与材质层级。 */
-:root{--cosmos-reading:38em;--cosmos-measure:1.85;--cosmos-gutter:clamp(20px,5vw,64px);--cosmos-line:color-mix(in srgb,var(--chapter,var(--accent)) 34%,var(--line));--cosmos-surface:#101827}
+:root{--cosmos-reading:38em;--cosmos-measure:1.85;--cosmos-gutter:clamp(20px,5vw,64px);--cosmos-surface:#101827}
 .section h2,.page-head h1,.chapter-opening-copy h1{text-wrap:balance}
 .lead,.chapter-opening-story,.essay-grid p{max-width:var(--cosmos-reading);line-height:var(--cosmos-measure)}
  .art-signature{display:grid;grid-template-columns:clamp(74px,9vw,118px) minmax(0,1fr);align-items:center;gap:clamp(12px,2vw,24px);margin:24px 0 0;padding:18px 0;border-block:1px solid var(--line);min-width:0;background:linear-gradient(var(--art-angle),color-mix(in srgb,var(--chapter) 5%,transparent),transparent)}
@@ -51,7 +51,8 @@
 /* 六章 SVG 辅助场景的共享边框与尺寸。 */
 :is(.gravity-field,.light-field,.time-field,.space-field,.mind-field,.connection-field){display:block;width:100%;height:auto;margin-bottom:16px;border:1px solid var(--line);border-radius:12px}
 
-/* 共同展览语言：可识别的焦点、清晰的文字链接及不依赖颜色的选中状态。 */
+/* 共同展览语言：品牌色在各自章节作用域内解析，避免继承根节点已计算的默认色。 */
+:is(.detail,.voyage-chapter,.brand-gallery){--cosmos-line:color-mix(in srgb,var(--chapter,var(--accent)) 34%,var(--line));}
 :where(.detail,.voyage,.brand-gallery) :is(a,button,input):focus-visible{outline-color:var(--chapter,var(--accent));outline-offset:3px}
 :is(.voyage-nav,.chapter-rail,.gallery-nav) [aria-current],.gallery-nav [aria-pressed=true]{font-weight:650}
 :is(.scale-actions,.gallery-links,.voyage-actions) a{min-width:0;overflow-wrap:anywhere}
