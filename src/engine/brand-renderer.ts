@@ -8,6 +8,7 @@ import {createGpuTiming} from './gpu-timing';
 import {cinemaRig,blendRig} from './brand-world';
 import {blendDimensionOptics} from './dimension-lens';
 import {traversalCamera,traversalFlight} from './traversal-camera';
+import {radianceState} from './radiance';
 import { brandOptics,cinemaFraming,blendFraming,framingOffset } from './brand-choreography';
 import type { BrandFrame, BrandRenderer } from './brand-stage';
 
@@ -108,10 +109,8 @@ export function createBrandRenderer(): BrandRenderer {
           transition=p.mix;
           framing=blendFraming(framing,cinemaFraming(target.kind,1,camera.aspect),transition);
           rig=blendRig(rig,cinemaRig(target.kind,1),transition);
-          fusion.light(rig);
           pair[0].root.visible=p.source>.001;pair[1].root.visible=p.target>.001;
           pair[0].reveal(p.source);pair[1].reveal(p.target);
-          pair.forEach(item=>item.light(rig));
         }
         // 航行使用实际相机位置与正交上方向，而非仅旋转雕塑或背景。
         const flight=traversalFlight(frame.kind,frame.progress,target?.kind,Boolean(frame.inspection));
@@ -127,8 +126,10 @@ export function createBrandRenderer(): BrandRenderer {
           camera.fov=optics.fov;camera.zoom=zoom;camera.far=far;camera.filmOffset=0;
           camera.setViewOffset(w,h,offsetX,offsetY,w,h);
         }
-        sculpture?.focus(optics.focus,framing[2]);sculpture?.light(rig);
-        environment.pose(frame,camera.aspect,optics.distance,optics.focus,dpr,rig,transition,framing,camera.projectionMatrix.elements[0],camera.projectionMatrix.elements[5],flight);
+        const radiance=radianceState(frame.kind,target?1:frame.progress,target?.kind,transition);
+        sculpture?.focus(optics.focus,framing[2]);sculpture?.light(rig,radiance);
+        if(target){fusion?.light(rig,radiance);pair?.forEach(item=>item.light(rig,radiance));}
+        environment.pose(frame,camera.aspect,optics.distance,optics.focus,dpr,rig,transition,framing,camera.projectionMatrix.elements[0],camera.projectionMatrix.elements[5],flight,radiance);
         drawnQuality=quality.name;
         const gpuMs=timing.begin(performance.now());
         let cpuMs:number|null=null;

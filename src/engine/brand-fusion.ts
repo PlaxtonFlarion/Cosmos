@@ -1,5 +1,7 @@
 import {BufferGeometry,Float32BufferAttribute,Mesh,ShaderMaterial,DoubleSide,Color,Vector4,DynamicDrawUsage} from 'three';
 import type {LightRig} from './brand-world';
+import type {Radiance} from './radiance';
+import {radianceGLSL} from './shaders/radiance';
 import {fusionCount,fusionPhase} from './brand-fusion-model';
 /** 一张可复用的三角面流；端点来自真实实体，不增加纹理或独立上下文。 */
 export function createBrandFusion(){
@@ -17,7 +19,7 @@ export function createBrandFusion(){
   geometry.setAttribute('aCenterFrom',centerFrom);geometry.setAttribute('aCenterTo',centerTo);
   const material=new ShaderMaterial({
     side:DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true,
-    uniforms:{uMix:{value:0},uArc:{value:0},uOpacity:{value:0},uFocus:{value:5.8},uAperture:{value:.5},uRig:{value:new Vector4(0,0,1,.25)},uFrom:{value:new Color()},uTo:{value:new Color()}},
+    uniforms:{uMix:{value:0},uArc:{value:0},uOpacity:{value:0},uFocus:{value:5.8},uAperture:{value:.5},uRig:{value:new Vector4(0,0,1,.25)},uRadiance:{value:new Vector4(.08,.2,.4,1)},uFrom:{value:new Color()},uTo:{value:new Color()}},
     vertexShader:`
       attribute vec3 aTo;attribute vec3 aArc;attribute vec3 aCenterFrom;attribute vec3 aCenterTo;
       uniform float uMix;uniform float uArc;
@@ -25,16 +27,19 @@ export function createBrandFusion(){
       void main(){vec3 center=mix(aCenterFrom,aCenterTo,uMix);vec3 p=mix(position,aTo,uMix);vec4 view=modelViewMatrix*vec4(center+(p-center)*(1.+2.2*uArc)+aArc*uArc,1.);vView=view.xyz;gl_Position=projectionMatrix*view;}
     `,
     fragmentShader:`
+      ${radianceGLSL}
       uniform float uMix;uniform float uOpacity;uniform float uFocus;uniform float uAperture;uniform vec4 uRig;uniform vec3 uFrom;uniform vec3 uTo;
       varying vec3 vView;
       void main(){
         vec3 crossN=cross(dFdx(vView),dFdy(vView));
         vec3 n=crossN*inversesqrt(max(dot(crossN,crossN),1e-12));
         float light=.22+.68*abs(dot(n,uRig.xyz))+.22*uRig.w;
+        float facing=abs(dot(n,normalize(-vView)));
         vec3 color=mix(uFrom,uTo,uMix)*light+vec3(.35)*pow(abs(n.z),4.);
+        color+=radianceSpectrum(facing,.5)*radianceFresnel(facing,uRadiance.x)*.22;
         float defocus=smoothstep(.1,1.5,abs(-vView.z-uFocus))*uAperture;
         color=mix(color,color*.64+mix(uFrom,uTo,uMix)*.08,defocus*.4);
-        gl_FragColor=vec4(color,uOpacity*(1.0-defocus*.20));
+        gl_FragColor=vec4(radianceTone(color,.85),uOpacity*(1.0-defocus*.20));
         #include <colorspace_fragment>
       }
     `,
@@ -51,7 +56,7 @@ export function createBrandFusion(){
       }
       material.uniforms.uFrom.value.set(a);material.uniforms.uTo.value.set(b);},
     focus(distance:number,aperture:number){material.uniforms.uFocus.value=distance;material.uniforms.uAperture.value=aperture;},
-    light(rig:LightRig){material.uniforms.uRig.value.set(...rig);},
+    light(rig:LightRig,radiance:Radiance){material.uniforms.uRig.value.set(...rig);material.uniforms.uRadiance.value.set(...radiance);},
     pose(progress:number){const p=fusionPhase(progress);material.uniforms.uMix.value=p.mix;material.uniforms.uArc.value=p.arc;material.uniforms.uOpacity.value=p.opacity;root.visible=p.opacity>.001;return p;},
     dispose(){geometry.dispose();material.dispose();}
   };

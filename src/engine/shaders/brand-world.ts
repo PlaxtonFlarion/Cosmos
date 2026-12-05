@@ -1,3 +1,4 @@
+import {radianceGLSL} from './radiance';
 /** 一次屏幕空间绘制呈现六种独立宇宙环境；不使用纹理、后处理或多渲染目标。 */
 export const worldVertex = `
 varying vec2 vUv;
@@ -7,6 +8,7 @@ void main(){
 }
 `;
 export const worldFragment = `
+${radianceGLSL}
 uniform float uMode;
 uniform float uNextMode;
 uniform float uTransition;
@@ -155,8 +157,8 @@ void main(){
   float distantWeight=.42+.30*uDimension.x-.18*uDimension.z;
   float cloud=mix(nearCloud,farCloud,distantWeight);
   // 非射线步进的解析雾层；以各章光场作为散射源，避免额外全屏通道。
-  float veil=1.0-exp(-uCinema.y*(.18+cloud*.82)*max(0.0,field));
-  float halation=1.0-exp(-uCinema.z*max(0.0,field+detail*.25));
+  float veil=1.0-exp(-uCinema.y*(.18+cloud*.82)*max(0.0,field)*(.72+.56*uRadiance.z));
+  float halation=1.0-exp(-uCinema.z*max(0.0,field+detail*.25)*(.86+.28*uRadiance.z));
   float farStars=star(farQ,29.0*uLayerSpace.y)*(.28+.32*uDimension.x);
   float nearStars=star(nearQ+13.0,16.0*uLayerSpace.z)*(.42+.32*uDimension.z);
   // 远处柔雾与近处细纤维使用现有两次噪声采样；前景密度调制中景散射。
@@ -174,7 +176,8 @@ void main(){
   // 场域实体色面保留中央主雕塑留白，避免遮盖主体及提高全屏亮度。
   color+=mix(spectral,tint,.46)*shape.z*(.08+.12*farCloud)*surround*(.72+.28*uDimension.y);
   color+=accent*distantAir*.012*vignette+tint*(farStars*(1.0-uFraming.z*.30)+nearStars)*.22;
-  color+=spectral*veil*.15+mix(spectral,tint,.36)*halation*.085;
+  vec3 spectrum=radianceSpectrum(clamp(length(q)*.45,0.0,1.0),.45);
+  color+=spectral*veil*.15+mix(spectral,tint,.36)*spectrum*halation*.085;
   color+=mix(spectral,tint,.24)*depthVeil*.11+mix(tint,vec3(.88,.94,1.0),.34)*scatterBand*.065;
   color+=mix(accent,tint,.35)*wash*(.025+.055*uRig.w);
   color+=mix(spectral,tint,.55)*curtain*(.032+.032*uDimension.z);
@@ -182,7 +185,7 @@ void main(){
   float flightLine=pow(.5+.5*cos(atan(q.y,q.x+.0001)*11.0+length(q)*2.4),7.0);
   color+=mix(spectral,tint,.48)*flightLine*surround*uTraversal.w*.16;
   color*=uCinema.x;
-  color=color/(1.0+color*.36);
+  color=radianceTone(color,1.0);
   float alpha=fade*(.45+.48*vignette);
   gl_FragColor=vec4(color,alpha);
   #include <colorspace_fragment>
@@ -245,6 +248,7 @@ void main(){
 }
 `;
 export const structureFragment = `
+${radianceGLSL}
 uniform vec3 uTint;
 uniform vec4 uRig;
 uniform vec4 uCinema;
@@ -265,7 +269,8 @@ void main(){
   // 既有跨截面坐标同时区分边缘与脊线，分面法线提供真实的亮暗材质。
   float edge=pow(abs(vField.x*2.0-1.0),8.0);
   float ridge=pow(1.0-abs(vField.x*2.0-1.0),12.0);
-  float grazing=pow(clamp(1.0-abs(dot(normal,normalize(-vView))),0.0,1.0),3.0);
+  float facing=clamp(abs(dot(normal,normalize(-vView))),0.0,1.0);
+  float grazing=pow(1.0-facing,3.0);
   // 透视校正后的屏幕坐标，保护区随偏轴取景及观察缩放同步移动。
   vec2 screen=vClip.xy/max(.0001,vClip.w);
   float radius=length((screen-uProtection.xy)/uProtection.zw);
@@ -284,7 +289,8 @@ void main(){
   float pulse=charge*(.12+.44*ridge+.24*edge)*(.65+.35*uDimension.y)*(.48+.52*focusWeight);
   float alpha=vField.y*(.05+.12*light+.12*edge+.045*ridge+pulse*.12)*protection*uArchitecture.w*(.70+.30*uDimension.y)*(.60+.40*focusWeight);
   vec3 color=mix(uTint,vec3(.78,.88,1.0),clamp(edge*.34+ridge*.16+grazing*.22+shine*uArchitecture.z*.24+pulse*.32,0.0,.85))*(.34+.66*light+pulse*.24)*finish*uCinema.x;
-  gl_FragColor=vec4(color,alpha);
+  color+=radianceSpectrum(facing,.45)*radianceFresnel(facing,uRadiance.x)*(.08+.10*ridge);
+  gl_FragColor=vec4(radianceTone(color,.80),alpha);
   #include <colorspace_fragment>
 }
 `;

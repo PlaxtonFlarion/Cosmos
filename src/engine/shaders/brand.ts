@@ -1,3 +1,4 @@
+import {radianceGLSL} from './radiance';
 /** 程序化摄影棚反射：宽软光源、冷暖反射条带及 Fresnel 边缘。并非光线追踪折射。 */
 export const brandVertex = `
 varying vec3 vNormal;
@@ -25,6 +26,7 @@ void main() {
 }
 `;
 export const brandFragment = `
+${radianceGLSL}
 uniform vec3 uTint;
 uniform float uGlass;
 uniform float uFormation;
@@ -66,7 +68,9 @@ void main() {
   vec3 n = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0);
   vec3 eye = normalize(vEye);
   vec3 r = reflect(-eye, n);
-  float fresnel = pow(1.0 - abs(dot(n, eye)), 3.0);
+  float facing=clamp(abs(dot(n,eye)),0.0,1.0);
+  float fresnel=pow(1.0-facing,3.0);
+  float reflectance=radianceFresnel(facing,mix(uRadiance.x,.045,uGlass));
   float key = max(dot(n, normalize(uKey)), 0.0);
   float roughness=mix(uRoughness,min(.85,uRoughness+.26),finish);
   float soft = pow(max(dot(r, normalize(uKey)), 0.0), mix(18.0,4.0,roughness));
@@ -74,18 +78,23 @@ void main() {
   float grain=cos(grainPhase);
   float brushed=1.0+grain*.20*uSurface.z*grainAA;
   strip*=mix(1.0,brushed,max(uBrush,uGlass*.35));
+  // 反射条带在真实局部加工方向上调制，避免直接全局叠色。
+  float directional=dot(r.xy,axis);
+  strip*=.80+.20*directional*directional;
   soft*=1.0-grain*.10*uSurface.z*grainAA;
   float rim = pow(max(dot(r, normalize(vec3(0.05, -0.9, -0.35))), 0.0), 12.0);
   float bounce=max(dot(n,normalize(vec3(-uKey.x,-.45,.7))),0.0);
   vec3 color = uTint * (0.075 + key * mix(0.22, 0.5, uGlass));
   color += mix(uTint,uAccent,.4)*bounce*uFill*.28;
-  color += mix(uTint, vec3(0.97,0.99,1.0), 0.7) * (soft * 1.25 + strip * 1.8);
+  color += mix(uTint, vec3(0.97,0.99,1.0), 0.7) * (soft * 1.25 + strip * 1.8)*(.72+.45*reflectance);
   color += uAccent * rim * 0.78 + mix(uTint,uAccent,.38) * fresnel * 0.48;
   color += uGlass * vec3(0.12,0.19,0.27) * (0.2 + fresnel);
   // 薄膜虹彩近似随真实表面观察角变化，结晶时增强而非全局叠色。
   float optical = 0.5 + 0.5 * cos(mix(8.0,22.0,uFilm) * abs(dot(n, eye))+grain*uSurface.w*grainAA);
   vec3 film = 0.5 + 0.5 * cos(vec3(0.0,2.1,4.2) + optical * 4.0);
-  color += film * fresnel * uGlass * uFilm * 0.38 * uFormation;
+  vec3 spectrum=radianceSpectrum(facing,uGlass*.85+.15*uFilm);
+  color += film*spectrum*fresnel*uGlass*uFilm*.38*uFormation;
+  color += spectrum*reflectance*(.08+.14*strip)*(.35+.65*uGlass);
   // 低粗糙度高光与拉丝方向的反射层；晶体仍是实体光学近似，不模拟真实透射。
   float grazing=pow(1.0-max(0.0,dot(n,eye)),5.0);
   float edge=pow(max(0.0,dot(r,normalize(vec3(uKey.x*.4,.9,-.2)))),mix(80.0,12.0,uRoughness));
@@ -98,7 +107,7 @@ void main() {
   color+=mix(uAccent,vec3(.9,.96,1.0),.42)*lifeWave*(.10+.28*finish+.18*fresnel);
   color+=mix(uTint,uAccent,.44)*max(0.0,grain)*grainAA*uSurface.z*(.035+.065*uSurface.w)*(.3+.7*fresnel);
   float depth=max(0.0,vEye.z-uFocus);
-  float aerial=1.0-exp(-depth*uCinema.y*.28);
+  float aerial=1.0-exp(-depth*uCinema.y*(.20+.30*uRadiance.z));
   // 焦外层只调整局部反射对比度，不模拟真实光学模糊，也不增加后处理。
   float focusFalloff=smoothstep(.025,.24,abs(vEye.z-uFocus)/max(1.0,uFocus))*uCinema.w*uAperture;
   color=mix(color,color*.72+uTint*.08,focusFalloff*.28);
@@ -108,7 +117,7 @@ void main() {
   color+=uAccent*anneal*.24;
   color += mix(uAccent,vec3(.92,.97,1.0),.72)*birthEdge*1.15;
   color *= (0.62 + 0.38 * uFormation)*uCinema.x;
-  color = color / (vec3(0.65) + color);
+  color = radianceTone(color,.65);
   gl_FragColor = vec4(color, 1.0);
   #include <colorspace_fragment>
 }
