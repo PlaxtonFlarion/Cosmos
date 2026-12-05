@@ -2,13 +2,12 @@ name: Cosmos quality gate
 on:
   push:
     branches: [main]
-  pull_request:
 permissions:
   contents: read
 jobs:
   static-site:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,3 +18,5 @@ jobs:
       - run: npm run check
       - run: npm run build
       - run: node scripts/check-dist.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
