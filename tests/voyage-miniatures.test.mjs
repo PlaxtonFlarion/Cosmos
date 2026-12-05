@@ -66,3 +66,17 @@ test('六种摄影取景连续有界、静态与交互同契约',()=>{
     assert.notEqual(miniatureCameraTransform(miniatureCamera(kind,0)),miniatureCameraTransform(miniatureCamera(kind,.5)));
   }
 });
+
+test('精密时窗使用斜切晶面与有界读取线，往返不累积误差',()=>{
+  for(let i=0;i<=1000;i++){
+    const p=i/1000,f=miniatureFrame('time',p);
+    // 五个独立切片、五条实体读取线；不再使用月相圆弧。
+    for(const layer of ['inlay','foreground']){
+      assert.equal((f[layer].match(/M/g)||[]).length,5);
+      assert.equal((f[layer].match(/Z/g)||[]).length,5);
+      assert.doesNotMatch(f[layer],/a|NaN|Infinity/);
+    }
+    assert.deepEqual(f,miniatureFrame('time',p));
+  }
+  assert.notEqual(miniatureFrame('time',0).foreground,miniatureFrame('time',1).foreground);
+});

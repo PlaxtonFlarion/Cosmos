@@ -20,12 +20,12 @@
 .voyage-scene{position:absolute;right:2%;top:50%;transform:translateY(-50%);width:42%;pointer-events:none;display:grid;place-items:center}
 .voyage-visual[data-dragging]{cursor:grabbing;border-color:var(--chapter)}
 .voyage-gesture-hint{margin:6px 0 0;font-size:12px}
-.miniature-film{--mini-hot:#e9d1a3;--mini-mid:#7867b9;--mini-deep:#172035;--mini-cool:#b8d3ec;position:relative;width:100%;margin:0;background:radial-gradient(ellipse at 50% 48%,color-mix(in srgb,var(--mini-mid) 17%,#090d16),transparent 73%);color:var(--mini-hot)}
-[data-miniature-film="light"]{--mini-hot:#ffe2a6;--mini-mid:#c67240;--mini-deep:#292039;--mini-cool:#86cfe2}
-[data-miniature-film="time"]{--mini-hot:#e4e5e8;--mini-mid:#687d9f;--mini-deep:#182639;--mini-cool:#d6b28c}
-[data-miniature-film="space"]{--mini-hot:#d6eee1;--mini-mid:#407f75;--mini-deep:#102b33;--mini-cool:#d3a971}
-[data-miniature-film="mind"]{--mini-hot:#f3d4fc;--mini-mid:#8a6ac7;--mini-deep:#281a45;--mini-cool:#81d8ce}
-[data-miniature-film="connection"]{--mini-hot:#ffd8a0;--mini-mid:#a9675d;--mini-deep:#24354b;--mini-cool:#88d7ec}
+.miniature-film{--mini-hot:var(--chapter);--mini-deep:#172035;--mini-cool:#b8d3ec;position:relative;width:100%;margin:0;background:radial-gradient(ellipse at 50% 48%,color-mix(in srgb,var(--mini-mid) 17%,#090d16),transparent 73%);color:var(--mini-hot)}
+[data-miniature-film="light"]{--mini-deep:#292039;--mini-cool:#86cfe2}
+[data-miniature-film="time"]{--mini-deep:#182639;--mini-cool:#d6b28c}
+[data-miniature-film="space"]{--mini-deep:#102b33;--mini-cool:#d3a971}
+[data-miniature-film="mind"]{--mini-deep:#281a45;--mini-cool:#81d8ce}
+[data-miniature-film="connection"]{--mini-deep:#24354b;--mini-cool:#ffd8a0}
 .miniature-film svg{display:block;width:100%;height:auto;overflow:hidden;transform:translate(calc(var(--mark-x,0)*2px),calc(var(--mark-y,0)*2px))}
 .miniature-film figcaption{text-align:center;font-size:clamp(10px,1.2vw,13px);letter-spacing:.22em;color:var(--mini-hot);opacity:.9;margin-top:-.1em}
 .miniature-art path{stroke-linejoin:round;stroke-linecap:round}

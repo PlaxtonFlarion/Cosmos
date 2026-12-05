@@ -259,3 +259,19 @@ test('减少动效变更先提交尚未绘制的拖动相位，再吸附到分�
   await expect(slider).toHaveValue('300');
   await expect(chapter.locator('[data-voyage-percent]')).toHaveText('75%');
 });
+
+test('微电影沿用三维主色与强调色，六章不引入新绘制层',async({page},info)=>{
+  test.skip(info.project.name!=='桌面 Chromium','艺术色彩契约专项');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/');
+  const {brandWorlds}=await import('../../src/engine/brand-world.ts');
+  for(const u of universes){
+    const film=page.locator('#voyage-'+u.slug+' [data-miniature-film]');
+    const palette=await film.evaluate(el=>{
+      const css=getComputedStyle(el);
+      return [css.getPropertyValue('--mini-hot').trim(),css.getPropertyValue('--mini-mid').trim()];
+    });
+    expect(palette).toEqual([u.color,brandWorlds[u.symbol].accent]);
+    await expect(film.locator('[data-miniature-layer]')).toHaveCount(9);
+  }
+});

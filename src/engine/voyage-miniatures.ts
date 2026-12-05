@@ -5,7 +5,7 @@ type Point=[number,number];
 export const miniatureLayers=['shadow','surface','inlay','accent','structure','edge','energy','spark','foreground'] as const;
 type Layer=typeof miniatureLayers[number];
 export const miniatureTitles={
-  orbit:'潮汐 · 事件视界',light:'色散 · 光之标本',time:'回溯 · 时间底片',
+  orbit:'潮汐 · 事件视界',light:'色散 · 光之标本',time:'回溯 · 精密时窗',
   space:'编织 · 空间织机',mind:'抉择 · 可能性之门',connection:'共振 · 双星握手',
 } as const satisfies Record<BrandKind,string>;
 const tau=2*Math.PI,clamp=(x:number)=>Math.max(0,Math.min(1,Number.isFinite(x)?x:0));
@@ -115,7 +115,7 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
       break;
     }
     case 'time': {
-      // 五张透光底片沿斜向景深展开，每片保存不同月相；回溯时逆序读取，不只移动游标。
+      // 五枚精密时窗沿斜向景深展开；每片保存不同的切片位置，回溯时逆序读取。
       const rewind=ease((p-.67)/.33),unfold=ease(p/.67),cursor=4*(unfold-.86*rewind);
       for(const i of range(5)){
         const spread=28+24*unfold-14*rewind;
@@ -125,14 +125,18 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
         out.shadow+=trace(frame,true);
         out.surface+=trace([[x+4,y-h/2+7],[x+w-4,y-h/2-skew+7],[x+w-4,y+h/2-skew-7],[x+4,y+h/2-7]],true);
         out.edge+=trace(frame,true);
-        const cx=x+w*.5,cy=y-skew*.5,rad=13+4*active,moon=clamp((i+.5)/5+.25*Math.sin(p*tau));
-        out.inlay+=disc(cx,cy,rad,rad*1.16);
-        // 单独的遮光半面生成月相，随读取位置改变明暗边缘。
-        out.foreground+=disc(cx+mix(-rad*.7,rad*.7,moon),cy,rad*.73,rad*1.17);
+        const cx=x+w*.5,cy=y-skew*.5,r=13+4*active,read=clamp((i+.5)/5+.25*Math.sin(p*tau));
+        // 每个时窗是一枚有厚度的切片：斜切外缘、内侧阴面与可逆读取线。
+        const cut=(u:number,v:number):Point=>[cx+u*r,cy+(v-u*.24)*r];
+        out.inlay+=trace([cut(-1,-.72),cut(.7,-1),cut(1,.72),cut(-.7,1)],true);
+        const offset=mix(-.65,.65,read);
+        out.foreground+=trace([cut(offset-.12,-.65),cut(offset+.12,-.73),cut(offset+.12,.61),cut(offset-.12,.69)],true);
+        out.edge+=trace([cut(-.7,1),cut(-.44,.72),cut(.78,.48),cut(1,.72)]);
+        out.structure+=trace([cut(-.68,-.43),cut(.68,-.43)]);
         for(const k of [0,1,2])out.structure+=trace([[x+7+k*15,y+h/2-4-k*skew/3],[x+12+k*15,y+h/2-4-k*skew/3]]);
         const exposure=active;
         out.energy+=band(t=>[x+6+(w-12)*t,y-h/2+5-skew*t],()=>.25+2.2*exposure,4);
-        out.spark+=dot([cx,cy-rad-5]);
+        out.spark+=dot(cut(offset,-1.12));
       }
       out.accent=band(t=>[14+284*t,173-57*t+6*Math.sin(4*t-p*5)],()=>2,24);
       break;
