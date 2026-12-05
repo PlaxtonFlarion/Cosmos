@@ -52,3 +52,17 @@ export function lightFieldAt(progress: number) {
     }),
   };
 }
+
+/** 光束包络与接收端光晕共享静态、连续画面的纯几何映射。 */
+export function lightOptics(frame: { beamEnd: number; energy: number; detectorOpacity: number }) {
+  const reach = (frame.beamEnd - 48) / 374;
+  const width = 8 + 34 * reach;
+  const middle = 48 + (frame.beamEnd - 48) * 0.52;
+  const n = (value: number) => value.toFixed(3);
+  return {
+    width,
+    envelopePath: `M48 120 Q${n(middle)} ${n(120 - width * .35)} ${n(frame.beamEnd)} ${n(120 - width)} L${n(frame.beamEnd)} ${n(120 + width)} Q${n(middle)} ${n(120 + width * .35)} 48 120 Z`,
+    envelopeOpacity: frame.energy * .65,
+    receiverRadius: 18 + 22 * frame.detectorOpacity,
+  };
+}

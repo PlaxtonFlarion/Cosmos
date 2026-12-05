@@ -12,7 +12,7 @@ import { lightStages } from '../content/light-stages';
 
 <script>
   import { mountNarrativeTimeline, setSceneAttribute as set } from '../engine/narrative-timeline';
-  import { lightFieldAt } from '../engine/light-field';
+  import { lightFieldAt, lightOptics } from '../engine/light-field';
   import { lightStages } from '../content/light-stages';
 
   const root = document.querySelector<HTMLElement>('[data-light-timeline]');
@@ -21,9 +21,15 @@ import { lightStages } from '../content/light-stages';
     const beam = svg?.querySelector<SVGPathElement>('[data-beam]');
     const waves = svg?.querySelectorAll<SVGEllipseElement>('[data-wavefront]');
     const detector = svg?.querySelector<SVGGElement>('[data-detector]');
-    if (beam && waves?.length === 5 && detector) {
+    const envelope = svg?.querySelector<SVGPathElement>('[data-envelope]');
+    const receiverGlow = svg?.querySelector<SVGCircleElement>('[data-receiver-glow]');
+    if (beam && waves?.length === 5 && detector && envelope && receiverGlow) {
       mountNarrativeTimeline(root, 3, progress => {
         const frame = lightFieldAt(progress);
+        const optics = lightOptics(frame);
+        set(envelope, 'd', optics.envelopePath);
+        set(envelope, 'opacity', optics.envelopeOpacity);
+        set(receiverGlow, 'r', optics.receiverRadius);
         set(beam, 'd', `M48 120 L${frame.beamEnd.toFixed(3)} 120`);
         set(beam, 'opacity', frame.energy);
         frame.wavefronts.forEach((wave, i) => {

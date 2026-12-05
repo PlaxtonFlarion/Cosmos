@@ -51,3 +51,31 @@ test.describe('Memrix 无脚本降级', () => {
     await expect(page.locator('svg[data-light-field]')).toHaveCount(4);
   });
 });
+
+test('光束包络及接收端光晕在四个关键帧与静态参考一致', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/macrocosm/memrix/');
+  const region = page.getByRole('region', { name: '光学时间轴' });
+  const slider = region.getByRole('slider');
+  const envelope = region.locator('[data-envelope]');
+  const glow = region.locator('[data-receiver-glow]');
+  const initial = await envelope.getAttribute('d');
+  for (const [i, stage] of ['emission', 'propagation', 'attenuation', 'observation'].entries()) {
+    await slider.fill(String(i * 100));
+    const still = page.locator('svg[data-light-field="' + stage + '"]');
+    await expect(envelope).toHaveAttribute('d', await still.locator('[data-envelope]').getAttribute('d'));
+    await expect(envelope).toHaveAttribute('opacity', Number(await still.locator('[data-envelope]').getAttribute('opacity')).toFixed(3));
+    await expect(glow).toHaveAttribute('r', Number(await still.locator('[data-receiver-glow]').getAttribute('r')).toFixed(3));
+  }
+  await expect(glow).toHaveAttribute('r', '40.000');
+  await slider.fill('0');
+  await expect(envelope).toHaveAttribute('d', initial);
+  await expect(glow).toHaveAttribute('r', '20.640');
+  const refs = await page.locator('svg[data-light-field], svg[data-light-timeline-field]').evaluateAll(fields => fields.map(field => {
+    const id = field.querySelector('[data-envelope]').getAttribute('fill').match(/^url\(#(.+)\)$/)?.[1];
+    return { id, local: [...field.querySelectorAll('linearGradient')].some(gradient => gradient.id === id) };
+  }));
+  expect(refs).toHaveLength(5);
+  expect(refs.every(ref => ref.local)).toBe(true);
+  expect(new Set(refs.map(ref => ref.id)).size).toBe(5);
+});

@@ -1,9 +1,10 @@
 ---
-import { lightField, lightFieldAt, type LightStage } from '../engine/light-field';
+import { lightField, lightFieldAt, lightOptics, type LightStage } from '../engine/light-field';
 
 interface Props { stage: LightStage; timeline?: boolean }
 const { stage, timeline = false } = Astro.props;
 const field = timeline ? lightFieldAt(0) : lightField(stage);
+const optics = lightOptics(field);
 const prefix = 'light-' + (timeline ? 'timeline' : stage);
 const stars = Array.from({ length: 84 }, (_, i) => `M${6 + (i * 137 + 31) % 468} ${6 + (i * i * 53 + i * 29) % 228}h.1`).join(' ');
 ---
@@ -18,6 +19,12 @@ const stars = Array.from({ length: 84 }, (_, i) => `M${6 + (i * 137 + 31) % 468}
       <stop stop-color="#fff2c8"/>
       <stop offset="1" stop-color="#e6ba82" stop-opacity=".18"/>
     </linearGradient>
+    <linearGradient id={prefix + '-envelope'} x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#fff0cf" stop-opacity=".62"/>
+      <stop offset=".35" stop-color="#d3aa7d" stop-opacity=".36"/>
+      <stop offset=".78" stop-color="#9dbde5" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#9dbde5" stop-opacity=".05"/>
+    </linearGradient>
     <radialGradient id={prefix + '-receiver'}>
       <stop stop-color="#fff2d4" stop-opacity=".85"/>
       <stop offset="1" stop-color="#b7d3ee" stop-opacity="0"/>
@@ -25,13 +32,14 @@ const stars = Array.from({ length: 84 }, (_, i) => `M${6 + (i * 137 + 31) % 468}
   </defs>
   <path d={stars} stroke="#a4b9d8" stroke-width=".8" stroke-linecap="round" opacity=".35"/>
   <circle cx="48" cy="120" r="42" fill={`url(#${prefix}-source)`}/>
+  <path data-envelope d={optics.envelopePath} fill={`url(#${prefix}-envelope)`} opacity={optics.envelopeOpacity}/>
   <path data-beam d={`M48 120 L${field.beamEnd} 120`} stroke={`url(#${prefix}-beam)`} stroke-width="1.5" opacity={field.energy}/>
   <g fill="none" stroke="#f4d7ae" stroke-width="1">
     {field.wavefronts.map(wave => <ellipse data-wavefront cx={wave.x} cy="120" rx="9" ry={wave.radius} opacity={wave.opacity}/>)}
   </g>
   <circle cx="48" cy="120" r="3.5" fill="#fff5da"/>
   <g data-detector opacity={field.detectorOpacity}>
-    <circle cx="434" cy="120" r="32" fill={`url(#${prefix}-receiver)`}/>
+    <circle data-receiver-glow cx="434" cy="120" r={optics.receiverRadius} fill={`url(#${prefix}-receiver)`}/>
     <path d="M446 94 Q423 120 446 146 M450 99 Q433 120 450 141" stroke="#b7d3ee" fill="none"/>
     <circle cx="434" cy="120" r="2.5" fill="#fff5da"/>
   </g>
