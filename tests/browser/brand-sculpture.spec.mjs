@@ -5,7 +5,7 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
   test.setTimeout(210_000);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.addInitScript(()=>{
-    window.brandContexts=0;window.brandDraws=0;window.brandPointDraws=0;window.cinemaPointDraws=0;window.brandTrailDraws=0;window.deformationUniforms=[];window.depthUniforms=[];window.rigUniforms=[];window.machiningAttributes=0;window.framingUniforms=[];window.lifeUniforms=[];window.generationUniforms=[];window.packedAttributes=[];window.worldForms=[];window.worldStructureDraws=0;window.worldProtection=[];window.architectureMaterials=[];window.dimensionFields=[];window.layerSpaces=[];window.energyPrograms=0;
+    window.brandContexts=0;window.brandDraws=0;window.brandPointDraws=0;window.cinemaPointDraws=0;window.brandTrailDraws=0;window.deformationUniforms=[];window.depthUniforms=[];window.rigUniforms=[];window.machiningAttributes=0;window.framingUniforms=[];window.lifeUniforms=[];window.generationUniforms=[];window.packedAttributes=[];window.worldForms=[];window.worldStructureDraws=0;window.worldProtection=[];window.architectureMaterials=[];window.dimensionFields=[];window.layerSpaces=[];window.energyPrograms=new Set();
     const names=new WeakMap();
     const locate=WebGL2RenderingContext.prototype.getUniformLocation;
     WebGL2RenderingContext.prototype.getUniformLocation=function(program,name){const location=locate.call(this,program,name);if(location&&this.canvas.classList.contains('brand-webgl'))names.set(location,name);return location;};
@@ -25,7 +25,7 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
       return uniform4.call(this,location,x,y,z,w);
     };
     const attrib=WebGL2RenderingContext.prototype.getAttribLocation;
-    WebGL2RenderingContext.prototype.getAttribLocation=function(program,name){const value=attrib.call(this,program,name);if(value>=0&&this.canvas.classList.contains('brand-webgl')){if(name==='aFinish')window.machiningAttributes++;if(name==='aEnergy')window.energyPrograms++;}return value;};
+    WebGL2RenderingContext.prototype.getAttribLocation=function(program,name){const value=attrib.call(this,program,name);if(value>=0&&this.canvas.classList.contains('brand-webgl')){if(name==='aFinish')window.machiningAttributes++;if(name==='aEnergy')window.energyPrograms.add(program);}return value;};
     const pointer=WebGL2RenderingContext.prototype.vertexAttribPointer;
     WebGL2RenderingContext.prototype.vertexAttribPointer=function(index,size,type,normalized,stride,offset){
       if(this.canvas.classList.contains('brand-webgl')&&size===3&&type===this.SHORT&&normalized)window.packedAttributes.push(index);
@@ -59,16 +59,15 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
     const before=await page.evaluate(()=>window.brandDraws);
     const slider=page.locator('#voyage-'+slug+' input[type=range]');
     const beforePoints=await page.evaluate(()=>window.brandPointDraws);
-    await page.evaluate(()=>{window.dimensionFields.length=0;window.layerSpaces.length=0;});
     await slider.fill('0');
     await host.scrollIntoViewIfNeeded();
     await expect(host).toHaveAttribute('data-brand-phase','0.000');
     await expect.poll(()=>page.evaluate(()=>window.brandPointDraws)).toBeGreaterThan(beforePoints);
-    await expect.poll(()=>page.evaluate(()=>window.dimensionFields.some(([far,mid,near,zoom])=>far>.8&&mid>0&&near===0&&zoom===1))).toBe(true);
+    await expect.poll(()=>page.evaluate(()=>(()=>{const [far,mid,near,zoom]=window.dimensionFields.at(-1)??[];return far>.8&&mid>0&&near===0&&zoom===1;})())).toBe(true);
     await host.screenshot({path:testInfo.outputPath(slug+'-origin-sculpture.png')});
     const beforeTrails=await page.evaluate(()=>window.brandTrailDraws);
     const beforeStructures=await page.evaluate(()=>window.worldStructureDraws);
-    await page.evaluate(()=>{window.deformationUniforms.length=0;window.depthUniforms.length=0;window.framingUniforms.length=0;window.lifeUniforms.length=0;window.generationUniforms.length=0;window.worldForms.length=0;window.worldProtection.length=0;window.architectureMaterials.length=0;window.dimensionFields.length=0;window.layerSpaces.length=0;});
+    await page.evaluate(()=>{window.deformationUniforms.length=0;window.depthUniforms.length=0;window.framingUniforms.length=0;window.lifeUniforms.length=0;window.generationUniforms.length=0;window.worldForms.length=0;window.worldProtection.length=0;/* 材质与尺度 uniform 可能被 Three.js 缓存，保留最近一次实际上传值。 */});
     await slider.fill(String(Number(await slider.getAttribute('max'))/2));
     await host.scrollIntoViewIfNeeded();
     await expect(host).toHaveAttribute('data-brand-phase','0.500');
@@ -82,13 +81,15 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
     await expect.poll(()=>page.evaluate(()=>window.lifeUniforms.some(([phase,strength,bands,direction])=>phase>0&&strength>.1&&bands>=2&&Math.abs(direction)===1))).toBe(true);
     await expect.poll(()=>page.evaluate(()=>window.worldForms.some(([scale,spread,depth,light])=>scale>.8&&spread>.2&&depth>.6&&light>.5))).toBe(true);
     await expect.poll(()=>page.evaluate(()=>window.worldProtection.some(([x,y,rx,ry])=>Math.abs(x)<=.18&&Math.abs(y)<=.075&&rx>=.06&&ry>=.06))).toBe(true);
-    await expect.poll(()=>page.evaluate(()=>window.architectureMaterials.some(([f,g,s,d])=>f>=8&&f<=24&&g>0&&s>0&&d>0))).toBe(true);
-    await expect.poll(()=>page.evaluate(()=>window.dimensionFields.some(([far,mid,near,zoom])=>Math.abs(far+mid+near-1)<1e-5&&mid>.99&&zoom===1))).toBe(true);
-    await expect.poll(()=>page.evaluate(()=>window.layerSpaces.some(v=>v.every(n=>n>.7&&n<1.5)))).toBe(true);
+    const expectedMaterial={appserver:[15,.56,.38,.90],memrix:[8,.22,.92,.82],framix:[24,.55,.68,.76],fabric:[18,.73,.30,.80],mind:[12,.35,.76,.85],aether:[20,.48,.52,.83]}[slug];
+    await expect.poll(()=>page.evaluate(expected=>window.architectureMaterials.at(-1)?.every((v,i)=>Math.abs(v-expected[i])<1e-5)??false,expectedMaterial)).toBe(true);
+    await expect.poll(()=>page.evaluate(()=>(()=>{const [far,mid,near,zoom]=window.dimensionFields.at(-1)??[];return Math.abs(far+mid+near-1)<1e-5&&mid>.99&&zoom===1;})())).toBe(true);
+    const expectedSpace={appserver:[1.18,.84,1.06,.90],memrix:[.94,1.14,.88,1.06],framix:[1.24,.91,1.18,.82],fabric:[1.12,1.08,1.20,1.12],mind:[.98,.95,1.10,.92],aether:[1.20,1.16,.94,1.02]}[slug];
+    expectedSpace[0]*=.96;
+    await expect.poll(()=>page.evaluate(expected=>window.layerSpaces.at(-1)?.every((v,i)=>Math.abs(v-expected[i])<1e-5)??false,expectedSpace)).toBe(true);
     await host.screenshot({path:testInfo.outputPath(slug+'-formation-sculpture.png')});
     const formedPointDraws=await page.evaluate(()=>window.cinemaPointDraws);
     await page.evaluate(()=>{window.deformationUniforms.length=0;window.lifeUniforms.length=0;window.generationUniforms.length=0;});
-    await page.evaluate(()=>{window.dimensionFields.length=0;});
     await slider.fill(await slider.getAttribute('max'));
     await host.scrollIntoViewIfNeeded();
     await expect.poll(()=>page.evaluate(()=>window.brandDraws)).toBeGreaterThan(before);
@@ -100,12 +101,12 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
     await expect.poll(()=>page.evaluate(()=>window.cinemaPointDraws)).toBeGreaterThan(formedPointDraws);
     await expect(host).toHaveAttribute('data-brand-world', /^(orbit|light|time|space|mind|connection)$/);
     await expect(page.locator('#voyage-'+slug+' [data-film-cue]:visible')).toHaveAttribute('data-film-cue','3');
-    await expect.poll(()=>page.evaluate(()=>window.dimensionFields.some(([far,mid,near,zoom])=>far===0&&mid>0&&near>.8&&zoom===1))).toBe(true);
+    await expect.poll(()=>page.evaluate(()=>(()=>{const [far,mid,near,zoom]=window.dimensionFields.at(-1)??[];return far===0&&mid>0&&near>.8&&zoom===1;})())).toBe(true);
     await host.screenshot({path:testInfo.outputPath(slug+'-sculpture.png')});
   }
   expect(await page.evaluate(()=>window.brandContexts)).toBe(1);
   expect(await page.evaluate(()=>window.machiningAttributes)).toBeGreaterThan(0);
-  expect(await page.evaluate(()=>window.energyPrograms)).toBeGreaterThanOrEqual(2);
+  expect(await page.evaluate(()=>window.energyPrograms.size)).toBeGreaterThanOrEqual(2);
   expect(await page.evaluate(()=>new Set(window.packedAttributes).size)).toBeGreaterThanOrEqual(4);
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(page.locator('[data-brand-ready]')).toHaveCount(0);
