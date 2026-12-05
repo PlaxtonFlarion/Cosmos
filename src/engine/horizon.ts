@@ -13,6 +13,11 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
     canvas.hidden = true;
     return () => {};
   }
+  // Three.js 的 Shader 编译及链接失败可能不会抛出异常。
+  // 回调仅标记失败，待当前 render 返回后再释放 GPU 资源。
+  let shaderFailed = false;
+  renderer.debug.checkShaderErrors = true;
+  renderer.debug.onShaderError = () => { shaderFailed = true; };
   const scene = new Scene();
   const camera = new OrthographicCamera(-1,1,1,-1,0,2);
   camera.position.z = 1;
@@ -32,6 +37,7 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
     if(!canDraw(state()))return;
     try {
       renderer.render(scene,camera);
+      if(shaderFailed)throw new Error('Horizon Shader 编译或链接失败。');
       // 首次绘制或上下文恢复前始终保留静态背景。
       canvas.hidden=false;
     } catch(error) {

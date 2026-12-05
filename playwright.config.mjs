@@ -11,6 +11,9 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     reducedMotion: 'reduce',
+    // CI 使用 Chromium 软件 WebGL，验证实际绘制而非仅验证 DOM。
+    // 该设置仅影响本地测试浏览器，不进入生产站点。
+    launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
   },
   projects: [
     { name: '桌面 Chromium', use: { browserName: 'chromium', viewport: { width: 1440, height: 900 } } },
