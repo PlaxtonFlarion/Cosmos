@@ -1,22 +1,42 @@
 ---
-import { gravityField, gravityFieldAt, type GravityFieldStage } from '../engine/gravity-field';
+import { gravityBackdrop, gravityField, gravityFieldAt, type GravityFieldStage } from '../engine/gravity-field';
 
 interface Props {
   stage: GravityFieldStage;
   timeline?: boolean;
 }
 const { stage, timeline = false } = Astro.props;
-const field = timeline ? gravityFieldAt(0) : { ...gravityField(stage), orbits: gravityField(stage).orbits.map(orbit => ({ ...orbit, opacity: 1 })) };
+const staticField = gravityField(stage);
+const field = timeline ? gravityFieldAt(0) : { ...staticField, orbits: staticField.orbits.map(orbit => ({ ...orbit, opacity: 1 })) };
+const prefix = 'gravity-' + (timeline ? 'timeline' : stage);
+const backdrop = gravityBackdrop().map(layer => layer.map(({ x, y }) => `M${x} ${y}h.12`).join(' '));
 ---
 <svg class="gravity-field" viewBox="0 0 480 240" aria-hidden="true" focusable="false" data-gravity-field={timeline ? undefined : stage} data-timeline-field={timeline ? '' : undefined}>
+  <defs>
+    <radialGradient id={prefix + '-aura'}>
+      <stop stop-color="#fff1d6" stop-opacity=".9"/>
+      <stop offset=".18" stop-color="#e8b68d" stop-opacity=".55"/>
+      <stop offset=".48" stop-color="#a887b2" stop-opacity=".19"/>
+      <stop offset="1" stop-color="#a887b2" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id={prefix + '-core'}>
+      <stop stop-color="#fffdf4"/>
+      <stop offset=".55" stop-color="#ffe3bf"/>
+      <stop offset="1" stop-color="#cb9877"/>
+    </radialGradient>
+  </defs>
+  <g data-backdrop fill="none" stroke-linecap="round">
+    <path d={backdrop[0]} stroke="#91a7ce" stroke-width=".7" opacity=".27"/>
+    <path d={backdrop[1]} stroke="#e3d6c6" stroke-width="1.15" opacity=".55"/>
+  </g>
+  <circle cx="240" cy="120" data-halo r={field.haloRadius} fill={`url(#${prefix}-aura)`} opacity={field.aura}/>
   <g data-orbits fill="none" stroke="currentColor" opacity=".32" stroke-width=".7" transform={`rotate(${field.tiltDegrees} 240 120)`}>
     {field.orbits.map(orbit => <ellipse cx="240" cy="120" rx={orbit.rx} ry={orbit.ry} opacity={orbit.opacity}/>)}
   </g>
   <g data-particles fill="currentColor">
     {field.particles.map(particle => <circle cx={particle.x.toFixed(2)} cy={particle.y.toFixed(2)} r={particle.r.toFixed(2)} opacity={particle.opacity.toFixed(2)}/>)}
   </g>
-  <circle cx="240" cy="120" data-halo r={field.core * 2.5} fill="none" stroke="#e8cba0" opacity=".2"/>
-  <circle cx="240" cy="120" data-core r={field.core} fill="#e8cba0" opacity=".9"/>
+  <circle cx="240" cy="120" data-core r={field.core} fill={`url(#${prefix}-core)`} opacity=".98"/>
 </svg>
 
 <style>
@@ -28,6 +48,6 @@ const field = timeline ? gravityFieldAt(0) : { ...gravityField(stage), orbits: g
     color: var(--chapter);
     border: 1px solid var(--line);
     border-radius: 12px;
-    background: radial-gradient(ellipse at center, #283447 0%, #0b101c 48%, #070a12 85%);
+    background: radial-gradient(ellipse at 65% 35%, #35426344, transparent 58%), radial-gradient(ellipse at 24% 72%, #50344833, transparent 60%), radial-gradient(ellipse at center, #141e31 0%, #090e19 55%, #050810 95%);
   }
 </style>

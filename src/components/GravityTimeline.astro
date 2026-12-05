@@ -36,12 +36,17 @@ import { gravityStages } from '../content/gravity-stages';
     const button = root.querySelector<HTMLButtonElement>('[data-play]');
     if (slider && svg && orbitGroup && orbits?.length === 4 && particles?.length === 72 && halo && core && title && progressLabel && button) {
       const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-      const set = (node: Element, attribute: string, value: number) => node.setAttribute(attribute, value.toFixed(3));
+      // 相同的量化属性不重复写入 DOM；静态背景无需参与逐帧绘制。
+      const set = (node: Element, attribute: string, value: number) => {
+        const next = value.toFixed(3);
+        if (node.getAttribute(attribute) !== next) node.setAttribute(attribute, next);
+      };
       const render = (progress: number) => {
         const value = Math.round(progress * 100);
-        slider.value = String(value);
+        if (slider.value !== String(value)) slider.value = String(value);
         const frame = gravityFieldAt(progress);
-        orbitGroup.setAttribute('transform', `rotate(${frame.tiltDegrees} 240 120)`);
+        const transform = `rotate(${frame.tiltDegrees.toFixed(3)} 240 120)`;
+        if (orbitGroup.getAttribute('transform') !== transform) orbitGroup.setAttribute('transform', transform);
         frame.orbits.forEach((orbit, i) => {
           set(orbits[i], 'rx', orbit.rx);
           set(orbits[i], 'ry', orbit.ry);
@@ -51,12 +56,14 @@ import { gravityStages } from '../content/gravity-stages';
           set(particles[i], 'cx', particle.x);
           set(particles[i], 'cy', particle.y);
         });
-        set(halo, 'r', frame.core * 2.5);
+        set(halo, 'r', frame.haloRadius);
+        set(halo, 'opacity', frame.aura);
         set(core, 'r', frame.core);
         const name = gravityStages.find(stage => stage.id === frame.stage)?.title ?? '';
-        title.textContent = name;
-        progressLabel.textContent = value + '%';
-        slider.setAttribute('aria-valuetext', name + ' · ' + value + '%');
+        if (title.textContent !== name) title.textContent = name;
+        if (progressLabel.textContent !== value + '%') progressLabel.textContent = value + '%';
+        const valueText = name + ' · ' + value + '%';
+        if (slider.getAttribute('aria-valuetext') !== valueText) slider.setAttribute('aria-valuetext', valueText);
       };
       const player = createGravityPlayback({
         request: callback => window.requestAnimationFrame(callback),

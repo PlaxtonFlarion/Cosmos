@@ -115,3 +115,31 @@ test('离屏、页面挂起及减少动态效果均停止播放，且不会自�
   await expect(button).toBeEnabled();
   await expect(button).toHaveText('播放');
 });
+
+
+test('静态图与时间轴光学层一致，SVG 渐变标识隔离且远景不随帧更新', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/macrocosm/appserver/');
+  const timeline = page.getByRole('region', { name: '引力时间轴' });
+  const slider = timeline.getByRole('slider');
+  const halo = timeline.locator('[data-halo]');
+  const background = timeline.locator('[data-backdrop] path');
+  await expect(background).toHaveCount(2);
+  const original = await background.first().getAttribute('d');
+  await slider.fill('50');
+  await expect(halo).toHaveAttribute('opacity', '0.920');
+  await expect(halo).toHaveAttribute('r', '55.000');
+  await expect(background.first()).toHaveAttribute('d', original);
+  await slider.fill('75');
+  await expect(halo).toHaveAttribute('opacity', '0.380');
+  const ids = await page.locator('svg[data-gravity-field] radialGradient, svg[data-timeline-field] radialGradient').evaluateAll(elements => elements.map(el => el.id));
+  expect(ids).toHaveLength(12);
+  expect(new Set(ids).size).toBe(ids.length);
+  const references = await page.locator('svg[data-gravity-field], svg[data-timeline-field]').evaluateAll(fields => fields.every(field =>
+    [...field.querySelectorAll('[data-halo], [data-core]')].every(el => {
+      const id = el.getAttribute('fill')?.match(/^url\(#(.+)\)$/)?.[1];
+      return !!id && [...field.querySelectorAll('radialGradient')].some(gradient => gradient.id === id);
+    })
+  ));
+  expect(references).toBe(true);
+});

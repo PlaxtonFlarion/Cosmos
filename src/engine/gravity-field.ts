@@ -1,10 +1,10 @@
 /** 五个艺术状态共享固定画布与粒子身份，不模拟真实物理。 */
 export const gravityFieldPresets = {
-  chaos: { spread: 1, order: 0.08, tilt: -0.24, rings: 0, core: 3 },
-  gravity: { spread: 0.78, order: 0.45, tilt: -0.24, rings: 2, core: 8 },
-  order: { spread: 0.85, order: 0.96, tilt: -0.24, rings: 4, core: 11 },
-  disorder: { spread: 1, order: 0.18, tilt: 0.42, rings: 1, core: 5 },
-  reconstruction: { spread: 0.72, order: 0.75, tilt: 0.12, rings: 3, core: 9 },
+  chaos: { spread: 1, order: 0.08, tilt: -0.24, rings: 0, core: 3, aura: 0.24 },
+  gravity: { spread: 0.78, order: 0.45, tilt: -0.24, rings: 2, core: 8, aura: 0.66 },
+  order: { spread: 0.85, order: 0.96, tilt: -0.24, rings: 4, core: 11, aura: 0.92 },
+  disorder: { spread: 1, order: 0.18, tilt: 0.42, rings: 1, core: 5, aura: 0.38 },
+  reconstruction: { spread: 0.72, order: 0.75, tilt: 0.12, rings: 3, core: 9, aura: 0.78 },
 } as const;
 
 export type GravityFieldStage = keyof typeof gravityFieldPresets;
@@ -30,7 +30,7 @@ export function gravityField(stage: GravityFieldStage) {
     rx: (40 + index * 43) * preset.spread,
     ry: (40 + index * 43) * preset.spread * (0.55 - 0.25 * preset.order),
   }));
-  return { particles, orbits, core: preset.core, tiltDegrees: preset.tilt * 180 / Math.PI };
+  return { particles, orbits, core: preset.core, haloRadius: preset.core * 5, aura: preset.aura, tiltDegrees: preset.tilt * 180 / Math.PI };
 }
 
 export const gravityFieldStages = Object.keys(gravityFieldPresets) as GravityFieldStage[];
@@ -63,6 +63,18 @@ export function gravityFieldAt(progress: number) {
       };
     }),
     core: mix(a.core, b.core),
+    haloRadius: mix(a.haloRadius, b.haloRadius),
+    aura: mix(a.aura, b.aura),
     tiltDegrees: mix(a.tiltDegrees, b.tiltDegrees),
   };
+}
+
+/** 两层固定远景星野只在构建时生成，不进入逐帧更新。 */
+export function gravityBackdrop() {
+  return [0, 1].map(layer => Array.from({ length: layer === 0 ? 96 : 28 }, (_, index) => {
+    const seed = index + 1 + layer * 137;
+    const x = 4 + ((seed * 137 + 53) % 472);
+    const y = 4 + ((seed * seed * 71 + seed * 37) % 232);
+    return { x, y };
+  }));
 }
