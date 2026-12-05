@@ -6,6 +6,7 @@ import { createSculpture, type Sculpture } from './brand-sculptures';
 import { adaptiveQuality } from './render-policy';
 import {createGpuTiming} from './gpu-timing';
 import {cinemaRig,blendRig} from './brand-world';
+import {blendDimensionOptics} from './dimension-lens';
 import { brandOptics,cinemaFraming,blendFraming,framingOffset } from './brand-choreography';
 import type { BrandFrame, BrandRenderer } from './brand-stage';
 
@@ -102,7 +103,7 @@ export function createBrandRenderer(): BrandRenderer {
         let framing=cinemaFraming(frame.kind,target?1:frame.progress,camera.aspect,Boolean(frame.inspection));
         if(target&&pair&&fusion){
           const p=fusion.pose(frame.progress),end=brandOptics(target.kind,1,camera.aspect);
-          optics={fov:optics.fov+(end.fov-optics.fov)*p.mix,distance:optics.distance+(end.distance-optics.distance)*p.mix,focus:optics.focus+(end.focus-optics.focus)*p.mix,filmOffset:0};
+          optics=blendDimensionOptics(optics,end,p.mix);
           transition=p.mix;
           framing=blendFraming(framing,cinemaFraming(target.kind,1,camera.aspect),transition);
           fusion.focus(optics.focus,framing[2]);

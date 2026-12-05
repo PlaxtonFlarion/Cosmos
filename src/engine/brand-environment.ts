@@ -3,7 +3,7 @@ import {worldForm,worldLandmarkCount,writeWorldLandmarks} from './genesis-world'
 import {structureVertices,structureTopology,writeWorldStructure} from './genesis-structure';
 import {worldProtection,architectureMaterial} from './genesis-composition';
 import {dimensionField} from './dimension-field';
-import {dimensionLens} from './dimension-lens';
+import {dimensionLensFromField} from './dimension-lens';
 import {applyDimensionLayers} from './dimension-energy';
 import { brandWorlds, cinemaLight, cinemaDepth, type LightRig } from './brand-world';
 import { worldVertex, worldFragment, cinemaDustVertex, cinemaDustFragment, structureVertex, structureFragment } from './shaders/brand-world';
@@ -77,7 +77,7 @@ export function createBrandEnvironment() {
       const targetKind=frame.fusion?.kind;
       const layers=dimensionField(frame.kind,progress,frame.inspection?.zoom??1,targetKind,transition);
       u.uDimension.value.set(...layers.weights);u.uLayerSpace.value.set(...layers.space);
-      const lens=dimensionLens(frame.kind,progress,frame.inspection?.zoom??1,distance,focus,targetKind,transition);
+      const lens=dimensionLensFromField(frame.kind,layers.weights,distance,focus,targetKind,transition);
       u.uDimensionLens.value.set(...lens);
       shellMaterial.uniforms.uProtection.value.set(...worldProtection(framing,distance,projectionX,projectionY,progress));
       shellMaterial.uniforms.uArchitecture.value.set(...architectureMaterial(frame.kind,targetKind,transition));

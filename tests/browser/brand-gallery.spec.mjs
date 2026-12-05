@@ -45,6 +45,13 @@ test('共享 GPU 画布进入展厅并恢复，拖动旋转不改变演化进度
   test.skip(info.project.name!=='桌面 Chromium','桌面 GPU 专项');
   test.setTimeout(60_000);
   await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.addInitScript(()=>{
+    const names=new WeakMap();window.galleryOptics={};
+    const locate=WebGL2RenderingContext.prototype.getUniformLocation;
+    WebGL2RenderingContext.prototype.getUniformLocation=function(program,name){const location=locate.call(this,program,name);if(location&&this.canvas.classList.contains('brand-webgl'))names.set(location,name);return location;};
+    const uniform=WebGL2RenderingContext.prototype.uniform4f;
+    WebGL2RenderingContext.prototype.uniform4f=function(location,x,y,z,w){const name=names.get(location);if(name==='uDimension'||name==='uDimensionLens')window.galleryOptics[name]=[x,y,z,w];return uniform.call(this,location,x,y,z,w);};
+  });
   await page.goto('/#voyage-appserver');
   const chapter=page.locator('#voyage-appserver');
   const slider=chapter.locator('[data-voyage-progress]');
@@ -68,6 +75,22 @@ test('共享 GPU 画布进入展厅并恢复，拖动旋转不改变演化进度
   await phase.fill('620');
   await expect(stage).toHaveAttribute('data-brand-phase','0.620');
   await expect(stage).toHaveAttribute('data-gallery-yaw',yaw);
+  await phase.fill('500');
+  await expect(stage).toHaveAttribute('data-brand-phase','0.500');
+  await expect.poll(()=>page.evaluate(()=>{const v=window.galleryOptics.uDimension;return v?.[1]>.99&&v[3]===1;})).toBe(true);
+  const initialLens=await page.evaluate(()=>window.galleryOptics.uDimensionLens);
+  const zoom=dialog.locator('input[data-gallery-zoom]');
+  await zoom.fill('70');
+  await expect.poll(()=>page.evaluate(()=>{const v=window.galleryOptics.uDimension;return v?.[0]>.25&&Math.abs(v[3]-.7)<1e-5;})).toBe(true);
+  await expect.poll(()=>page.evaluate(f=>window.galleryOptics.uDimensionLens[0]>f[0],initialLens)).toBe(true);
+  await zoom.fill('180');
+  await expect.poll(()=>page.evaluate(()=>{const v=window.galleryOptics.uDimension;return v?.[2]>.6&&Math.abs(v[3]-1.8)<1e-5;})).toBe(true);
+  await expect.poll(()=>page.evaluate(f=>window.galleryOptics.uDimensionLens[0]<f[0],initialLens)).toBe(true);
+  await zoom.fill('100');
+  await expect.poll(()=>page.evaluate(f=>window.galleryOptics.uDimensionLens.every((x,i)=>Math.abs(x-f[i])<1e-5),initialLens)).toBe(true);
+  await expect(stage).toHaveAttribute('data-brand-phase','0.500');
+  await expect(stage).toHaveAttribute('data-gallery-yaw',yaw);
+  await expect(page.locator('.brand-webgl')).toHaveCount(1);
   await phase.fill('1000');
   await expect(stage).toHaveAttribute('data-brand-phase','1.000');
   await expect(stage).toHaveAttribute('data-gallery-yaw',yaw);
