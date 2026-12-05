@@ -97,8 +97,7 @@ export function mountEngineering(root:HTMLElement){
     const y=(v:number)=>108-(v-lo)/(hi-lo)*90;
     const x=(i:number)=>24+i/engineeringSteps*440;
     states.forEach((node,i)=>put(node,f.nodes[i]));
-    const visited=new Set(selected.flow.edges.flatMap(key=>key.split('-').map(Number)));
-    nodes.forEach((node,i)=>node.classList.toggle('is-active',step===0?i===0:visited.has(i)));
+    nodes.forEach((node,i)=>node.classList.toggle('is-active',step===0?i===0:selected.flow.edges.some(key=>key.includes(String(i)))));
     edges.forEach(edge=>{
       const active=selected.flow.edges.includes(edge.dataset.engineeringEdge??'');
       edge.classList.toggle('is-active',active);
@@ -108,10 +107,7 @@ export function mountEngineering(root:HTMLElement){
     put(causalCount,f.metrics[0].value);
     phase(1,playing&&!motion.matches);
     put(routeStatus,step===0?'等待事件':selected.flow.attention?'需关注 / 分支':'当前数据流');
-    put(route,selected.flow.edges.length?selected.flow.edges.map(key=>{
-      const [from,to]=key.split('-').map(Number);
-      return (nodes[from]?.dataset.nodeTitle??'')+' → '+(nodes[to]?.dataset.nodeTitle??'');
-    }).join(' · '):'当前无事件流转');
+    put(route,selected.flow.edges.map(key=>key.split('-').map(index=>nodes[Number(index)].dataset.nodeTitle).join(' → ')).join(' · ')||'当前无事件流转');
     inspect();
     f.metrics.forEach((m,i)=>put(values[i],m.value));
     const line=(trace:number[])=>trace.map((v,i)=>(i?'L':'M')+x(i).toFixed(2)+' '+y(v).toFixed(2)).join(' ');

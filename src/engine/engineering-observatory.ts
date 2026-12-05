@@ -34,9 +34,10 @@ export function mountObservation(root:HTMLElement,id:LabId,read:()=>{experiment:
     if(diff)diff.hidden=!snapshot;
     if(restoreButton)restoreButton.disabled=!snapshot;
     if(snapshot){
-      const result=compareExperiment(snapshot,observationFrame(replay,experiment).frame);
+      const current=observationFrame(replay,experiment).frame;
+      const result=compareExperiment(snapshot,current);
       put(find('context'),describe(snapshot.experiment)+' → '+describe(experiment));
-      put(find('delta'),snapshot.trend+'：'+Number(snapshot.value.toFixed(3))+' → '+Number(observationFrame(replay,experiment).frame.trace.at(-1)!.toFixed(3))+'（变化 '+(result.delta>0?'+':'')+result.delta+'）');
+      put(find('delta'),snapshot.trend+'：'+Number(snapshot.value.toFixed(3))+' → '+Number(current.trace.at(-1)!.toFixed(3))+'（变化 '+(result.delta>0?'+':'')+result.delta+'）');
       result.metrics.forEach((metric,i)=>{const cells=metrics[i];if(!cells)return;put(cells[0],metric.label);put(cells[1],metric.before);put(cells[2],metric.after);cells[2]?.classList.toggle('is-changed',metric.changed);});
     }
   }
