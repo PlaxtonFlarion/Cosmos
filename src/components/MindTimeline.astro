@@ -10,33 +10,16 @@ import { mindStages } from '../content/mind-stages';
   <NarrativeControls prefix="mind" max={300} stages={mindStages}/>
 </section>
 <script>
-  import { mountNarrativeTimeline, setSceneAttribute as set } from '../engine/narrative-timeline';
-  import { mindFieldAt, mindOptics } from '../engine/mind-field';
+  import { mountNarrativeTimeline } from '../engine/narrative-timeline';
+  import { bindMindScene } from '../engine/scenes/mind-field';
   import { mindStages } from '../content/mind-stages';
 
   const root = document.querySelector<HTMLElement>('[data-mind-timeline]');
   if (root) {
-    const svg = root.querySelector<SVGSVGElement>('[data-mind-timeline-field]');
-    const signals = svg?.querySelector<SVGGElement>('[data-mind-channel="signals"]');
-    const branches = svg?.querySelector<SVGGElement>('[data-mind-channel="branches"]');
-    const selected = svg?.querySelector<SVGGElement>('[data-mind-channel="selected"]');
-    const action = svg?.querySelector<SVGGElement>('[data-mind-channel="action"]');
-    const halo = svg?.querySelector<SVGCircleElement>('[data-mind-halo]');
-    const gate = svg?.querySelector<SVGCircleElement>('[data-mind-gate]');
-    const receiver = svg?.querySelector<SVGCircleElement>('[data-mind-receiver]');
-    if (signals && branches && selected && action && halo && gate && receiver) {
-      mountNarrativeTimeline(root, 3, progress => {
-        const frame = mindFieldAt(progress);
-        const optics = mindOptics(frame);
-        set(halo, 'r', optics.coreRadius);
-        set(gate, 'opacity', optics.gateOpacity);
-        set(receiver, 'r', optics.receiverRadius);
-        set(signals, 'opacity', frame.signals);
-        set(branches, 'opacity', frame.branches);
-        set(selected, 'opacity', frame.selected);
-        set(action, 'opacity', frame.action);
-        return mindStages.find(stage => stage.id === frame.stage)?.title ?? '';
-      });
-    }
+    const draw = bindMindScene(root);
+    if (draw) mountNarrativeTimeline(root, 3, progress => {
+      const id = draw(progress);
+      return mindStages.find(stage => stage.id === id)?.title ?? '';
+    });
   }
 </script>

@@ -1,10 +1,10 @@
 ---
 import { connectionStars, connectionField, connectionFieldAt, connectionLights, type ConnectionStage } from '../engine/connection-field';
-interface Props { stage: ConnectionStage; timeline?: boolean }
-const { stage, timeline = false } = Astro.props;
-const frame = timeline ? connectionFieldAt(0) : connectionField(stage);
+interface Props { stage: ConnectionStage; timeline?: boolean; initialProgress?: number; instance?: string }
+const { stage, timeline = false, initialProgress = 0, instance = '' } = Astro.props;
+const frame = timeline ? connectionFieldAt(initialProgress) : connectionField(stage);
 const lights = connectionLights(frame);
-const prefix = 'connection-' + (timeline ? 'timeline' : stage);
+const prefix = 'connection-' + (timeline ? 'timeline' : stage) + (instance ? '-' + instance : '');
 const stars = Array.from({ length: 88 }, (_, i) => `M${7 + (i * 139 + 61) % 466} ${7 + (i * i * 37 + i * 19) % 226}h.1`).join(' ');
 ---
 <svg class="connection-field" data-connection-field={timeline ? undefined : stage} data-connection-timeline-field={timeline ? '' : undefined} viewBox="0 0 480 240" aria-hidden="true" focusable="false">

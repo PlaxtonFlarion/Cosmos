@@ -6,6 +6,7 @@ import SpaceStages from '../../components/SpaceStages.astro';
 import TimeStages from '../../components/TimeStages.astro';
 import LightStages from '../../components/LightStages.astro';
 import GravityStages from '../../components/GravityStages.astro';
+import ChapterEssay from '../../components/ChapterEssay.astro';
 import ScalePortal from '../../components/ScalePortal.astro';
 import Base from '../../layouts/Base.astro';
 import ChapterNavigation from '../../components/ChapterNavigation.astro';
@@ -38,6 +39,7 @@ const Scene = scenes[u.slug];
       <ScalePortal universe={u} mode="macrocosm"/>
     </section>
     <Scene/>
+    <ChapterEssay universe={u}/>
     <ChapterNavigation slug={u.slug} mode="macrocosm"/>
   </article>
 </Base>

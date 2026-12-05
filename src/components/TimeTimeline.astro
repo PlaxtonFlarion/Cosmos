@@ -10,28 +10,16 @@ import { timeStages } from '../content/time-stages';
   <NarrativeControls prefix="time" max={300} stages={timeStages}/>
 </section>
 <script>
-  import { mountNarrativeTimeline, setSceneAttribute as set } from '../engine/narrative-timeline';
-  import { timeFieldAt, timeTrail } from '../engine/time-field';
+  import { mountNarrativeTimeline } from '../engine/narrative-timeline';
+  import { bindTimeScene } from '../engine/scenes/time-field';
   import { timeStages } from '../content/time-stages';
 
   const root = document.querySelector<HTMLElement>('[data-time-timeline]');
   if (root) {
-    const svg = root.querySelector<SVGSVGElement>('[data-time-timeline-field]');
-    const slices = svg?.querySelectorAll<SVGGElement>('[data-time-slice]');
-    const trace = svg?.querySelector<SVGPolylineElement>('[data-time-trace]');
-    const cursor = svg?.querySelector<SVGGElement>('[data-time-cursor]');
-    const trail = svg?.querySelector<SVGPathElement>('[data-time-trail]');
-    if (slices?.length === 6 && trace && cursor && trail) {
-      mountNarrativeTimeline(root, 3, progress => {
-        const frame = timeFieldAt(progress);
-        const optics = timeTrail(frame);
-        set(trail, 'd', optics.path);
-        set(trail, 'opacity', optics.opacity);
-        frame.slices.forEach((slice, i) => set(slices[i], 'opacity', slice.opacity));
-        set(trace, 'opacity', frame.trace);
-        set(cursor, 'transform', `translate(${frame.cursor.x.toFixed(3)} ${frame.cursor.y.toFixed(3)})`);
-        return timeStages.find(stage => stage.id === frame.stage)?.title ?? '';
-      });
-    }
+    const draw = bindTimeScene(root);
+    if (draw) mountNarrativeTimeline(root, 3, progress => {
+      const id = draw(progress);
+      return timeStages.find(stage => stage.id === id)?.title ?? '';
+    });
   }
 </script>

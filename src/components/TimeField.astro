@@ -1,10 +1,10 @@
 ---
 import { timeField, timeFieldAt, timeTrail, type TimeStage } from '../engine/time-field';
-interface Props { stage: TimeStage; timeline?: boolean }
-const { stage, timeline = false } = Astro.props;
-const field = timeline ? timeFieldAt(0) : timeField(stage);
+interface Props { stage: TimeStage; timeline?: boolean; initialProgress?: number; instance?: string }
+const { stage, timeline = false, initialProgress = 0, instance = '' } = Astro.props;
+const field = timeline ? timeFieldAt(initialProgress) : timeField(stage);
 const trail = timeTrail(field);
-const prefix = 'time-' + (timeline ? 'timeline' : stage);
+const prefix = 'time-' + (timeline ? 'timeline' : stage) + (instance ? '-' + instance : '');
 const stars = Array.from({ length: 70 }, (_, i) => `M${7 + (i * 139 + 17) % 466} ${7 + (i * i * 43 + i * 31) % 226}h.1`).join(' ');
 const points = field.slices.map(slice => `${slice.x},${slice.y}`).join(' ');
 ---

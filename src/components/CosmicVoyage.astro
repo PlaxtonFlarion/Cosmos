@@ -1,0 +1,121 @@
+---
+import { universes } from '../content/universes';
+import { chapterStories } from '../content/chapter-stories';
+import GravityField from './GravityField.astro';
+import { gravityStages } from '../content/gravity-stages';
+import LightField from './LightField.astro';
+import { lightStages } from '../content/light-stages';
+import TimeField from './TimeField.astro';
+import { timeStages } from '../content/time-stages';
+import SpaceField from './SpaceField.astro';
+import { fabricStages } from '../content/fabric-stages';
+import MindField from './MindField.astro';
+import { mindStages } from '../content/mind-stages';
+import ConnectionField from './ConnectionField.astro';
+import { aetherStages } from '../content/aether-stages';
+import '../styles/voyage.css';
+
+const scenes = {
+  appserver: { stages: gravityStages, initial: 0.5 },
+  memrix: { stages: lightStages, initial: 0.3333333333333333 },
+  framix: { stages: timeStages, initial: 0.6666666666666666 },
+  fabric: { stages: fabricStages, initial: 0.6666666666666666 },
+  mind: { stages: mindStages, initial: 0.6666666666666666 },
+  aether: { stages: aetherStages, initial: 1 },
+};
+---
+<section id="voyage" class="voyage" aria-labelledby="voyage-title" data-voyage>
+  <header class="voyage-intro">
+    <p class="eyebrow">COSMOS / THE GRAND VOYAGE</p>
+    <h2 id="voyage-title">穿越六种宇宙秩序</h2>
+    <p>沿着星光、时间和空间的变化，走进六个独立的世界。滚动时场景随旅程演化，也可以主动接管每一章的进度。</p>
+    <a class="text-link" href="/atlas/">探索完整星图 ↗</a>
+  </header>
+  <nav class="voyage-nav" aria-label="星际旅程章节">
+    {universes.map(u => <a data-voyage-link={u.slug} href={'#voyage-' + u.slug} style={`--chapter:${u.color}`}><span>{u.number}</span><span>{u.name}</span></a>)}
+  </nav>
+  {universes.map((u, index) => {
+    const story = chapterStories[u.slug];
+    const scene = scenes[u.slug];
+    const initialStage = scene.stages[Math.round(scene.initial * (scene.stages.length - 1))];
+    return <article class="voyage-chapter" id={'voyage-' + u.slug} data-voyage-chapter={u.slug} style={`--chapter:${u.color};--voyage-progress:${scene.initial}`} aria-labelledby={'voyage-title-' + u.slug}>
+      <div class="voyage-viewport">
+        <div class="voyage-visual">
+          <div class="voyage-nebula" aria-hidden="true"></div>
+          <div class="voyage-grid" aria-hidden="true"></div>
+          <span class="voyage-index" aria-hidden="true">{u.number}</span>
+          <div class="voyage-scene" data-voyage-scene aria-hidden="true">
+            {u.slug === 'appserver' && <GravityField stage="order" timeline initialProgress={0.5} instance="voyage"/>}
+            {u.slug === 'memrix' && <LightField stage="propagation" timeline initialProgress={0.3333333333333333} instance="voyage"/>}
+            {u.slug === 'framix' && <TimeField stage="reconstruction" timeline initialProgress={0.6666666666666666} instance="voyage"/>}
+            {u.slug === 'fabric' && <SpaceField stage="weaving" timeline initialProgress={0.6666666666666666} instance="voyage"/>}
+            {u.slug === 'mind' && <MindField stage="decision" timeline initialProgress={0.6666666666666666} instance="voyage"/>}
+            {u.slug === 'aether' && <ConnectionField stage="collaboration" timeline initialProgress={1} instance="voyage"/>}
+          </div>
+          <div class="voyage-instrument"><span>{u.theme} / {u.number}</span><span data-voyage-stage>{initialStage.title}</span></div>
+          <div class="voyage-meter" aria-hidden="true"><span></span></div>
+        </div>
+        <div class="voyage-copy">
+          <p class="eyebrow">CHAPTER {u.number} / {u.name}</p>
+          <h3 id={'voyage-title-' + u.slug}>{u.title}</h3>
+          <p class="voyage-english">{u.en}</p>
+          <p class="voyage-headline">{story.headline}</p>
+          <p>{story.intro}</p>
+          <div class="voyage-control" data-voyage-control hidden>
+            <label for={'voyage-progress-' + u.slug}>场景进度</label>
+            <input id={'voyage-progress-' + u.slug} data-voyage-progress type="range" min="0" max={(scene.stages.length - 1) * 100} step="1" value={Math.round(scene.initial * (scene.stages.length - 1) * 100)} aria-valuetext={initialStage.title}/>
+            <div class="voyage-control-row"><span data-voyage-percent>{Math.round(scene.initial * 100)}%</span><button type="button" data-voyage-follow aria-pressed="true">跟随滚动</button></div>
+          </div>
+          <p class="voyage-question">{story.question}</p>
+          <div class="voyage-actions">
+            <a class="action primary" href={'/macrocosm/' + u.slug + '/'}>进入完整故事 ↗</a>
+            <a class="action" href={'/microcosm/' + u.slug + '/'}>探索技术 ↘</a>
+          </div>
+        </div>
+      </div>
+    </article>;
+  })}
+  <div class="voyage-outro">
+    <p class="eyebrow">BEYOND THE SCALE</p><h2>宇宙的另一面，是工程。</h2>
+    <p>六种现象，六种设计语言。同一旅程的另一端，等待你亲自拆解、实验与探索。</p>
+    <a class="text-link" href="/microcosm/">深入微观宇宙 ↘</a>
+  </div>
+</section>
+<script>
+  import { mountVoyage } from '../engine/voyage';
+  import { bindGravityScene } from '../engine/scenes/gravity-field';
+  import { gravityStages } from '../content/gravity-stages';
+  import { bindLightScene } from '../engine/scenes/light-field';
+  import { lightStages } from '../content/light-stages';
+  import { bindTimeScene } from '../engine/scenes/time-field';
+  import { timeStages } from '../content/time-stages';
+  import { bindSpaceScene } from '../engine/scenes/space-field';
+  import { fabricStages } from '../content/fabric-stages';
+  import { bindMindScene } from '../engine/scenes/mind-field';
+  import { mindStages } from '../content/mind-stages';
+  import { bindConnectionScene } from '../engine/scenes/connection-field';
+  import { aetherStages } from '../content/aether-stages';
+  const sceneAdapters = {
+    appserver: { bind: bindGravityScene, stages: gravityStages },
+    memrix: { bind: bindLightScene, stages: lightStages },
+    framix: { bind: bindTimeScene, stages: timeStages },
+    fabric: { bind: bindSpaceScene, stages: fabricStages },
+    mind: { bind: bindMindScene, stages: mindStages },
+    aether: { bind: bindConnectionScene, stages: aetherStages },
+  };
+  const root = document.querySelector<HTMLElement>('[data-voyage]');
+  if (root) {
+    const scenes = Array.from(root.querySelectorAll<HTMLElement>('[data-voyage-chapter]')).flatMap(section => {
+      const key = section.dataset.voyageChapter as keyof typeof sceneAdapters;
+      const adapter = sceneAdapters[key];
+      if (!adapter) return [];
+      const draw = adapter.bind(section);
+      if (!draw) return [];
+      return [{ section, draw: (progress: number) => {
+        const id = draw(progress);
+        return adapter.stages.find(stage => stage.id === id)?.title ?? '';
+      }, segments: adapter.stages.length - 1 }];
+    });
+    mountVoyage(root, scenes);
+  }
+</script>

@@ -1,10 +1,10 @@
 ---
 import { mindField, mindFieldAt, mindOptics, type MindStage } from '../engine/mind-field';
-interface Props { stage: MindStage; timeline?: boolean }
-const { stage, timeline = false } = Astro.props;
-const frame = timeline ? mindFieldAt(0) : mindField(stage);
+interface Props { stage: MindStage; timeline?: boolean; initialProgress?: number; instance?: string }
+const { stage, timeline = false, initialProgress = 0, instance = '' } = Astro.props;
+const frame = timeline ? mindFieldAt(initialProgress) : mindField(stage);
 const optics = mindOptics(frame);
-const prefix = 'mind-' + (timeline ? 'timeline' : stage);
+const prefix = 'mind-' + (timeline ? 'timeline' : stage) + (instance ? '-' + instance : '');
 const stars = Array.from({ length: 64 }, (_, i) => `M${6 + (i * 139 + 23) % 468} ${6 + (i * i * 47 + i * 19) % 228}h.1`).join(' ');
 ---
 <svg class="mind-field" data-mind-field={timeline ? undefined : stage} data-mind-timeline-field={timeline ? '' : undefined} viewBox="0 0 480 240" aria-hidden="true" focusable="false">

@@ -3,12 +3,12 @@ import { gravityBackdrop, gravityDiskDust, gravityDiskTransform, gravityField, g
 
 interface Props {
   stage: GravityFieldStage;
-  timeline?: boolean;
+  timeline?: boolean; initialProgress?: number; instance?: string;
 }
-const { stage, timeline = false } = Astro.props;
+const { stage, timeline = false, initialProgress = 0, instance = '' } = Astro.props;
 const staticField = gravityField(stage);
-const field = timeline ? gravityFieldAt(0) : { ...staticField, orbits: staticField.orbits.map(orbit => ({ ...orbit, opacity: 1 })) };
-const prefix = 'gravity-' + (timeline ? 'timeline' : stage);
+const field = timeline ? gravityFieldAt(initialProgress) : { ...staticField, orbits: staticField.orbits.map(orbit => ({ ...orbit, opacity: 1 })) };
+const prefix = 'gravity-' + (timeline ? 'timeline' : stage) + (instance ? '-' + instance : '');
 const backdrop = gravityBackdrop().map(layer => layer.map(({ x, y }) => `M${x} ${y}h.12`).join(' '));
 const dust = gravityDiskDust().map(({ x, y }) => `M${x.toFixed(4)} ${y.toFixed(4)}h.001`).join(' ');
 ---

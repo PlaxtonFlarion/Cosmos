@@ -1,0 +1,26 @@
+---
+import { chapterStories } from '../content/chapter-stories';
+import type { Universe } from '../content/universes';
+interface Props { universe: Universe }
+const { universe } = Astro.props;
+const story = chapterStories[universe.slug];
+---
+<section class="section chapter-essay" aria-labelledby="essay-title">
+  <p class="eyebrow">THE STORY / {universe.theme}</p>
+  <h2 id="essay-title">{story.headline}</h2>
+  <div class="essay-grid">
+    <p>{story.intro}</p><p>{story.turn}</p>
+  </div>
+  <blockquote>{story.question}</blockquote>
+  <div class="essay-bridge"><p>{story.bridge}</p><a class="action" href={'/microcosm/' + universe.slug + '/'}>解读技术世界 ↘</a></div>
+</section>
+<style>
+  .chapter-essay { border-top: 1px solid var(--line); }
+  .chapter-essay h2 { color: var(--chapter); font-size: clamp(30px,5vw,56px); max-width: 900px; }
+  .essay-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 28px; }
+  .essay-grid p { color: var(--muted); font-size: clamp(16px,2vw,20px); line-height: 1.95; }
+  blockquote { margin: 36px 0; border-left: 2px solid var(--chapter); padding: 12px 24px; font-size: clamp(21px,3vw,32px); line-height: 1.6; color: var(--chapter); }
+  .essay-bridge { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; padding: 20px; border: 1px solid var(--line); border-radius: 14px; }
+  .essay-bridge p { flex: 1 1 260px; margin: 0; color: var(--muted); line-height: 1.8; }
+  @media(max-width: 650px) { .essay-grid { grid-template-columns: 1fr; gap: 0; } }
+</style>
