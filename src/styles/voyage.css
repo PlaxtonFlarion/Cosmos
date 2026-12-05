@@ -92,3 +92,13 @@
 .cut-copy p:not(.eyebrow){font-size:clamp(21px,3.6vw,42px);line-height:1.5;font-weight:350;color:var(--ink);margin:18px 0}
 .cut-copy .text-link{display:inline-flex;align-items:center;min-height:44px;color:var(--to)}
 @media(prefers-reduced-motion:reduce){.voyage-cut{--cut:0.5!important}.voyage-cut path{transform:none}}
+
+/* 同一组连续曲线承担形态与能量光迹；无脚本和减少动效保留原始剪辑画面。 */
+.cut-continuum{display:none}
+.voyage-cut[data-continuum-ready] .cut-static{display:none}
+.voyage-cut[data-continuum-ready] .cut-continuum{display:inline}
+.voyage-cut[data-continuum-ready]{background:radial-gradient(ellipse at center,color-mix(in srgb,color-mix(in srgb,var(--from) calc((1 - var(--cut))*100%),var(--to)) 12%,#070a12),#070a12 74%)}
+.voyage-cut .continuum-line{stroke-width:1.5;opacity:calc(.42 + var(--cut-pulse,0)*.28)}
+.continuum-stop{stop-color:color-mix(in srgb,var(--from) calc((1 - var(--cut))*100%),var(--to))}
+.voyage-cut .continuum-trail{stroke-width:3;stroke-linecap:round;stroke-dasharray:.12 1.4;stroke-dashoffset:var(--cut-travel,0);opacity:calc(var(--cut-pulse,0)*.88)}
+@media(prefers-reduced-motion:reduce){.voyage-cut[data-continuum-ready] .cut-static{display:inline}.voyage-cut[data-continuum-ready] .cut-continuum{display:none}}

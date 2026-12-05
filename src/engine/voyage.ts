@@ -1,5 +1,6 @@
 import { mountBrandGallery } from './brand-gallery.ts';
 import { brandAct } from './brand-world.ts';
+import { continuumFrame,continuumProgress,isContinuumId } from './voyage-continuum.ts';
 import { isBrandKind, type BrandFrame, type BrandRenderer } from './brand-stage.ts';
 
 /** 仅一个事件驱动帧队列；滚动映射与用户接管相互独立。 */
@@ -38,7 +39,26 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
   let pending = 0;
   let suspended = false;
   let active = '';
-  const cuts = Array.from(root.querySelectorAll<HTMLElement>('[data-voyage-cut]'));
+  const cuts = Array.from(root.querySelectorAll<HTMLElement>('[data-voyage-cut]')).flatMap(node=>{
+    const id=node.dataset.voyageCut;
+    const paths=Array.from(node.querySelectorAll<SVGPathElement>('[data-continuum-path]'));
+    const trails=Array.from(node.querySelectorAll<SVGPathElement>('[data-continuum-trail]'));
+    if(!isContinuumId(id)||paths.length!==4||trails.length!==4)return [];
+    let previous=-1;
+    function render(raw:number){
+      const phase=Math.round(raw*1000)/1000;
+      if(phase===previous)return;
+      previous=phase;
+      const frame=continuumFrame(id as import('./voyage-continuum.ts').ContinuumId,phase);
+      paths.forEach((path,i)=>{path.setAttribute('d',frame.paths[i]);trails[i].setAttribute('d',frame.paths[i]);});
+      node.style.setProperty('--cut',frame.mix.toFixed(3));
+      node.style.setProperty('--cut-pulse',frame.pulse.toFixed(3));
+      node.style.setProperty('--cut-travel',String(-frame.travel));
+      node.dataset.continuumPhase=phase.toFixed(3);
+      node.dataset.continuumReady='';
+    }
+    return [{node,render,reset(){previous=-1;delete node.dataset.continuumReady;delete node.dataset.continuumPhase;node.style.removeProperty('--cut');node.style.removeProperty('--cut-pulse');node.style.removeProperty('--cut-travel');}}];
+  });
   const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-voyage-link]'));
   const items = scenes.flatMap(scene => {
     const input = scene.section.querySelector<HTMLInputElement>('[data-voyage-progress]');
@@ -219,11 +239,11 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
     const height = window.innerHeight;
     // 先批量读取布局，再更新属性，避免滚动帧内交错读写导致同步重排。
     const positions = items.map(item => ({ item, rect: item.section.getBoundingClientRect(), bounds: item.pointerBounds(), mark: item.markBounds() }));
-    const cutsInView=cuts.map(node=>({node,rect:node.getBoundingClientRect()}));
-    for(const {node,rect} of cutsInView){
-      if(motion.matches||rect.bottom<=0||rect.top>=height)continue;
-      const value=cutProgress(rect.top,rect.height,height).toFixed(3);
-      if(node.style.getPropertyValue('--cut')!==value)node.style.setProperty('--cut',value);
+    const cutsInView=cuts.map(cut=>({cut,rect:cut.node.getBoundingClientRect()}));
+    for(const {cut,rect} of cutsInView){
+      if(motion.matches){if(cut.node.hasAttribute('data-continuum-ready'))cut.reset();continue;}
+      if(rect.bottom<=0||rect.top>=height)continue;
+      cut.render(continuumProgress(rect.top,rect.height,height));
     }
     let nearest = '';
     let distance = Infinity;

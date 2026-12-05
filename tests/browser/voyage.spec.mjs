@@ -58,3 +58,24 @@ test('直接拖动标识接管进度且不被滚动抢回', async ({ page }, tes
   await expect(section.getByRole('button',{name:'跟随滚动'})).toHaveAttribute('aria-pressed','false');
   await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(250);
 });
+
+test('五组匹配剪辑真实形态随滚动变化并保留减少动效回退',async({page},info)=>{
+  test.skip(info.project.name!=='桌面 Chromium','连续剪辑专项');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/');
+  const cuts=page.locator('[data-voyage-cut]');
+  await expect(cuts).toHaveCount(5);
+  for(const cut of await cuts.all()){
+    await cut.scrollIntoViewIfNeeded();
+    await expect(cut).toHaveAttribute('data-continuum-ready','');
+    const path=cut.locator('[data-continuum-path]').first();
+    const initial=await path.getAttribute('d');
+    await cut.evaluate(node=>window.scrollTo(0,window.scrollY+node.getBoundingClientRect().top-window.innerHeight*.7));
+    await expect.poll(()=>path.getAttribute('d')).not.toBe(initial);
+    await expect(cut.locator('[data-continuum-trail]')).toHaveCount(4);
+    await expect(cut.locator('.cut-static')).toBeHidden();
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(cuts.last().locator('.cut-static')).toBeVisible();
+  await expect(cuts.last().locator('.cut-continuum')).toBeHidden();
+});
