@@ -11,16 +11,12 @@ import { gravityStages } from '../content/gravity-stages';
 </section>
 
 <script>
-  import { mountNarrativeTimeline } from '../engine/narrative-timeline';
+  import { mountNarrativeTimeline,bindSceneLabels } from '../engine/narrative-timeline';
   import { bindGravityScene } from '../engine/scenes/gravity-field';
-  import { gravityStages } from '../content/gravity-stages';
 
   const root = document.querySelector<HTMLElement>('[data-gravity-timeline]');
   if (root) {
     const draw = bindGravityScene(root);
-    if (draw) mountNarrativeTimeline(root, 4, progress => {
-      const id = draw(progress);
-      return gravityStages.find(stage => stage.id === id)?.title ?? '';
-    });
+    if (draw) mountNarrativeTimeline(root, 4, bindSceneLabels(root,draw));
   }
 </script>

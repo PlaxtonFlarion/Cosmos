@@ -10,16 +10,12 @@ import { mindStages } from '../content/mind-stages';
   <NarrativeControls prefix="mind" max={300} stages={mindStages}/>
 </section>
 <script>
-  import { mountNarrativeTimeline } from '../engine/narrative-timeline';
+  import { mountNarrativeTimeline,bindSceneLabels } from '../engine/narrative-timeline';
   import { bindMindScene } from '../engine/scenes/mind-field';
-  import { mindStages } from '../content/mind-stages';
 
   const root = document.querySelector<HTMLElement>('[data-mind-timeline]');
   if (root) {
     const draw = bindMindScene(root);
-    if (draw) mountNarrativeTimeline(root, 3, progress => {
-      const id = draw(progress);
-      return mindStages.find(stage => stage.id === id)?.title ?? '';
-    });
+    if (draw) mountNarrativeTimeline(root, 3, bindSceneLabels(root,draw));
   }
 </script>

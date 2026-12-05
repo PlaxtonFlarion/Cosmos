@@ -10,16 +10,12 @@ import { fabricStages } from '../content/fabric-stages';
   <NarrativeControls prefix="space" max={300} stages={fabricStages}/>
 </section>
 <script>
-  import { mountNarrativeTimeline } from '../engine/narrative-timeline';
+  import { mountNarrativeTimeline,bindSceneLabels } from '../engine/narrative-timeline';
   import { bindSpaceScene } from '../engine/scenes/space-field';
-  import { fabricStages } from '../content/fabric-stages';
 
   const root = document.querySelector<HTMLElement>('[data-space-timeline]');
   if (root) {
     const draw = bindSpaceScene(root);
-    if (draw) mountNarrativeTimeline(root, 3, progress => {
-      const id = draw(progress);
-      return fabricStages.find(stage => stage.id === id)?.title ?? '';
-    });
+    if (draw) mountNarrativeTimeline(root, 3, bindSceneLabels(root,draw));
   }
 </script>

@@ -10,16 +10,12 @@ import { aetherStages } from '../content/aether-stages';
   <NarrativeControls prefix="connection" max={300} stages={aetherStages}/>
 </section>
 <script>
-  import { mountNarrativeTimeline } from '../engine/narrative-timeline';
+  import { mountNarrativeTimeline,bindSceneLabels } from '../engine/narrative-timeline';
   import { bindConnectionScene } from '../engine/scenes/connection-field';
-  import { aetherStages } from '../content/aether-stages';
 
   const root = document.querySelector<HTMLElement>('[data-connection-timeline]');
   if (root) {
     const draw = bindConnectionScene(root);
-    if (draw) mountNarrativeTimeline(root, 3, progress => {
-      const id = draw(progress);
-      return aetherStages.find(stage => stage.id === id)?.title ?? '';
-    });
+    if (draw) mountNarrativeTimeline(root, 3, bindSceneLabels(root,draw));
   }
 </script>

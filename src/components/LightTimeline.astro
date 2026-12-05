@@ -11,16 +11,12 @@ import { lightStages } from '../content/light-stages';
 </section>
 
 <script>
-  import { mountNarrativeTimeline } from '../engine/narrative-timeline';
+  import { mountNarrativeTimeline,bindSceneLabels } from '../engine/narrative-timeline';
   import { bindLightScene } from '../engine/scenes/light-field';
-  import { lightStages } from '../content/light-stages';
 
   const root = document.querySelector<HTMLElement>('[data-light-timeline]');
   if (root) {
     const draw = bindLightScene(root);
-    if (draw) mountNarrativeTimeline(root, 3, progress => {
-      const id = draw(progress);
-      return lightStages.find(stage => stage.id === id)?.title ?? '';
-    });
+    if (draw) mountNarrativeTimeline(root, 3, bindSceneLabels(root,draw));
   }
 </script>

@@ -6,6 +6,12 @@ export function setSceneAttribute(node: Element, attribute: string, value: strin
   if (node.getAttribute(attribute) !== next) node.setAttribute(attribute, next);
 }
 
+/** 阶段标题由服务端既有标记提供，客户端仅保留渲染身份。 */
+export function bindSceneLabels(root:HTMLElement,draw:(progress:number)=>string){
+  const labels=new Map(Array.from(root.querySelectorAll<HTMLElement>('[data-stage-id]'),node=>[node.dataset.stageId,node.textContent??'']));
+  return (progress:number)=>labels.get(draw(progress))??'';
+}
+
 /** 统一时间轴控制；场景仅绘制归一化进度并返回阶段标题。 */
 export function mountNarrativeTimeline(root: HTMLElement, segments: number, draw: (progress: number) => string) {
   const slider = root.querySelector<HTMLInputElement>('input[type="range"]');

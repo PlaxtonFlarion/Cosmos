@@ -10,16 +10,12 @@ import { timeStages } from '../content/time-stages';
   <NarrativeControls prefix="time" max={300} stages={timeStages}/>
 </section>
 <script>
-  import { mountNarrativeTimeline } from '../engine/narrative-timeline';
+  import { mountNarrativeTimeline,bindSceneLabels } from '../engine/narrative-timeline';
   import { bindTimeScene } from '../engine/scenes/time-field';
-  import { timeStages } from '../content/time-stages';
 
   const root = document.querySelector<HTMLElement>('[data-time-timeline]');
   if (root) {
     const draw = bindTimeScene(root);
-    if (draw) mountNarrativeTimeline(root, 3, progress => {
-      const id = draw(progress);
-      return timeStages.find(stage => stage.id === id)?.title ?? '';
-    });
+    if (draw) mountNarrativeTimeline(root, 3, bindSceneLabels(root,draw));
   }
 </script>

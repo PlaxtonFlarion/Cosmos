@@ -17,27 +17,28 @@ export function createBrandStage(load: () => Promise<{ createBrandRenderer: () =
   let latest: BrandFrame | null = null;
   let renderer: BrandRenderer | undefined;
   let requested = false;
+  let factory:(()=>BrandRenderer)|undefined;
   let disposed = false;
+  function fail(error:unknown){factory=undefined;renderer?.dispose();renderer=undefined;console.warn('三维标识不可用，保留矢量标识。',error);}
+  function mount(){if(!latest||!factory||disposed)return;try{renderer=factory();renderer.show(latest);}catch(error){fail(error);}}
   return {
     show(frame: BrandFrame | null) {
       if (disposed) return;
       latest = frame;
       if (renderer) { renderer.show(frame); return; }
-      if (!frame || requested) return;
-      requested = true;
-      void load().then(module => {
-        if (disposed || !latest) {
-          requested = false;
-          return;
-        }
-        renderer = module.createBrandRenderer();
-        renderer.show(latest);
-      }).catch(error => { console.warn('三维标识不可用，保留矢量标识。', error); });
+      if(!frame)return;
+      if(factory){mount();return;}
+      if(requested)return;
+      requested=true;
+      void Promise.resolve().then(load).then(module=>{
+        if(disposed)return;
+        factory=module.createBrandRenderer;mount();
+      }).catch(fail);
     },
     dispose() {
       disposed = true;
       latest = null;
-      renderer?.dispose();
+      factory=undefined;renderer?.dispose();renderer=undefined;
     },
   };
 }

@@ -57,7 +57,7 @@ export function createBrandRenderer(): BrandRenderer {
     if(fusion){scene.remove(fusion.root);fusion.dispose();fusion=undefined;fusionKey='';}
   }
   function park(){
-    timing.reset();quality.reset();clearModel();
+    timing.reset();quality.reset();clearModel();renderer.renderLists.dispose();
     // 离屏不保留大绘制缓冲区；上下文及轻量环境仍可复用。
     if(!lost)renderer.setDrawingBufferSize(1,1,1);
     width=height=ratio=0;last='';

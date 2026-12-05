@@ -75,7 +75,7 @@ const scenes = {
           <div class="voyage-control" data-voyage-control hidden>
             <label for={'voyage-progress-' + u.slug}>场景进度</label><p class="voyage-gesture-hint">横向拖动，沿真实三维形态往返；选择分镜直达关键阶段。</p>
             <input id={'voyage-progress-' + u.slug} data-voyage-progress type="range" min="0" max={(scene.stages.length - 1) * 100} step="1" value={Math.round(scene.initial * (scene.stages.length - 1) * 100)} aria-valuetext={initialStage.title}/>
-            <div class="voyage-checkpoints" aria-label="场景分镜">{scene.stages.map((beat,i) => <button type="button" data-voyage-seek={i} aria-pressed={i === Math.round(scene.initial * (scene.stages.length - 1)) ? "true" : "false"}>{beat.title}</button>)}</div>
+            <div class="voyage-checkpoints" aria-label="场景分镜">{scene.stages.map((beat,i) => <button type="button" data-voyage-seek={i} data-stage-id={beat.id} aria-pressed={i === Math.round(scene.initial * (scene.stages.length - 1)) ? "true" : "false"}>{beat.title}</button>)}</div>
             <div class="voyage-control-row"><span data-voyage-percent>{Math.round(scene.initial * 100)}%</span><div class="voyage-buttons"><button type="button" data-voyage-play aria-pressed="false">自动演绎</button><button type="button" data-voyage-follow aria-pressed="true">跟随滚动</button></div></div>
           </div>
           <div class="voyage-film"><p class="eyebrow">THE FILM / 四幕演绎</p><div class="voyage-film-captions">{brandFilm[u.slug].map((cue,i)=><p data-film-cue={i} hidden={i!==initialAct}>{cue}</p>)}</div></div>
@@ -109,26 +109,21 @@ const scenes = {
 </section>
 <script>
   import { createBrandStage } from '../engine/brand-stage';
+  import {bindSceneLabels} from '../engine/narrative-timeline';
   import { mountVoyage } from '../engine/voyage';
   import { bindGravityScene } from '../engine/scenes/gravity-field';
-  import { gravityStages } from '../content/gravity-stages';
   import { bindLightScene } from '../engine/scenes/light-field';
-  import { lightStages } from '../content/light-stages';
   import { bindTimeScene } from '../engine/scenes/time-field';
-  import { timeStages } from '../content/time-stages';
   import { bindSpaceScene } from '../engine/scenes/space-field';
-  import { fabricStages } from '../content/fabric-stages';
   import { bindMindScene } from '../engine/scenes/mind-field';
-  import { mindStages } from '../content/mind-stages';
   import { bindConnectionScene } from '../engine/scenes/connection-field';
-  import { aetherStages } from '../content/aether-stages';
   const sceneAdapters = {
-    appserver: { bind: bindGravityScene, stages: gravityStages },
-    memrix: { bind: bindLightScene, stages: lightStages },
-    framix: { bind: bindTimeScene, stages: timeStages },
-    fabric: { bind: bindSpaceScene, stages: fabricStages },
-    mind: { bind: bindMindScene, stages: mindStages },
-    aether: { bind: bindConnectionScene, stages: aetherStages },
+    appserver: bindGravityScene,
+    memrix: bindLightScene,
+    framix: bindTimeScene,
+    fabric: bindSpaceScene,
+    mind: bindMindScene,
+    aether: bindConnectionScene,
   };
   const root = document.querySelector<HTMLElement>('[data-voyage]');
   if (root) {
@@ -136,12 +131,9 @@ const scenes = {
       const key = section.dataset.voyageChapter as keyof typeof sceneAdapters;
       const adapter = sceneAdapters[key];
       if (!adapter) return [];
-      const draw = adapter.bind(section);
+      const draw = adapter(section);
       if (!draw) return [];
-      return [{ section, draw: (progress: number) => {
-        const id = draw(progress);
-        return adapter.stages.find(stage => stage.id === id)?.title ?? '';
-      }, segments: adapter.stages.length - 1 }];
+      return [{section,draw:bindSceneLabels(section,draw),segments:section.querySelectorAll('[data-voyage-seek]').length-1}];
     });
     mountVoyage(root, scenes, createBrandStage(() => import('../engine/brand-renderer')));
   }
