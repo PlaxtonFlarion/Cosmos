@@ -4,16 +4,18 @@ import type { MeshData } from './brand-geometry';
 import { artRibbon,cutCrystal,partFormation,type ArtRibbon } from './brand-art';
 import type { BrandKind } from './brand-stage';
 import { brandWorlds, cinemaLight } from './brand-world';
-import { brandShot, brandOrigin, writeBrandParticle } from './brand-choreography.ts';
+import { brandShot, brandOrigin } from './brand-choreography.ts';
+import { surfaceSampler, surfaceBirth, writeMorphParticle } from './brand-morph';
 import { brandVertex, brandFragment, dustVertex, dustFragment } from './shaders/brand';
 
 export type Sculpture = { root: Group; pose: (progress: number, x: number, y: number, ratio: number, inspection?: InspectionView) => ReturnType<typeof brandShot>; focus: (distance:number)=>void; dispose: () => void };
 
-/** 六种独立雕塑；每种在进入当前视口时生成，离开则释放旧几何。 */
+/** 六种独立雕塑；按共享渲染器的有限缓存生成与释放。 */
 export function createSculpture(kind: BrandKind, color: string): Sculpture {
   const root = new Group();
   const geometry: BufferGeometry[] = [];
   const parts: Mesh<BufferGeometry, ShaderMaterial>[] = [];
+  const samplers: ReturnType<typeof surfaceSampler>[]=[];
   const tint = new Color(color);
   const profile = brandWorlds[kind];
   const material = (glass: number, strength: number) => new ShaderMaterial({
@@ -32,6 +34,10 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
     const g = new BufferGeometry();
     g.setAttribute('position', new Float32BufferAttribute(data.positions, 3));
     g.setIndex(data.indices);
+    const birth=new Float32Array(data.positions.length/3);
+    for(let i=0;i<birth.length;i++)birth[i]=surfaceBirth(kind,data.positions[i*3],data.positions[i*3+1],data.positions[i*3+2],parts.length);
+    g.setAttribute('aBirth',new Float32BufferAttribute(birth,1));
+    samplers.push(surfaceSampler(data.positions,data.indices));
     g.computeVertexNormals();
     geometry.push(g);
     const node = new Mesh(g, surface);
@@ -129,7 +135,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
       break;
     }
   }
-  // 固定粒子槽位跨真实部件均匀取样；目标随每个部件当前变换改变。
+  // 每个部件保留粒子槽位，部件内部按真实三角面面积采样。
   const count = 192;
   const buffer = new Float32Array(count * 3);
   const dustGeometry = new BufferGeometry();
@@ -146,11 +152,12 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
   dust.frustumCulled=false;
   root.add(dust);
   const samples = Array.from({length:count},(_,i)=>{
-    const part = parts[i%parts.length];
-    const vertices = part.geometry.getAttribute('position');
-    const index = Math.floor(((i*0.61803398875)%1)*vertices.count);
-    return {part, target:new Vector3().fromBufferAttribute(vertices,index), origin:brandOrigin(kind,i,count)};
+    const k=i%parts.length,part=parts[k];
+    const target=samplers[k](Math.floor(i/parts.length),Math.ceil((count-k)/parts.length));
+    return {part,target:new Vector3(...target),origin:brandOrigin(kind,i,count)};
   });
+  // 面积分布表只用于构造固定目标，运行期不保留其累积数组。
+  samplers.length=0;
   const target = new Vector3();
   let lastProgress = -1;
   let shot = brandShot(kind,0);
@@ -174,7 +181,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
           for (let i=0;i<count;i++) {
             const sample = samples[i];
             target.copy(sample.target).applyMatrix4(sample.part.matrix);
-            writeBrandParticle(position.array as Float32Array,i*3,sample.origin,target.x,target.y,target.z,shot.gather,i);
+            writeMorphParticle(position.array as Float32Array,i*3,kind,sample.origin,target.x,target.y,target.z,shot.gather,i);
           }
           position.needsUpdate=true;
         }
