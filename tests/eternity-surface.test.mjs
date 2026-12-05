@@ -1,8 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {brandKinds} from '../src/engine/brand-timeline.ts';
-import {writeWorldStructure,structureVertices,structureStride,structureSectionSize} from '../src/engine/genesis-structure.ts';
+import {writeWorldStructure,structureVertices,structureStride,structureSectionSize,structureTopology} from '../src/engine/genesis-structure.ts';
 import {refineSurface,surfaceVertices,surfaceSteps,formationScale} from '../src/engine/eternity-surface.ts';
+import {worldLandmarkCount,writeWorldLandmarks} from '../src/engine/genesis-world.ts';
+import {applyDimensionLayers} from '../src/engine/dimension-energy.ts';
 const make=()=>[new Float32Array(surfaceVertices*3),new Float32Array(surfaceVertices),new Float32Array(surfaceVertices)];
 const input=()=>[new Float32Array(structureVertices*3),new Float32Array(structureVertices),Float32Array.from({length:structureVertices},(_,i)=>.12+.88*((Math.floor(i/8)+(i%8>=4?1:0))%8)/7)];
 function frame(kind,p,target,mix=0){const raw=input(),out=make();writeWorldStructure(raw[0],raw[1],kind,p,target,mix);refineSurface(...raw,...out,kind,target,mix);return {raw,out};}
@@ -39,4 +41,26 @@ test('五组跨章细分连续、精确端点、逆向复现，无新增可见�
 test('成形主体尺度连续、可逆，首尾和手动观察不变',()=>{
   assert.equal(formationScale(0),1);assert.equal(formationScale(1),1);assert.equal(formationScale(.5),1.24);
   for(let i=0;i<=1000;i++){const p=i/1000,v=formationScale(p);assert.ok(v>=1&&v<=1.24);assert.equal(formationScale(p,true),1);assert.ok(Math.abs(v-formationScale(1-p))<1e-12);}
+});
+
+test('真实分层能量数据下 6006 个相位的已显示细分面保持连续及非退化',()=>{
+  const {index}=structureTopology(surfaceSteps),[raw,alpha,energy]=input(),[mesh,outAlpha,charge]=make();
+  const nodes=new Float32Array(worldLandmarkCount*3),points=new Float32Array(worldLandmarkCount);
+  assert.equal(index.length,4032);
+  for(const kind of brandKinds){
+    let previous;
+    for(let i=0;i<=1000;i++){
+      const p=i/1000;writeWorldLandmarks(nodes,kind,p);writeWorldStructure(raw,alpha,kind,p);
+      applyDimensionLayers(nodes,raw,points,energy,kind,p);
+      refineSurface(raw,alpha,energy,mesh,outAlpha,charge,kind);
+      if(previous)assert.ok(mesh.every((v,k)=>Math.abs(v-previous[k])<.004));
+      previous=mesh.slice();
+      for(let j=0;j<index.length;j+=3){
+        if(outAlpha[index[j]]<.002)continue;
+        const a=index[j]*3,b=index[j+1]*3,c=index[j+2]*3;
+        const x=mesh[b]-mesh[a],y=mesh[b+1]-mesh[a+1],z=mesh[b+2]-mesh[a+2],u=mesh[c]-mesh[a],v=mesh[c+1]-mesh[a+1],w=mesh[c+2]-mesh[a+2];
+        assert.ok(Math.hypot(y*w-z*v,z*u-x*w,x*v-y*u)>.001);
+      }
+    }
+  }
 });
