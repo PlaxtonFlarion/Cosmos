@@ -41,17 +41,17 @@
 .voyage-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
 .voyage-actions .action { padding-inline: 16px; }
 @media (max-width: 800px) {
-  .voyage-viewport { grid-template-columns: 1fr; gap: 24px; }
+  .voyage-viewport { gap: 24px; }
   .voyage-chapter { min-height: auto; }
-  .voyage-visual { aspect-ratio: 1.5; min-height: 230px; max-height:none; }
+  .voyage-visual { aspect-ratio: 1.5; max-height:none; }
   .voyage-copy { grid-template-columns:minmax(0,1fr);gap:20px; }
   .voyage-scene { right:auto;bottom:8%;width:57%;max-height:27%; }
   .voyage-mark{inset:1% 0 18%;}
   .voyage-nav a { font-size: 9px; padding-inline: 1px; letter-spacing: -.04em; overflow-wrap: anywhere; }
-  .voyage-nav a span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  
   .voyage-actions .action { max-width: 100%; white-space: normal; }
   .voyage-copy { overflow-wrap: anywhere; }
-  .voyage-visual { min-width: 0; width: 100%; min-height: 280px; }
+  .voyage-visual { width: 100%; min-height: 280px; }
   .voyage-chapter { grid-template-columns: minmax(0,1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .voyage-nebula, .voyage-scene, .voyage-mark .brand-symbol { transform: none; } }
@@ -78,7 +78,7 @@
 .voyage-film-captions > p[hidden] { display:block!important; visibility:hidden; }
 
 /* 视觉匹配剪辑直接随滚动交叉淡入，不盖住正文和交互目标。 */
-.voyage-cut{--cut:.5;position:relative;isolation:isolate;min-height:clamp(220px,36vw,390px);display:grid;place-items:center;text-align:center;padding:32px 20px;overflow:hidden;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--from) 6%,#070a12),#070a12 70%)}
+.voyage-cut{--cut:.5;position:relative;isolation:isolate;min-height:clamp(340px,45vw,540px);display:grid;place-items:end center;text-align:center;padding:32px 20px;overflow:hidden;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--from) 6%,#070a12),#070a12 70%)}
 .voyage-cut svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;mask-image:linear-gradient(transparent,#000 23%,#000 77%,transparent)}
 .voyage-cut path{fill:none;stroke-width:1.25;vector-effect:non-scaling-stroke}
 .cut-out{stroke:var(--from);opacity:calc((1 - var(--cut))*.58);transform:translateX(calc(var(--cut)*-28px))}

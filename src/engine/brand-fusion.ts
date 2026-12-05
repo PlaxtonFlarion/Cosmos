@@ -5,6 +5,7 @@ export function createBrandFusion(){
   const geometry=new BufferGeometry();
   const from=new Float32BufferAttribute(new Float32Array(fusionCount*9),3);
   const to=new Float32BufferAttribute(new Float32Array(fusionCount*9),3);
+  const centerFrom=new Float32BufferAttribute(new Float32Array(fusionCount*9),3),centerTo=new Float32BufferAttribute(new Float32Array(fusionCount*9),3);
   const arcs=new Float32Array(fusionCount*9);
   for(let i=0;i<fusionCount;i++){
     const a=i*2.399963229728653;
@@ -12,14 +13,15 @@ export function createBrandFusion(){
   }
   geometry.setAttribute('position',from);geometry.setAttribute('aTo',to);
   geometry.setAttribute('aArc',new Float32BufferAttribute(arcs,3));
+  geometry.setAttribute('aCenterFrom',centerFrom);geometry.setAttribute('aCenterTo',centerTo);
   const material=new ShaderMaterial({
-    side:DoubleSide,transparent:true,depthWrite:false,
+    side:DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true,
     uniforms:{uMix:{value:0},uArc:{value:0},uOpacity:{value:0},uFrom:{value:new Color()},uTo:{value:new Color()}},
     vertexShader:`
-      attribute vec3 aTo;attribute vec3 aArc;
+      attribute vec3 aTo;attribute vec3 aArc;attribute vec3 aCenterFrom;attribute vec3 aCenterTo;
       uniform float uMix;uniform float uArc;
       varying vec3 vView;
-      void main(){vec4 view=modelViewMatrix*vec4(mix(position,aTo,uMix)+aArc*uArc,1.);vView=view.xyz;gl_Position=projectionMatrix*view;}
+      void main(){vec3 center=mix(aCenterFrom,aCenterTo,uMix);vec3 p=mix(position,aTo,uMix);vec4 view=modelViewMatrix*vec4(center+(p-center)*(1.+2.2*uArc)+aArc*uArc,1.);vView=view.xyz;gl_Position=projectionMatrix*view;}
     `,
     fragmentShader:`
       uniform float uMix;uniform float uOpacity;uniform vec3 uFrom;uniform vec3 uTo;
@@ -36,7 +38,15 @@ export function createBrandFusion(){
   });
   const root=new Mesh(geometry,material);root.frustumCulled=false;root.visible=false;
   return {root,from:from.array as Float32Array,to:to.array as Float32Array,
-    prepare(a:string,b:string){from.needsUpdate=true;to.needsUpdate=true;material.uniforms.uFrom.value.set(a);material.uniforms.uTo.value.set(b);},
+    prepare(a:string,b:string){
+      for(const [vertices,centers] of [[from,centerFrom],[to,centerTo]]){
+        for(let i=0;i<fusionCount;i++)for(let axis=0;axis<3;axis++){
+          const offset=i*9+axis,center=(vertices.array[offset]+vertices.array[offset+3]+vertices.array[offset+6])/3;
+          for(let j=0;j<3;j++)centers.array[offset+j*3]=center;
+        }
+        vertices.needsUpdate=true;centers.needsUpdate=true;
+      }
+      material.uniforms.uFrom.value.set(a);material.uniforms.uTo.value.set(b);},
     pose(progress:number){const p=fusionPhase(progress);material.uniforms.uMix.value=p.mix;material.uniforms.uArc.value=p.arc;material.uniforms.uOpacity.value=p.opacity;root.visible=p.opacity>.001;return p;},
     dispose(){geometry.dispose();material.dispose();}
   };

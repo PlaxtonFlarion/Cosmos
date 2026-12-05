@@ -112,3 +112,28 @@ test('分镜直达与反向还原共享同一三维帧',async({page},testInfo)=>
   await expect(buttons.first()).toHaveAttribute('aria-pressed','true');
   await expect(chapter.getByRole('button',{name:'跟随滚动'})).toHaveAttribute('aria-pressed','false');
 });
+
+test('五组章节融合复用一个真实 GPU 画布，碎片绘制及回退',async({page},info)=>{
+  test.skip(info.project.name!=='桌面 Chromium','三维融合专项');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.addInitScript(()=>{
+    window.fusionDraws=0;
+    const draw=WebGL2RenderingContext.prototype.drawArrays;
+    WebGL2RenderingContext.prototype.drawArrays=function(mode,first,count){
+      if(this.canvas.classList.contains('brand-webgl')&&mode===this.TRIANGLES&&count===720)window.fusionDraws++;
+      return draw.call(this,mode,first,count);
+    };
+  });
+  await page.goto('/');
+  const cuts=page.locator('[data-voyage-cut]');
+  for(const cut of await cuts.all()){
+    await cut.evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));
+    await expect(cut).toHaveAttribute('data-brand-fusion',/^[a-z]+-[a-z]+$/);
+    await expect(cut.locator('canvas')).toBeVisible();
+    await expect(page.locator('.brand-webgl')).toHaveCount(1);
+    await expect.poll(()=>page.evaluate(()=>window.fusionDraws)).toBeGreaterThan(0);
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(page.locator('[data-brand-fusion]')).toHaveCount(0);
+  await expect(cuts.last().locator('.cut-static')).toBeVisible();
+});
