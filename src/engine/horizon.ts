@@ -28,12 +28,23 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
     documentHidden: document.hidden, suspended, reducedMotion: motion.matches,
   });
   function stop(){ if(frame) cancelAnimationFrame(frame); frame=0; previous=null; }
-  function draw(){ if(canDraw(state())) renderer.render(scene,camera); }
+  function draw(){
+    if(!canDraw(state()))return;
+    try {
+      renderer.render(scene,camera);
+      // 首次绘制或上下文恢复前始终保留静态背景。
+      canvas.hidden=false;
+    } catch(error) {
+      console.warn('Horizon 渲染失败，保留静态背景。',error);
+      dispose();
+    }
+  }
   function tick(now:number){
     frame=0;
     if(!canAnimate(state()))return;
     elapsed+=frameDelta(previous,now);
-    previous=now;uniforms.uTime.value=elapsed;draw();frame=requestAnimationFrame(tick);
+    previous=now;uniforms.uTime.value=elapsed;draw();
+    if(canAnimate(state()))frame=requestAnimationFrame(tick);
   }
   function reconcile(){
     stop();
@@ -51,13 +62,13 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
   const sizeObserver=new ResizeObserver(resize);sizeObserver.observe(host);
   const intersection=new IntersectionObserver(([entry])=>{visible=entry?.isIntersecting??false;reconcile();});intersection.observe(host);
   const contextLost=(event:Event)=>{event.preventDefault();lost=true;stop();canvas.hidden=true;};
-  const contextRestored=()=>{lost=false;canvas.hidden=false;resize();reconcile();};
+  const contextRestored=()=>{lost=false;resize();reconcile();};
   canvas.addEventListener('webglcontextlost',contextLost);canvas.addEventListener('webglcontextrestored',contextRestored);
   motion.addEventListener('change',reconcile);document.addEventListener('visibilitychange',reconcile);
   function onHide(event:PageTransitionEvent){if(event.persisted){suspended=true;stop();}else dispose();}
   function onShow(){suspended=false;resize();reconcile();}
   function dispose(){
-    if(disposed)return;disposed=true;stop();sizeObserver.disconnect();intersection.disconnect();
+    if(disposed)return;disposed=true;canvas.hidden=true;stop();sizeObserver.disconnect();intersection.disconnect();
     motion.removeEventListener('change',reconcile);document.removeEventListener('visibilitychange',reconcile);
     canvas.removeEventListener('webglcontextlost',contextLost);canvas.removeEventListener('webglcontextrestored',contextRestored);
     window.removeEventListener('pagehide',onHide);window.removeEventListener('pageshow',onShow);

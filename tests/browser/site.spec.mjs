@@ -31,6 +31,35 @@ test('所有章节保留双向尺度入口', async ({ page }) => {
   }
 });
 
+test('进入视口前不初始化 WebGL，初始化失败仍保留静态背景', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.horizonContextAttempts = 0;
+    window.IntersectionObserver = class {
+      constructor(callback) {
+        window.enterHorizon = () => callback([{ isIntersecting: true }]);
+      }
+      observe() {}
+      disconnect() {}
+    };
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+      if (kind === 'webgl' || kind === 'webgl2' || kind === 'experimental-webgl') {
+        window.horizonContextAttempts++;
+        return null;
+      }
+      return original.call(this, kind, ...args);
+    };
+  });
+  await page.goto('/');
+  await expect.poll(() => page.evaluate(() => typeof window.enterHorizon)).toBe('function');
+  await expect(page.locator('#horizon-sky')).toBeHidden();
+  expect(await page.evaluate(() => window.horizonContextAttempts)).toBe(0);
+  await page.evaluate(() => window.enterHorizon());
+  await expect.poll(() => page.evaluate(() => window.horizonContextAttempts)).toBeGreaterThan(0);
+  await expect(page.locator('#horizon-sky')).toBeHidden();
+  await expect(page.locator('main h1')).toBeVisible();
+});
+
 test('无 WebGL 时保留静态内容和导航', async ({ page }) => {
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
@@ -49,6 +78,7 @@ test.describe('无 JavaScript 的静态体验', () => {
   test.use({ javaScriptEnabled: false });
   test('正文与真实链接不依赖客户端渲染', async ({ page }) => {
     await page.goto('/');
+    await expect(page.locator('#horizon-sky')).toBeHidden();
     await expect(page.locator('main h1')).toBeVisible();
     await page.locator('a.action[href="/microcosm/"]').click();
     await expect(page).toHaveURL(/\/microcosm\/$/);
