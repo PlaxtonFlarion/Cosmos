@@ -99,7 +99,7 @@ export function createBrandRenderer(): BrandRenderer {
           fusion.light(rig);
           pair[0].root.visible=p.source>.001;pair[1].root.visible=p.target>.001;
           pair[0].reveal(p.source);pair[1].reveal(p.target);
-          pair.forEach(item=>{item.focus(optics.focus);item.light(rig);});
+          pair.forEach(item=>{item.focus(optics.focus,framing[2]);item.light(rig);});
         }
         camera.position.z=optics.distance;
         const zoom=frame.inspection?.zoom??1;
@@ -110,7 +110,7 @@ export function createBrandRenderer(): BrandRenderer {
           camera.fov=optics.fov;camera.zoom=zoom;camera.filmOffset=0;
           camera.setViewOffset(w,h,offsetX,offsetY,w,h);
         }
-        sculpture?.focus(optics.focus);sculpture?.light(rig);
+        sculpture?.focus(optics.focus,framing[2]);sculpture?.light(rig);
         environment.pose(frame,camera.aspect,optics.distance,optics.focus,dpr,rig,transition,framing);
         drawnQuality=quality.name;
         const gpuMs=timing.begin(performance.now());

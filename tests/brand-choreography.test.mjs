@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { brandKinds, brandShot, brandOptics, brandShotStops, brandOrigin, writeBrandParticle,cinemaFraming,blendFraming,framingOffset } from '../src/engine/brand-choreography.ts';
 
 test('六章镜头独立且连续，粒子汇聚和实体成形单调可逆',()=>{
@@ -68,5 +69,19 @@ test('六章动态视场、焦平面与短边构图补偿可逆且观察模式�
       assert.equal(view.fov,start.fov);assert.equal(view.distance,view.focus);assert.equal(view.filmOffset,0);
     }
     assert.notEqual(brandOptics(kind,.5,aspect).fov,start.fov);
+  }
+});
+
+test('真实 PerspectiveCamera 偏轴投影与背景 NDC 中心一致，中心焦平面尺度不漂移',()=>{
+  const camera=new PerspectiveCamera(36,1,.1,30);
+  camera.position.z=6;camera.updateMatrixWorld(true);
+  for(const [w,h] of [[390,844],[900,600],[1600,900]])for(const kind of brandKinds){
+    const frame=cinemaFraming(kind,.5,w/h),[x,y]=framingOffset(frame,w,h);
+    camera.clearViewOffset();camera.aspect=w/h;camera.updateProjectionMatrix();
+    const before=new Vector3(.5,.5,0).project(camera);
+    camera.setViewOffset(w,h,x,y,w,h);
+    const center=new Vector3().project(camera),point=new Vector3(.5,.5,0).project(camera);
+    assert.ok(Math.abs(center.x-frame[0])<1e-12&&Math.abs(center.y-frame[1])<1e-12);
+    assert.ok(Math.abs(point.x-center.x-before.x)<1e-12&&Math.abs(point.y-center.y-before.y)<1e-12);
   }
 });

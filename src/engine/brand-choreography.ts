@@ -97,7 +97,7 @@ export function cinemaFraming(kind:BrandKind,raw:number,aspect:number,inspection
   // 窄屏让出横向构图空间，宽屏保留品牌独立留白；观察模式回到中心。
   const wide=clamp((a-.85)/1.05);
   if(inspection)return [0,0,aperture*.34,foreground*.32];
-  return [x*wide*(.30+.70*pulse),y*(.5+.5*pulse),
+  return [wide===0?0:x*wide*(.30+.70*pulse),y*(.5+.5*pulse),
     aperture*(.52+.48*pulse),foreground*(.72+.28*pulse)*(1-.18*settle)];
 }
 export function blendFraming(a:CinemaFraming,b:CinemaFraming,raw:number):CinemaFraming{

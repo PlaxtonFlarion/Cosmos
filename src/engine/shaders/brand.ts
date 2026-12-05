@@ -33,6 +33,7 @@ uniform float uFilm;
 uniform vec4 uSurface;
 uniform vec4 uCinema;
 uniform float uFocus;
+uniform float uAperture;
 varying vec3 vNormal;
 varying vec3 vEye;
 varying float vBirth;
@@ -89,7 +90,7 @@ void main() {
   float depth=max(0.0,vEye.z-uFocus);
   float aerial=1.0-exp(-depth*uCinema.y*.28);
   // 焦外层只调整局部反射对比度，不模拟真实光学模糊，也不增加后处理。
-  float focusFalloff=smoothstep(.15,1.25,abs(vEye.z-uFocus))*uCinema.w;
+  float focusFalloff=smoothstep(.025,.24,abs(vEye.z-uFocus)/max(1.0,uFocus))*uCinema.w*uAperture;
   color=mix(color,color*.72+uTint*.08,focusFalloff*.28);
   color=mix(color,mix(uAccent,vec3(.018,.026,.048),.82),aerial);
   // 新生成的表面先保留低反射色，再恢复既有材质；前沿不改变透明度或深度写入。
