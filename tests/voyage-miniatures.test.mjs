@@ -22,3 +22,13 @@ test('六种独立微场景、完整相位、确定性往返、固定图层与�
     }
   }
 });
+
+test('首屏低细分保留全部材质层，动态细分独立恢复',()=>{
+  for(const kind of brandKinds)for(const p of [0,.33,.66,1]){
+    const compact=miniatureFrame(kind,p,true),full=miniatureFrame(kind,p);
+    assert.deepEqual(Object.keys(compact),miniatureLayers);
+    assert.ok(Object.values(compact).every(d=>!(/NaN|Infinity|undefined/.test(d))));
+    assert.ok(JSON.stringify(compact).length<JSON.stringify(full).length);
+    assert.deepEqual(miniatureFrame(kind,p),full);
+  }
+});

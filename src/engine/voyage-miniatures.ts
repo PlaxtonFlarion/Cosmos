@@ -13,24 +13,28 @@ const ease=(x:number)=>{const t=clamp(x);return t*t*(3-2*t);};
 const mix=(a:number,b:number,t:number)=>a+(b-a)*t;
 const pair=([x,y]:Point)=>Math.round(x*10)/10+' '+Math.round(y*10)/10;
 const trace=(points:Point[],close=false)=>'M'+points.map(pair).join('L')+(close?'Z':'');
-const samples=(fn:(t:number)=>Point,n=24)=>Array.from({length:n+1},(_,i)=>fn(i/n));
-const line=(fn:(t:number)=>Point,n=24)=>trace(samples(fn,n));
 const disc=(x:number,y:number,rx:number,ry:number)=>'M'+pair([x-rx,y])+'a'+pair([rx,ry])+' 0 1 0 '+pair([2*rx,0])+'a'+pair([rx,ry])+' 0 1 0 '+pair([-2*rx,0])+'Z';
 const dot=(p:Point)=>'M'+pair(p)+'h.1';
-const band=(fn:(t:number)=>Point,width:(t:number)=>number,n=24)=>{
-  const edge=(t:number,sign:number):Point=>{
-    const [x,y]=fn(t),a=fn(Math.max(0,t-.001)),b=fn(Math.min(1,t+.001));
-    const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,w=width(t)*sign;
-    return [x-dy/l*w,y+dx/l*w];
-  };
-  return trace([...samples(t=>edge(t,1),n),...samples(t=>edge(t,-1),n).reverse()],true);
-};
 const range=(n:number)=>Array.from({length:n},(_,i)=>i);
-export function miniatureFrame(kind:BrandKind,raw:number):Record<Layer,string>{
+export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<Layer,string>{
+  // 首屏保留完整材质层，以较少采样点输出静态矢量；交互帧恢复正常细分。
+  const samples=(fn:(t:number)=>Point,n=24)=>{
+    n=compact?Math.max(3,Math.ceil(n*.25)):n;
+    return Array.from({length:n+1},(_,i)=>fn(i/n));
+  };
+  const line=(fn:(t:number)=>Point,n=24)=>trace(samples(fn,n));
+  const band=(fn:(t:number)=>Point,width:(t:number)=>number,n=24)=>{
+    const edge=(t:number,sign:number):Point=>{
+      const [x,y]=fn(t),a=fn(Math.max(0,t-.001)),b=fn(Math.min(1,t+.001));
+      const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,w=width(t)*sign;
+      return [x-dy/l*w,y+dx/l*w];
+    };
+    return trace([...samples(t=>edge(t,1),n),...samples(t=>edge(t,-1),n).reverse()],true);
+  };
   const p=clamp(raw),s=ease(p),out=Object.fromEntries(miniatureLayers.map(k=>[k,''])) as Record<Layer,string>;
   switch(kind){
     case 'orbit': {
-      // 黑洞不是同心圆：前后吸积盘、偏心引力透镜、撕裂的双臂和极轴喷流。
+      // 黑洞不是同心圆：前后吸积盘、偏心引力透镜与撕裂的双臂。
       const rupture=Math.sin(Math.PI*ease((p-.48)/.44))**2;
       const core=18+9*s-7*rupture;
       const spiral=(arm:number,t:number):Point=>{
@@ -79,20 +83,21 @@ export function miniatureFrame(kind:BrandKind,raw:number):Record<Layer,string>{
     }
     case 'time': {
       // 五张透光底片沿斜向景深展开，每片保存不同月相；回溯时逆序读取，不只移动游标。
-      const rewind=ease((p-.67)/.33),cursor=4*(s-.86*rewind);
+      const rewind=ease((p-.67)/.33),unfold=ease(p/.67),cursor=4*(unfold-.86*rewind);
       for(const i of range(5)){
-        const x=30+i*(39+5*s),y=115-i*10+7*Math.sin(i*.9+p*3);
-        const w=54,h=78,skew=16+7*s;
+        const spread=25+19*unfold-9*rewind;
+        const x=160+(i-2)*spread-27,y=110-(i-2)*(7+7*unfold)+8*Math.sin(i*.9+p*3);
+        const active=ease(1-Math.abs(i-cursor)/1.25),w=49+9*active,h=65+21*active,skew=13+11*unfold-8*rewind;
         const frame:Point[]=[[x,y-h/2],[x+w,y-h/2-skew],[x+w,y+h/2-skew],[x,y+h/2]];
         out.shadow+=trace(frame,true);
         out.surface+=trace([[x+4,y-h/2+7],[x+w-4,y-h/2-skew+7],[x+w-4,y+h/2-skew-7],[x+4,y+h/2-7]],true);
         out.edge+=trace(frame,true);
-        const cx=x+w*.5,cy=y-skew*.5,rad=16,moon=.35+.65*(i+1)/5;
+        const cx=x+w*.5,cy=y-skew*.5,rad=13+4*active,moon=clamp((i+.5)/5+.25*Math.sin(p*tau));
         out.inlay+=disc(cx,cy,rad,rad*1.16);
         // 单独的遮光半面生成月相，随读取位置改变明暗边缘。
-        out.foreground+=disc(cx+mix(-7,7,moon),cy,rad*.72,rad*1.17);
+        out.foreground+=disc(cx+mix(-rad*.7,rad*.7,moon),cy,rad*.73,rad*1.17);
         for(const k of [0,1,2])out.structure+=trace([[x+7+k*15,y+h/2-4-k*skew/3],[x+12+k*15,y+h/2-4-k*skew/3]]);
-        const exposure=ease(1-Math.abs(i-cursor)/1.25);
+        const exposure=active;
         out.energy+=band(t=>[x+6+(w-12)*t,y-h/2+5-skew*t],()=>.25+2.2*exposure,4);
         out.spark+=dot([cx,cy-rad-5]);
       }
@@ -130,21 +135,22 @@ export function miniatureFrame(kind:BrandKind,raw:number):Record<Layer,string>{
       const choice=ease((p-.44)/.36),open=ease((p-.72)/.28),gate=203,center:Point=[168,102];
       const diamond=(x:number,y:number,rx:number,ry:number):Point[]=>[[x-rx,y],[x,y-ry],[x+rx,y],[x,y+ry]];
       out.shadow=trace(diamond(168,102,51,77),true);
-      out.surface=trace([[117,102],[168,25],[168,102],[168,179]],true);
-      out.inlay=trace([[168,25],[219,102],[168,102]],true);
-      out.accent=trace([[168,102],[219,102],[168,179]],true);
+      const gap=18*open;
+      out.surface=trace([[117-gap*.5,102],[168-gap,25],[168-gap,102],[168-gap,179]],true);
+      out.inlay=trace([[168+gap,25],[219+gap*.5,102],[168+gap,102]],true);
+      out.accent=trace([[168+gap,102],[219+gap*.5,102],[168+gap,179]],true);
       for(const i of range(7)){
         const y=28+i*25,join=(i<3?61:i>3?143:102);
         const branch=(t:number):Point=>t<.5?[16+116*t,mix(y,join,ease(t*2))]:[74+188*(t-.5),mix(join,102,ease((t-.5)*2))];
-        out.structure+=line(branch,20);
-        out.spark+=dot(branch(clamp(p*1.6)));
+        out.structure+=line(t=>branch(t*(1-(i===3?0:choice*.18))),20);
+        out.spark+=dot(branch(clamp(p*1.6)*(1-(i===3?0:choice*.18))));
         const end=168+(i===3?126*open:(25-22*choice));
         const path=(t:number):Point=>[168+(end-168)*t,102+(y-102)*Math.sin(Math.PI*t)*.65];
         out.edge+=line(path,18);
       }
       out.energy=band(t=>[16+152*t,102],()=>1.8,4)+band(t=>[168+(16+110*open)*t,102],()=>2.8,4);
-      const aperture=8+12*open;
-      out.foreground=trace([[gate-4,49],[gate+4,49],[gate+4,102-aperture],[gate-4,102-aperture]],true)+trace([[gate-4,102+aperture],[gate+4,102+aperture],[gate+4,155],[gate-4,155]],true);
+      const aperture=5+23*open,hinge=14*open;
+      out.foreground=trace([[gate-5-hinge,49],[gate+5-hinge,49],[gate+5,102-aperture],[gate-5,102-aperture]],true)+trace([[gate-5,102+aperture],[gate+5,102+aperture],[gate+5-hinge,155],[gate-5-hinge,155]],true);
       out.spark+=dot(center)+dot([184+110*open,102]);
       break;
     }

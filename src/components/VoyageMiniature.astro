@@ -3,7 +3,7 @@ import {miniatureFrame,miniatureLayers,miniatureTitles} from '../engine/voyage-m
 import type {BrandKind} from '../engine/brand-timeline';
 interface Props {kind:BrandKind;progress:number}
 const {kind,progress}=Astro.props;
-const frame=miniatureFrame(kind,progress);
+const frame=miniatureFrame(kind,progress,true);
 const id='miniature-'+kind;
 ---
 <figure class="miniature-film" data-miniature-film={kind}>
