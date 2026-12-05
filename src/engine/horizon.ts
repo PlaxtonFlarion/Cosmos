@@ -30,6 +30,7 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0, disposed = false, visible = false, lost = false, suspended = false, elapsed = 0;
   let previous: number | null = null;
+  let qualityDirty=false;
   let lastWidth = 0, lastHeight = 0, lastRatio = 0;
   const state = () => ({
     disposed, contextLost: lost, inViewport: visible,
@@ -43,7 +44,7 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
       let cpuMs:number|null=null;
       try{renderer.render(scene,camera);}finally{if(measure)cpuMs=timing.end(performance.now());}
       const ms=gpuMs??cpuMs;
-      if(ms!==null&&quality.sample(ms)){timing.reset();}
+      if(ms!==null&&quality.sample(ms)){timing.reset();qualityDirty=true;}
       canvas.dataset.renderTiming=timing.source;
       if(shaderFailed)throw new Error('Horizon Shader 编译或链接失败。');
       // 首次绘制或上下文恢复前始终保留静态背景。
@@ -57,7 +58,9 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
     frame=0;
     if(!canAnimate(state()))return;
     elapsed+=frameDelta(previous,now);
-    previous=now;uniforms.uTime.value=elapsed;resize(false);draw(true);
+    previous=now;uniforms.uTime.value=elapsed;
+    if(qualityDirty){qualityDirty=false;resize(false);}
+    draw(true);
     if(canAnimate(state()))frame=requestAnimationFrame(tick);
   }
   function reconcile(){
@@ -70,6 +73,7 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
     if(disposed||lost)return;
     const w=Math.max(1,host!.clientWidth),h=Math.max(1,host!.clientHeight);
     const ratio=quality.ratio(w,h,devicePixelRatio);
+    qualityDirty=false;
     // 重复的尺寸通知不应触发额外绘制，尤其在减少动态效果模式下。
     if(w===lastWidth&&h===lastHeight&&ratio===lastRatio)return;
     if(w!==lastWidth||h!==lastHeight){quality.reset();timing.reset();}

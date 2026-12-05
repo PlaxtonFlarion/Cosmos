@@ -52,7 +52,6 @@ export function createBrandRenderer(): BrandRenderer {
   }
   function clearModel() { detachModel(); cache.clear(); }
   let drawnQuality=quality.name;
-  const qualityNamesForRatio=()=>drawnQuality;
   function draw(frame: BrandFrame) {
     if (lost || failed || disposed) return;
     try {
@@ -122,8 +121,8 @@ export function createBrandRenderer(): BrandRenderer {
       frame.host.dataset.brandReady='';
       frame.host.dataset.brandPhase = frame.progress.toFixed(3);
       frame.host.dataset.brandWorld = frame.kind;
-      frame.host.dataset.brandQuality=qualityNamesForRatio();
-      canvas.dataset.renderQuality=qualityNamesForRatio();
+      frame.host.dataset.brandQuality=drawnQuality;
+      canvas.dataset.renderQuality=drawnQuality;
       canvas.dataset.renderTiming=timing.source;
       if(target)frame.host.dataset.brandFusion=frame.kind+'-'+target.kind;
     } catch (error) {
@@ -153,6 +152,7 @@ export function createBrandRenderer(): BrandRenderer {
     show(frame) {
       if (disposed) return;
       if (!frame || frame.host !== active?.host) { hide(); last=''; }
+      if(!frame&&!active)return;
       active=frame;
       if (!frame) { timing.reset();quality.reset();clearModel(); return; }
       draw(frame);
