@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {artRibbon,cutCrystal,partFormation} from '../src/engine/brand-art.ts';
+import {artRibbon,cutCrystal,partFormation,ribbonSection} from '../src/engine/brand-art.ts';
 function verify(data){
   const {positions,indices}=data;
   assert.ok(positions.every(Number.isFinite));assert.ok(indices.every(i=>i>=0&&i<positions.length/3&&Number.isInteger(i)));
@@ -30,4 +30,20 @@ test('六章部件成形节拍可逆、单调且终点完整',()=>{
     assert.equal(previous,1);
   }
   assert.notEqual(partFormation('connection',0,.4),partFormation('connection',3,.4));
+});
+
+test('七类雕塑截面独立、有界且闭环周期一致，沿中心线连续变化',()=>{
+  const kinds=['orbit','light','time','space','mind','connection','bridge'];
+  assert.equal(new Set(kinds.map(k=>JSON.stringify(ribbonSection(k,0,.37)))).size,7);
+  for(const kind of kinds)for(const variant of [0,1]){
+    let prev=ribbonSection(kind,variant,0);
+    assert.deepEqual(ribbonSection(kind,variant,NaN),prev);
+    for(let i=1;i<=1000;i++){
+      const s=ribbonSection(kind,variant,i/1000);
+      assert.ok(s[0]>=.65&&s[0]<=1.25&&s[1]>=.65&&s[1]<=1.25&&s[2]>=.3&&s[2]<=1);
+      assert.ok(s.every((n,j)=>Math.abs(n-prev[j])<.02));
+      prev=s;
+    }
+    if(kind==='space'||kind==='mind')assert.ok(prev.every((n,j)=>Math.abs(n-ribbonSection(kind,variant,0)[j])<1e-10));
+  }
 });

@@ -1,14 +1,15 @@
 /** 六枚标识的实体轮廓：正交扫掠截面、收尖端部与多层切割晶体。 */
 type Vec = readonly [number,number,number];
 type MeshData = {positions:number[];indices:number[];pathPhase?:number[]};
-type Ribbon = {center:(t:number)=>Vec;closed:boolean;segments:number;width:number;depth:number;twist?:number;taper?:number};
+type Section = readonly [width:number,depth:number,exponent:number];
+type Ribbon = {center:(t:number)=>Vec;closed:boolean;segments:number;width:number;depth:number;twist?:number;taper?:number;profile?:(t:number)=>Section};
 const tau=2*Math.PI;
 const unit=(v:Vec):Vec=>{const l=Math.hypot(...v)||1;return [v[0]/l,v[1]/l,v[2]/l];};
 const cross=(a:Vec,b:Vec):Vec=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const rounded=(v:number,power:number)=>Math.sign(v)*Math.abs(v)**power;
 
 /** 沿真实中心线的切向构造正交截面，避免非圆轨道的径向截面挤压。 */
-export function sweepRibbon({center,closed,segments,width,depth,twist=0,taper=0}:Ribbon):MeshData {
+export function sweepRibbon({center,closed,segments,width,depth,twist=0,taper=0,profile}:Ribbon):MeshData {
   const sides=12,rings=closed?segments:segments+1;
   const positions:number[]=[],indices:number[]=[],pathPhase:number[]=[];
   for(let i=0;i<rings;i++){
@@ -18,8 +19,9 @@ export function sweepRibbon({center,closed,segments,width,depth,twist=0,taper=0}
     const vertical=cross(radial,tangent);
     const roll=twist*t*tau,c=Math.cos(roll),s=Math.sin(roll);
     const taperScale=closed?1:1-taper*Math.abs(2*t-1)**5;
+    const [w,d,exponent]=profile?.(t)??[1,1,.58];
     for(let j=0;j<sides;j++){
-      const angle=tau*j/sides,u=rounded(Math.cos(angle),.58)*width*.5*taperScale,v=rounded(Math.sin(angle),.58)*depth*.5*taperScale;
+      const angle=tau*j/sides,u=rounded(Math.cos(angle),exponent)*width*w*.5*taperScale,v=rounded(Math.sin(angle),exponent)*depth*d*.5*taperScale;
       const x=u*c-v*s,y=u*s+v*c;
       positions.push(p[0]+radial[0]*x+vertical[0]*y,p[1]+radial[1]*x+vertical[1]*y,p[2]+radial[2]*x+vertical[2]*y);
       pathPhase.push(t);
@@ -39,16 +41,31 @@ export function sweepRibbon({center,closed,segments,width,depth,twist=0,taper=0}
   return {positions,indices,pathPhase};
 }
 export type ArtRibbon='orbit'|'light'|'time'|'space'|'mind'|'connection'|'bridge';
+/** 七种独立截面语言；闭环使用周期函数，确保接缝无截面跳变。 */
+export function ribbonSection(kind:ArtRibbon,variant:number,raw:number):Section {
+  const t=Math.max(0,Math.min(1,Number.isFinite(raw)?raw:0));
+  const a=t*tau,crest=.5-.5*Math.cos(a);
+  switch(kind){
+    case 'orbit':return [.88+.25*crest, .76+.30*(.5+.5*Math.cos(a*2+variant*Math.PI)), .42+.18*crest];
+    case 'light':return [.68+.54*crest, .72+.25*crest, .92-.24*crest];
+    case 'time':return [.84+.23*(.5+.5*Math.cos(a*4)), .92+.15*Math.sin(a)**2, .34+.10*crest];
+    case 'space':return [1+.14*Math.cos(a*3), .91+.17*Math.sin(a*3), .61+.17*Math.cos(a*2)];
+    case 'mind':return [.89+.20*Math.cos(a*3), .96+.15*Math.cos(a*3), .45+.20*(.5-.5*Math.cos(a*3))];
+    case 'connection':return [.85+.28*crest, .88+.20*(.5+.5*Math.cos(a+variant*Math.PI)), .72-.18*crest];
+    case 'bridge':return [.72+.40*crest, .74+.36*crest, .90-.24*crest];
+  }
+}
 /** 七类曲线（其中连接桥为 Aether 的独立部件），每类保留不同的轮廓语言。 */
 export function artRibbon(kind:ArtRibbon,variant=0):MeshData {
+  const sculpt=(ribbon:Ribbon)=>sweepRibbon({...ribbon,profile:t=>ribbonSection(kind,variant,t)});
   switch(kind){
-    case 'orbit':return sweepRibbon({center:t=>{const a=t*Math.PI*1.78+variant*Math.PI;return [.99*Math.cos(a),.83*Math.sin(a),.13*Math.sin(2*a)];},closed:false,segments:88,width:variant?.19:.28,depth:.13,twist:variant?-.35:.35,taper:.68});
-    case 'light':return sweepRibbon({center:t=>{const a=-1.1+t*Math.PI*1.18;return [.93*Math.cos(a),.93*Math.sin(a),.08*Math.sin(a*2)];},closed:false,segments:56,width:.095,depth:.055,taper:.72});
-    case 'time':return sweepRibbon({center:t=>{const a=.13+t*Math.PI*1.84;return [.70*rounded(Math.cos(a),.38),.70*rounded(Math.sin(a),.38),.045*Math.sin(a*2)];},closed:false,segments:96,width:.22,depth:.115,taper:.32});
-    case 'space':return variant===0?sweepRibbon({center:t=>{const a=t*tau,r=.72+.25*Math.cos(3*a);return [r*Math.cos(2*a),r*Math.sin(2*a),.34*Math.sin(3*a)];},closed:true,segments:144,width:.20,depth:.105,twist:1}):sweepRibbon({center:t=>{const a=t*tau;return [.43*Math.cos(a),.43*Math.sin(a),.055*Math.sin(3*a)];},closed:true,segments:72,width:.075,depth:.065});
-    case 'mind':return sweepRibbon({center:t=>{const a=t*tau,r=.43+.06*Math.cos(3*a);return [r*Math.cos(a),r*Math.sin(a),.055*Math.sin(3*a)];},closed:true,segments:72,width:.13,depth:.16,twist:0});
-    case 'connection':return sweepRibbon({center:t=>{const a=.45+t*Math.PI*1.58+variant*Math.PI;return [.60*Math.cos(a),.58*Math.sin(a),.09*Math.sin(a*2)];},closed:false,segments:80,width:.25,depth:.145,twist:variant?-.25:.25,taper:.62});
-    case 'bridge':return sweepRibbon({center:t=>[1.5*(t-.5),.20*Math.sin(t*tau),.10*Math.sin(t*Math.PI)],closed:false,segments:48,width:.115,depth:.085,taper:.50});
+    case 'orbit':return sculpt({center:t=>{const a=t*Math.PI*1.78+variant*Math.PI;return [.99*Math.cos(a),.83*Math.sin(a),.13*Math.sin(2*a)];},closed:false,segments:88,width:variant?.19:.28,depth:.13,twist:variant?-.35:.35,taper:.68});
+    case 'light':return sculpt({center:t=>{const a=-1.1+t*Math.PI*1.18;return [.93*Math.cos(a),.93*Math.sin(a),.08*Math.sin(a*2)];},closed:false,segments:56,width:.095,depth:.055,taper:.72});
+    case 'time':return sculpt({center:t=>{const a=.13+t*Math.PI*1.84;return [.70*rounded(Math.cos(a),.38),.70*rounded(Math.sin(a),.38),.045*Math.sin(a*2)];},closed:false,segments:96,width:.22,depth:.115,taper:.32});
+    case 'space':return variant===0?sculpt({center:t=>{const a=t*tau,r=.72+.25*Math.cos(3*a);return [r*Math.cos(2*a),r*Math.sin(2*a),.34*Math.sin(3*a)];},closed:true,segments:144,width:.20,depth:.105,twist:1}):sculpt({center:t=>{const a=t*tau;return [.43*Math.cos(a),.43*Math.sin(a),.055*Math.sin(3*a)];},closed:true,segments:72,width:.075,depth:.065});
+    case 'mind':return sculpt({center:t=>{const a=t*tau,r=.43+.06*Math.cos(3*a);return [r*Math.cos(a),r*Math.sin(a),.055*Math.sin(3*a)];},closed:true,segments:72,width:.13,depth:.16,twist:0});
+    case 'connection':return sculpt({center:t=>{const a=.45+t*Math.PI*1.58+variant*Math.PI;return [.60*Math.cos(a),.58*Math.sin(a),.09*Math.sin(a*2)];},closed:false,segments:80,width:.25,depth:.145,twist:variant?-.25:.25,taper:.62});
+    case 'bridge':return sculpt({center:t=>[1.5*(t-.5),.20*Math.sin(t*tau),.10*Math.sin(t*Math.PI)],closed:false,segments:48,width:.115,depth:.085,taper:.50});
   }
 }
 /** 多层切割晶体：宽肩、斜切腰部与两个截断端面，独立面法线保留棱线。 */
