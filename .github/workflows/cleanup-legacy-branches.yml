@@ -1,0 +1,38 @@
+name: 清理历史迭代分支
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cleanup-legacy-branches.yml']
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    if: github.repository == 'PlaxtonFlarion/Cosmos' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: 校验历史分支并安全删除
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 仅删除用户明确指定的历史分支；若分支有新提交，则拒绝删除。
+          delete_ref() {
+            local branch="$1" expected="$2" ref actual
+            ref="refs/heads/$branch"
+            actual="$(git ls-remote --heads origin "$ref" | cut -f1)"
+            if [[ -z "$actual" ]]; then
+              echo "$branch 已不存在"
+              return
+            fi
+            [[ "$branch" != main && "$actual" == "$expected" ]] || {
+              echo "分支状态已变化，停止清理：$branch" >&2
+              return 1
+            }
+            git push --force-with-lease="$ref:$expected" origin ":$ref"
+          }
+          delete_ref refactor/render-policy bacda29b38681dc6305539d3df6d6ab5970fddbe
+          delete_ref test/browser-smoke 3f11787a80a40d343d534e4c048edb5af73dfbcd
+          refs="$(git ls-remote --heads origin)"
+          printf '%s\n' "$refs"
+          [[ "$(printf '%s\n' "$refs" | cut -f2)" == 'refs/heads/main' ]]
