@@ -5,7 +5,7 @@ const { stage, timeline = false, initialProgress = 0, instance = '' } = Astro.pr
 const frame = timeline ? spaceFieldAt(initialProgress) : spaceField(stage);
 const surface = spaceSurface(frame);
 const prefix = 'space-' + (timeline ? 'timeline' : stage) + (instance ? '-' + instance : '');
-const stars = Array.from({ length: 64 }, (_, i) => `M${6 + (i * 137 + 41) % 468} ${6 + (i * i * 41 + i * 23) % 228}h.1`).join(' ');
+const stars = Array.from({ length: instance==='voyage'?22:64 }, (_, i) => `M${6 + (i * 137 + 41) % 468} ${6 + (i * i * 41 + i * 23) % 228}h.1`).join(' ');
 ---
 <svg class="space-field" data-space-field={timeline ? undefined : stage} data-space-timeline-field={timeline ? '' : undefined} viewBox="0 0 480 240" aria-hidden="true" focusable="false">
   <defs>
@@ -32,8 +32,7 @@ const stars = Array.from({ length: 64 }, (_, i) => `M${6 + (i * 137 + 41) % 468}
 </svg>
 <style>
   .space-field {
-    display: block; width: 100%; height: auto; margin-bottom: 16px;
-    border: 1px solid var(--line); border-radius: 12px;
+    
     background: radial-gradient(ellipse at 38% 46%, #204b4c55, transparent 64%),
       radial-gradient(ellipse at 76% 68%, #23365066, transparent 65%), #070c13;
   }

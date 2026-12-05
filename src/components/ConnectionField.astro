@@ -5,7 +5,7 @@ const { stage, timeline = false, initialProgress = 0, instance = '' } = Astro.pr
 const frame = timeline ? connectionFieldAt(initialProgress) : connectionField(stage);
 const lights = connectionLights(frame);
 const prefix = 'connection-' + (timeline ? 'timeline' : stage) + (instance ? '-' + instance : '');
-const stars = Array.from({ length: 88 }, (_, i) => `M${7 + (i * 139 + 61) % 466} ${7 + (i * i * 37 + i * 19) % 226}h.1`).join(' ');
+const stars = Array.from({ length: instance==='voyage'?30:88 }, (_, i) => `M${7 + (i * 139 + 61) % 466} ${7 + (i * i * 37 + i * 19) % 226}h.1`).join(' ');
 ---
 <svg class="connection-field" data-connection-field={timeline ? undefined : stage} data-connection-timeline-field={timeline ? '' : undefined} viewBox="0 0 480 240" aria-hidden="true" focusable="false">
   <defs>
@@ -28,8 +28,7 @@ const stars = Array.from({ length: 88 }, (_, i) => `M${7 + (i * 139 + 61) % 466}
 </svg>
 <style>
   .connection-field {
-    display: block; width: 100%; height: auto; margin-bottom: 16px;
-    border: 1px solid var(--line); border-radius: 12px;
+    
     background: radial-gradient(ellipse at 20% 35%, #18384d55, transparent 58%),
       radial-gradient(ellipse at 77% 68%, #1b476144, transparent 60%), #070c15;
   }

@@ -48,3 +48,6 @@
 .chapter-index-direction{display:block;letter-spacing:.08em}
 .chapter-opening-copy .art-signature{margin-top:30px}
 @media(max-width:450px){.art-signature{grid-template-columns:64px minmax(0,1fr);gap:12px;padding:14px 0}.art-coordinate{letter-spacing:.04em}}
+
+/* 六章 SVG 辅助场景的共享边框与尺寸。 */
+:is(.gravity-field,.light-field,.time-field,.space-field,.mind-field,.connection-field){display:block;width:100%;height:auto;margin-bottom:16px;border:1px solid var(--line);border-radius:12px}

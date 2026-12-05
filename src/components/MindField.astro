@@ -5,7 +5,7 @@ const { stage, timeline = false, initialProgress = 0, instance = '' } = Astro.pr
 const frame = timeline ? mindFieldAt(initialProgress) : mindField(stage);
 const optics = mindOptics(frame);
 const prefix = 'mind-' + (timeline ? 'timeline' : stage) + (instance ? '-' + instance : '');
-const stars = Array.from({ length: 64 }, (_, i) => `M${6 + (i * 139 + 23) % 468} ${6 + (i * i * 47 + i * 19) % 228}h.1`).join(' ');
+const stars = Array.from({ length: instance==='voyage'?22:64 }, (_, i) => `M${6 + (i * 139 + 23) % 468} ${6 + (i * i * 47 + i * 19) % 228}h.1`).join(' ');
 ---
 <svg class="mind-field" data-mind-field={timeline ? undefined : stage} data-mind-timeline-field={timeline ? '' : undefined} viewBox="0 0 480 240" aria-hidden="true" focusable="false">
   <defs>
@@ -44,8 +44,7 @@ const stars = Array.from({ length: 64 }, (_, i) => `M${6 + (i * 139 + 23) % 468}
 </svg>
 <style>
   .mind-field {
-    display: block; width: 100%; height: auto; margin-bottom: 16px;
-    border: 1px solid var(--line); border-radius: 12px;
+    
     background: radial-gradient(ellipse at 36% 50%, #49356866, transparent 60%), #090a17;
   }
 </style>

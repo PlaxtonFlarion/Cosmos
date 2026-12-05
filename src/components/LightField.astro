@@ -6,7 +6,7 @@ const { stage, timeline = false, initialProgress = 0, instance = '' } = Astro.pr
 const field = timeline ? lightFieldAt(initialProgress) : lightField(stage);
 const optics = lightOptics(field);
 const prefix = 'light-' + (timeline ? 'timeline' : stage) + (instance ? '-' + instance : '');
-const stars = Array.from({ length: 84 }, (_, i) => `M${6 + (i * 137 + 31) % 468} ${6 + (i * i * 53 + i * 29) % 228}h.1`).join(' ');
+const stars = Array.from({ length: instance==='voyage'?28:84 }, (_, i) => `M${6 + (i * 137 + 31) % 468} ${6 + (i * i * 53 + i * 29) % 228}h.1`).join(' ');
 ---
 <svg class="light-field" data-light-field={timeline ? undefined : stage} data-light-timeline-field={timeline ? '' : undefined} viewBox="0 0 480 240" aria-hidden="true" focusable="false">
   <defs>
@@ -46,8 +46,7 @@ const stars = Array.from({ length: 84 }, (_, i) => `M${6 + (i * 137 + 31) % 468}
 </svg>
 <style>
   .light-field {
-    display: block; width: 100%; height: auto; margin-bottom: 16px;
-    border: 1px solid var(--line); border-radius: 12px;
+    
     background: radial-gradient(ellipse at 10% 50%, #49331c60, transparent 45%),
       radial-gradient(ellipse at 88% 50%, #1c385460, transparent 44%), #080b13;
   }

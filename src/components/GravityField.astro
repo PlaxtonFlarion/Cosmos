@@ -9,8 +9,8 @@ const { stage, timeline = false, initialProgress = 0, instance = '' } = Astro.pr
 const staticField = gravityField(stage);
 const field = timeline ? gravityFieldAt(initialProgress) : { ...staticField, orbits: staticField.orbits.map(orbit => ({ ...orbit, opacity: 1 })) };
 const prefix = 'gravity-' + (timeline ? 'timeline' : stage) + (instance ? '-' + instance : '');
-const backdrop = gravityBackdrop().map(layer => layer.map(({ x, y }) => `M${x} ${y}h.12`).join(' '));
-const dust = gravityDiskDust().map(({ x, y }) => `M${x.toFixed(4)} ${y.toFixed(4)}h.001`).join(' ');
+const backdrop = gravityBackdrop().map(layer => layer.filter((_,i)=>instance!=='voyage'||i%3===0).map(({ x, y }) => `M${x} ${y}h.12`).join(' '));
+const dust = gravityDiskDust().filter((_,i)=>instance!=='voyage'||i%3===0).map(({ x, y }) => `M${x.toFixed(instance==='voyage'?2:4)} ${y.toFixed(instance==='voyage'?2:4)}h.001`).join(' ');
 ---
 <svg class="gravity-field" viewBox="0 0 480 240" aria-hidden="true" focusable="false" data-gravity-field={timeline ? undefined : stage} data-timeline-field={timeline ? '' : undefined}>
   <defs>
@@ -54,13 +54,7 @@ const dust = gravityDiskDust().map(({ x, y }) => `M${x.toFixed(4)} ${y.toFixed(4
 
 <style>
   .gravity-field {
-    display: block;
-    width: 100%;
-    height: auto;
-    margin: 0 0 16px;
-    color: var(--chapter);
-    border: 1px solid var(--line);
-    border-radius: 12px;
+    color:var(--chapter);
     background: radial-gradient(ellipse at 65% 35%, #35426344, transparent 58%), radial-gradient(ellipse at 24% 72%, #50344833, transparent 60%), radial-gradient(ellipse at center, #141e31 0%, #090e19 55%, #050810 95%);
   }
 </style>
