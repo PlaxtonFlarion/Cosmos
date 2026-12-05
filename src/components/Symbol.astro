@@ -1,0 +1,11 @@
+---
+const { kind } = Astro.props;
+---
+<svg class="symbol" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width=".9" aria-hidden="true">
+{kind==='orbit' && <><circle cx="50" cy="50" r="11"/>{Array.from({length:8},(_,i)=><ellipse cx="50" cy="50" rx={22+i*3} ry={8+i*3} transform={`rotate(${i*23} 50 50)`} opacity=".65"/>)}</>}
+{kind==='light' && <><circle cx="50" cy="50" r="8" fill="currentColor"/>{Array.from({length:32},(_,i)=><path d={`M50 38V${7+i%4*5}`} transform={`rotate(${i*360/32} 50 50)`} opacity=".75"/>)}</>}
+{kind==='time' && <>{Array.from({length:11},(_,i)=><ellipse cx={22+i*5.6} cy="50" rx="14" ry="31" transform={`rotate(-24 ${22+i*5.6} 50)`} opacity={.3+i*.06}/>)}</>}
+{kind==='space' && <>{Array.from({length:12},(_,i)=><><path d={`M7 ${20+i*5} Q35 ${i*5-8},52 ${25+i*5} T93 ${20+i*5}`}/><path d={`M${8+i*7.6} 20 Q${20+i*5.3} 48,${8+i*7.6} 80`} opacity=".5"/></>)}</>}
+{kind==='mind' && <>{Array.from({length:44},(_,i)=>{const x=50+Math.cos(i*2.4)*Math.sqrt(i/44)*40,y=50+Math.sin(i*2.4)*Math.sqrt(i/44)*40;return <><path d={`M${x} ${y} Q50 50 ${50+Math.cos((i+8)*2.4)*34} ${50+Math.sin((i+8)*2.4)*34}`} opacity=".45"/><circle cx={x} cy={y} r="1" fill="currentColor"/></>})}<circle cx="50" cy="50" r="4" fill="currentColor"/></>}
+{kind==='connection' && <><circle cx="17" cy="25" r="8"/><circle cx="83" cy="75" r="10"/>{Array.from({length:12},(_,i)=><path d={`M17 25 Q${30+i*4} ${i*8-10},83 75`} opacity=".55"/>)}</>}
+</svg>
