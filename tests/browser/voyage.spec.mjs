@@ -107,3 +107,26 @@ test('首页六章仅保留可操作进度滑块并移除展示编号',async({pa
     await expect(page.locator('[data-voyage-link="'+u.slug+'"]')).toHaveText(u.name);
   }
 });
+
+test('导演只允许一个自动场景，手动输入与失焦立即接管',async({page},info)=>{
+  test.skip(info.project.name!=='桌面 Chromium','镜头导演专项');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/#voyage-appserver');
+  const a=page.locator('#voyage-appserver'),b=page.locator('#voyage-memrix');
+  const first=a.locator('[data-voyage-play]'),next=b.locator('[data-voyage-play]');
+  await a.locator('[data-voyage-progress]').fill('0');
+  await first.click();
+  await expect(first).toHaveAttribute('aria-pressed','true');
+  // 同一事件循环发起另一个演绎，不能依赖离屏暂停来满足单一所有权。
+  await next.evaluate(button=>button.click());
+  await expect(first).toHaveAttribute('aria-pressed','false');
+  await expect(next).toHaveAttribute('aria-pressed','true');
+  const slider=b.locator('[data-voyage-progress]');
+  await slider.fill('100');
+  await expect(next).toHaveAttribute('aria-pressed','false');
+  await expect(slider).toHaveValue('100');
+  await next.click();
+  await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+  await expect(next).toHaveAttribute('aria-pressed','false');
+  await expect(page.locator('[data-voyage-play][aria-pressed="true"]')).toHaveCount(0);
+});

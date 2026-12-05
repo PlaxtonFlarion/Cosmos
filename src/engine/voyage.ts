@@ -1,5 +1,6 @@
 import { mountBrandGallery } from './brand-gallery.ts';
 import { brandAct } from './brand-timeline.ts';
+import {createVoyageDirector} from './voyage-director.ts';
 import { continuumFrame,continuumProgress,isContinuumId } from './voyage-continuum.ts';
 import { isBrandKind, type BrandFrame, type BrandRenderer } from './brand-stage.ts';
 
@@ -39,6 +40,8 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
   let pending = 0;
   let suspended = false;
   let active = '';
+  const director=createVoyageDirector();
+  let refresh=()=>{};
   const cuts = Array.from(root.querySelectorAll<HTMLElement>('[data-voyage-cut]')).flatMap(node=>{
     const id=node.dataset.voyageCut;
     const paths=Array.from(node.querySelectorAll<SVGPathElement>('[data-continuum-path]'));
@@ -70,9 +73,8 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
     if (!input || !button || !control || !stage || !percent) return [];
     const max = scene.segments * 100;
     let follows = !motion.matches;
-    let playing = false;
-    let playbackTime: number | null = null;
-    let playbackProgress = 0;
+    const id=scene.section.id;
+    const playing=()=>director.owns(id);
     let last = -1;
     let current = input.valueAsNumber / max;
     const visual = scene.section.querySelector<HTMLElement>('[data-voyage-visual]');
@@ -119,11 +121,12 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
       input.step = motion.matches ? '100' : '1';
       if (play) {
         play.disabled = motion.matches;
-        play.setAttribute('aria-pressed', String(playing));
-        play.textContent = playing ? '暂停演绎' : '自动演绎';
+        play.setAttribute('aria-pressed', String(playing()));
+        play.textContent = playing() ? '暂停演绎' : '自动演绎';
       }
     };
-    const takeOver = () => { follows = false; playing = false; playbackTime = null; syncButton(); };
+    const stop=()=>{if(director.pause(id))syncButton();};
+    const takeOver = () => { follows = false; stop(); syncButton(); };
     const cancelGesture=()=>{const id=gesture?.id;gesture=undefined;dragTarget=undefined;if(visual){delete visual.dataset.dragging;if(id!==undefined&&visual.hasPointerCapture(id))visual.releasePointerCapture(id);}};
     const seek = (progress: number) => {
       cancelGesture(); takeOver(); inputTarget = progress; schedule();
@@ -133,6 +136,7 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
     visual?.addEventListener('pointerdown', event => {
       if (!event.isPrimary || event.button !== 0 || motion.matches) return;
       if (inputTarget !== undefined) { render(inputTarget); inputTarget = undefined; }
+      if(dragTarget!==undefined){render(dragTarget);dragTarget=undefined;}
       gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, width: visual.clientWidth, initial: current, dragging: false };
     }, { signal });
     visual?.addEventListener('pointermove', event => {
@@ -147,12 +151,14 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
         if (!horizontalScrub(dx, dy)) return;
         // 接管发生在阈值越过时，以当前画面为基准，避免演绎或滚动造成回跳。
         gesture.initial=current;
+        // 阈值内的位移不改变画面，越界部分立即跟手。
+        gesture.x+=Math.sign(dx)*6;
         gesture.dragging = true;
         try{visual.setPointerCapture(event.pointerId);}catch{cancelGesture();return;}
         takeOver();
         visual.dataset.dragging = '';
       }
-      dragTarget = dragProgress(gesture.initial, dx, gesture.width);
+      dragTarget = dragProgress(gesture.initial, event.clientX-gesture.x, gesture.width);
       schedule();
     }, { signal });
     const endDrag = (event: PointerEvent) => {
@@ -171,22 +177,23 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
       schedule();
       if (!gesture?.dragging) endDrag(event);
     }, { signal });
-    button.addEventListener('click', () => { cancelGesture(); inputTarget = undefined; playing = false; playbackTime = null; follows = !follows; syncButton(); schedule(); }, { signal });
+    button.addEventListener('click', () => { cancelGesture(); inputTarget = undefined; stop(); follows = !follows; syncButton(); schedule(); }, { signal });
     play?.addEventListener('click', () => {
       if (motion.matches) return;
       if (inputTarget !== undefined) { render(inputTarget); inputTarget = undefined; }
+      if(dragTarget!==undefined)render(dragTarget);
       cancelGesture();
-      playing = !playing;
       follows = false;
-      playbackTime = null;
-      if (playing && current >= 1) render(0);
-      playbackProgress = current;
-      if (playing) mark?.scrollIntoView({block:'nearest',behavior:'instant'});
-      syncButton(); schedule();
+      if(playing())stop();
+      else if(isBrandKind(kind)){
+        render(director.start(id,kind,current));
+        mark?.scrollIntoView({block:'nearest',behavior:'instant'});
+      }
+      refresh();schedule();
     }, { signal });
     const syncMotion = () => {
       follows = !motion.matches;
-      playing = false; playbackTime = null;
+      stop();
       cancelGesture();
       inputTarget = undefined;
       hover = null;
@@ -196,20 +203,19 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
       schedule();
     };
     motion.addEventListener('change', syncMotion, { signal });
-    window.addEventListener('blur',()=>{cancelGesture();hover=null;schedule();},{signal});
+    window.addEventListener('blur',()=>{stop();cancelGesture();hover=null;schedule();},{signal});
     syncButton();
     render(input.valueAsNumber / max);
     control.hidden = false;
-    return [{ section: scene.section, follows: () => follows, render,
-      pause: () => { cancelGesture();if (playing) { playing = false; playbackTime = null; syncButton(); } },
+    return [{ section: scene.section, follows: () => follows, render,playing,syncButton,stop,
+      pause: () => { cancelGesture();stop(); },
       tick: (now: number) => {
-        if (!playing || motion.matches) return false;
-        const dt = playbackTime === null ? 0 : Math.min(50, Math.max(0, now - playbackTime));
-        playbackTime = now;
-        playbackProgress = Math.min(1, playbackProgress + dt / 6500);
-        render(playbackProgress);
-        if (playbackProgress >= 1) { playing = false; playbackTime = null; syncButton(); }
-        return playing;
+        if(motion.matches)return false;
+        const progress=director.tick(id,now);
+        if(progress===null)return false;
+        render(progress);
+        if(!playing())syncButton();
+        return playing();
       },
       pointerBounds: () => hover && visual ? visual.getBoundingClientRect() : null,
       markBounds: () => mark?.getBoundingClientRect() ?? null,
@@ -230,6 +236,7 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
     } }];
   });
 
+  refresh=()=>items.forEach(item=>item.syncButton());
   const gallery=mountBrandGallery(root,schedule,signal,motion);
   function frame(now: number) {
     pending = 0;
@@ -253,6 +260,7 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
     let best = 0;
     let nextBrand: BrandFrame | null = null;
     let animating = false;
+    let directed=false;
     for (const { item, rect, bounds, mark } of positions) {
       item.flushPointer(bounds);
       item.flushDrag();
@@ -261,14 +269,15 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
       if (d < distance) { distance = d; nearest = item.section.dataset.voyageChapter ?? ''; }
       const markVisible = !!mark && mark.bottom > 0 && mark.top < height;
       if (markVisible) animating = item.tick(now) || animating;
-      else item.pause();
+      else item.stop();
       if (item.follows() && !motion.matches) item.render(voyageProgress(mark?.top ?? rect.top, mark?.height ?? rect.height, height));
       if (!motion.matches && mark && mark.width > 0 && mark.height > 0) {
         const visible = Math.max(0, Math.min(height, mark.bottom) - Math.max(0, mark.top));
-        if (visible > best) { best = visible; nextBrand = item.brandFrame(mark); }
+        if(item.playing()&&visible>0){directed=true;best=visible;nextBrand=item.brandFrame(mark);}
+        else if (!directed&&visible > best) { best = visible; nextBrand = item.brandFrame(mark); }
       }
     }
-    if(!motion.matches)for(const {cut,rect} of cutsInView){
+    if(!motion.matches&&!directed)for(const {cut,rect} of cutsInView){
       const node=cut.node,kind=node.dataset.fusionFrom,to=node.dataset.fusionTo;
       const visible=Math.max(0,Math.min(height,rect.bottom)-Math.max(0,rect.top));
       if(visible<=best||rect.width<=0||!isBrandKind(kind)||!isBrandKind(to))continue;
