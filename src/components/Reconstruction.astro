@@ -1,0 +1,56 @@
+---
+import { recoveryFrames,recoveryLabels } from '../engine/reconstruction';
+const frames=recoveryFrames();
+const evidenceLabels={unavailable:'证据不可得',committed:'已提交的可信结果','absent-and-quiescent':'未执行且旧请求已静止'};
+const recordLabels={absent:'未准备',prepared:'已准备',complete:'已完成'};
+---
+<section data-reconstruction class="engineering-stage" style="margin:24px 0" aria-labelledby="reconstruction-title">
+  <header>
+    <p class="eyebrow">RECONSTRUCTION / EVIDENCE HORIZON</p>
+    <h3 id="reconstruction-title">断裂之后，重新建立秩序</h3>
+    <p>在五个位置注入崩溃，观察持久记录与外部真实值是否仍能对应。选择证据条件，比较恢复决策；这是离线确定性教学，不会触发真实请求。</p>
+  </header>
+  {frames.map((f,i)=><details data-recovery-fault={f.id} name="recovery-fault" open={i===0}>
+    <summary>{String(i).padStart(2,'0')} · {f.title}</summary>
+    <p>{f.description}</p>
+    <svg viewBox="0 0 360 182" width="100%" role="img" aria-label={'重启后账本 '+recordLabels[f.restored.ledger]+'；外部实际效果 '+f.restored.effects+' 次（教学观察值）；内存回执不可作为持久证据'}>
+      <g fill="none" stroke="#8da9d1" stroke-opacity=".35">
+        <ellipse cx="83" cy="76" rx="53" ry="48"/><ellipse cx="277" cy="76" rx="53" ry="48"/>
+        <path d="M127 76H164M196 76H233" stroke-dasharray="2 4"/>
+        <path d="M180 10V158" stroke-dasharray="3 5"/>
+        <path d="M83 124Q180 178 277 124" stroke-opacity=".7"/>
+      </g>
+      <text x="180" y="17" text-anchor="middle" font-size="9" fill="#afc3df">CRASH / RESTART</text>
+      <path d="M180 44L167 67L189 82L176 106" fill="none" stroke="#eac09a" stroke-width="1.5"/>
+      <g transform="translate(83 76)">
+        <rect x="-36" y="-30" width="72" height="60" rx="5" fill="#101b2a" stroke="#9db9e8"/>
+        <path d="M-25 -18H25M-25 18H25" stroke="#7794bd" stroke-opacity=".55"/>
+        <text y="-7" text-anchor="middle" font-size="9" fill="#aabedc">DURABLE</text>
+        <text y="8" text-anchor="middle" font-size="12" fill="#e9edf6">{recordLabels[f.restored.ledger]}</text>
+      </g>
+      <g transform="translate(277 76)">
+        <circle r="36" fill="#101b2a" stroke="#9db9e8"/>
+        <circle r="42" fill="none" stroke="#7794bd" stroke-dasharray="2 4"/>
+        <text y="-14" text-anchor="middle" font-size="9" fill="#aabedc">EXTERNAL</text>
+        <text y="12" text-anchor="middle" font-size="25" fill="#e9edf6">{f.restored.effects}</text>
+      </g>
+      <g fill="#afc3df" text-anchor="middle" font-size="10">
+        <text x="83" y="141">本地持久记录</text><text x="277" y="141">实际外部效果</text>
+        <text x="180" y="177">观察者可见 ≠ 恢复者已知</text>
+      </g>
+    </svg>
+    <p class="engineering-notice">重启后：<span data-recovery-record>{recordLabels[f.restored.ledger]}</span> · <span data-recovery-receipt>{f.restored.receipt==='unknown'?'结果未知':f.restored.receipt==='recorded'?'回执已持久化':'尚未取得回执'}</span> · Outbox {f.restored.outbox==='pending'?'待发布':'已发布'}。</p>
+    <h4>选择恢复证据</h4>
+    {[{id:'unknown',title:'无法取得新证据',result:f.unknown},{id:'verified',title:'核查权威结果',result:f.verified}].map((branch,j)=><details name={'recovery-proof-'+f.id} data-recovery-proof={branch.id} open={j===0}>
+      <summary>{branch.title}</summary>
+      <p><strong>{recoveryLabels[branch.result.decision]}</strong> · {j===0?evidenceLabels.unavailable:evidenceLabels[f.proof]}</p>
+      <dl class="engineering-metrics">
+        <div><dt>恢复后状态</dt><dd data-recovery-status>{recordLabels[branch.result.state.ledger]}</dd></div>
+        <div><dt>外部效果</dt><dd data-recovery-effects>{branch.result.state.effects}</dd></div>
+        <div><dt>新增执行</dt><dd data-recovery-retries>{branch.result.state.retries-f.restored.retries}</dd></div>
+      </dl>
+      <p class="engineering-notice" data-recovery-decision={branch.result.decision}>{branch.result.decision==='hold'?'未获得可信结论，不重放、不标记失败。':branch.result.decision==='retry'?'权威证明未执行且旧请求不会再产生效果后，本镜头模拟一次成功重试。':branch.result.decision==='confirm'?'取得已提交的权威证据后，只补齐持久化确认。':branch.result.decision==='publish'?'恢复发布待发送 Outbox，不宣称外部效果已经完成。':'持久记录已完成，恢复无需额外执行。'}</p>
+    </details>)}
+  </details>)}
+  <p class="engineering-notice">仅有超时、未查到记录或失效租约，都不能证明旧请求未执行。允许重试的反事实场景要求权威证明未发生效果、旧请求已静止；在生产中也可依赖接收端幂等契约。若证据不可信或不可取得，保持未决并交由后续核对。教学模型不模拟真实数据库、网络或故障时间。</p>
+</section>
