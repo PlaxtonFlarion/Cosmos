@@ -18,7 +18,7 @@ function filesIn(dir) {
 // 仅约束当前真实存在的内容与渲染模块，不提前创造通用场景层。
 function layer(name) {
   if (name.startsWith('content/')) return 'content';
-  if (name.startsWith('engine/shaders/') || ['engine/render-policy.ts', 'engine/gravity-field.ts', 'engine/light-field.ts', 'engine/narrative-playback.ts', 'engine/time-field.ts', 'engine/space-field.ts', 'engine/narrative-progress.ts', 'engine/mind-field.ts', 'engine/connection-field.ts', 'engine/micro-labs.ts', 'engine/brand-geometry.ts', 'engine/vertex-packing.ts', 'engine/brand-art.ts', 'engine/brand-morph.ts', 'engine/brand-fusion-model.ts', 'engine/brand-trails.ts', 'engine/brand-kinetics.ts', 'engine/brand-life.ts', 'engine/brand-deform.ts', 'engine/brand-generative.ts', 'engine/brand-choreography.ts', 'engine/brand-world.ts', 'engine/genesis-world.ts', 'engine/genesis-structure.ts', 'engine/eternity-surface.ts', 'engine/genesis-composition.ts', 'engine/dimension-field.ts', 'engine/dimension-energy.ts', 'engine/dimension-lens.ts', 'engine/traversal-camera.ts', 'engine/radiance.ts', 'engine/brand-timeline.ts', 'engine/voyage-continuum.ts', 'engine/voyage-miniatures.ts', 'engine/voyage-director.ts', 'engine/brand-cache.ts', 'engine/render-resources.ts', 'engine/brand-inspection.ts', 'engine/gesture-motion.ts', 'engine/atlas-space.ts', 'engine/engineering-model.ts', 'engine/engineering-topology.ts', 'engine/engineering-observation.ts', 'engine/chapter-motion-model.ts'].includes(name)) return 'pure';
+  if (name.startsWith('engine/shaders/') || ['engine/render-policy.ts', 'engine/gravity-field.ts', 'engine/light-field.ts', 'engine/narrative-playback.ts', 'engine/time-field.ts', 'engine/space-field.ts', 'engine/narrative-progress.ts', 'engine/mind-field.ts', 'engine/connection-field.ts', 'engine/micro-labs.ts', 'engine/brand-geometry.ts', 'engine/vertex-packing.ts', 'engine/brand-art.ts', 'engine/brand-morph.ts', 'engine/brand-fusion-model.ts', 'engine/brand-trails.ts', 'engine/brand-kinetics.ts', 'engine/brand-life.ts', 'engine/brand-deform.ts', 'engine/brand-generative.ts', 'engine/brand-choreography.ts', 'engine/brand-world.ts', 'engine/genesis-world.ts', 'engine/genesis-structure.ts', 'engine/eternity-surface.ts', 'engine/genesis-composition.ts', 'engine/dimension-field.ts', 'engine/dimension-energy.ts', 'engine/dimension-lens.ts', 'engine/traversal-camera.ts', 'engine/radiance.ts', 'engine/brand-timeline.ts', 'engine/voyage-continuum.ts', 'engine/voyage-continuum-model.ts', 'engine/voyage-miniatures.ts', 'engine/voyage-director.ts', 'engine/brand-cache.ts', 'engine/render-resources.ts', 'engine/brand-inspection.ts', 'engine/gesture-motion.ts', 'engine/atlas-space.ts', 'engine/engineering-model.ts', 'engine/engineering-topology.ts', 'engine/engineering-observation.ts', 'engine/chapter-motion-model.ts'].includes(name)) return 'pure';
   if (name.startsWith('engine/')) return 'engine';
   return 'other';
 }
@@ -123,5 +123,11 @@ test('依赖规则拒绝反向依赖、内容层 Three.js 和纯逻辑层渲染�
   assert.equal(allowed('engine/narrative-timeline.ts', 'engine/narrative-playback.ts'), true);
   assert.equal(allowed('engine/light-field.ts', 'content/light-stages.ts'), false);
   assert.equal(allowed('engine/gravity-field.ts', 'content/gravity-stages.ts'), false);
+  // 过场模型为纯数学层，构建端几何注册表和运行时可以调用，反向依赖仍禁止。
+  assert.equal(allowed('engine/voyage-continuum.ts', 'engine/voyage-continuum-model.ts'), true);
+  assert.equal(allowed('engine/voyage.ts', 'engine/voyage-continuum-model.ts'), true);
+  assert.equal(allowed('engine/voyage-continuum-model.ts', 'engine/voyage.ts'), false);
+  assert.equal(allowed('engine/voyage-continuum-model.ts', 'content/voyage-cuts.ts'), false);
+  assert.equal(allowed('engine/voyage-continuum-model.ts', 'three'), false);
   assert.throws(() => assertAcyclic(new Map([['a', ['b']], ['b', ['a']]])), /循环依赖/);
 });
