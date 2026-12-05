@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {generatedPoint,generatedOffsets,shapeWeights} from '../src/engine/brand-generative.ts';
 import {deformationOffsets,deformationPhase} from '../src/engine/brand-deform.ts';
 import {artRibbon,cutCrystal} from '../src/engine/brand-art.ts';
+import {packSigned,unpackSigned,offsetRange} from '../src/engine/vertex-packing.ts';
 import {surfaceSampler} from '../src/engine/brand-morph.ts';
 const gem=(r,t,b,s,cut)=>cutCrystal(r,t,b,s,cut);
 const meshes={orbit:[artRibbon('orbit'),artRibbon('orbit',1),gem(.3,.37,.37,8,'orbit')],light:[gem(.67,1.02,.78,3,'light'),artRibbon('light'),...Array.from({length:4},(_,i)=>gem(.14+i*.025,.37,.22,3,'light'))],time:[...Array.from({length:3},(_,i)=>artRibbon('time',i)),gem(.14,.21,.21,4,'time')],space:[artRibbon('space'),artRibbon('space',1)],mind:[artRibbon('mind'),...Array.from({length:3},()=>gem(.23,.61,.27,6,'mind')),gem(.17,.24,.24,5,'mind')],connection:[artRibbon('connection'),artRibbon('connection',1),artRibbon('bridge'),gem(.12,.18,.18,5,'connection')]};
@@ -72,6 +73,33 @@ test('真实部件双目标生成网格不退化，端盖无裂缝，粒子重�
       for(let i=0;i<32;i++){
         const p=sample(i,32),d=sample(i,32,a),g=sample(i,32,b);
         sample(i,32,actual).forEach((v,k)=>near(v,p[k]+wa*d[k]+wb*g[k]));
+      }
+    }
+  });
+});
+
+test('24 个真实部件的压缩位移误差有界，端盖一致且批量粒子采样等价',()=>{
+  for(const [kind,parts] of Object.entries(meshes))parts.forEach(({positions,indices},part)=>{
+    const rest=Float32Array.from(positions),sample=surfaceSampler(rest,indices);
+    const fields=[deformationOffsets(kind,part,rest),generatedOffsets(kind,part,rest)];
+    const decoded=fields.map(field=>{
+      const packed=packSigned(field,offsetRange),out=unpackSigned(packed,offsetRange);
+      assert.equal(packed.byteLength,field.byteLength/2);
+      field.forEach((v,i)=>near(v,out[i],offsetRange/32767/2+1e-7));
+      const seen=new Map();
+      for(let i=0;i<rest.length;i+=3){
+        const key=Array.from(rest.slice(i,i+3)).join(','),delta=Array.from(packed.slice(i,i+3));
+        if(seen.has(key))assert.deepEqual(delta,seen.get(key));else seen.set(key,delta);
+      }
+      return out;
+    });
+    for(let i=0;i<32;i++){
+      const values=[rest,...decoded];
+      assert.deepEqual(sample.many(i,32,values),values.map(v=>sample(i,32,v)));
+      const [p,a,b]=sample.many(i,32,values);
+      for(const [wa,wb] of [[0,0],[1,0],[0,1],[.2,.6]]){
+        const actual=rest.map((v,j)=>v+wa*decoded[0][j]+wb*decoded[1][j]);
+        sample(i,32,actual).forEach((v,j)=>near(v,p[j]+wa*a[j]+wb*b[j]));
       }
     }
   });

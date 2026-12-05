@@ -1,4 +1,4 @@
-import { atlasHome,atlasTurn,atlasZoom,atlasPoint,atlasFocus,atlasFlight,atlasRoutePoint,atlasRouteFlight,routeProgress,projectAtlas,type AtlasCamera,type SpacePoint } from './atlas-space.ts';
+import { atlasHome,atlasTurn,atlasZoom,atlasPoint,atlasFocus,atlasFlight,atlasRoutePoint,atlasRouteFlight,routeProgress,atlasProjector,type AtlasCamera,type SpacePoint } from './atlas-space.ts';
 
 import {mountObservationGesture} from './observation-gesture.ts';
 import {wheelFactor} from './gesture-motion.ts';
@@ -106,7 +106,7 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
     dirty=false;
     const resize=w!==lastWidth||h!==lastHeight||ratio!==lastRatio;
     lastWidth=w;lastHeight=h;lastRatio=ratio;
-    const positions=points.map(point=>projectAtlas(point,camera,w,h));
+    const project=atlasProjector(camera,w,h),positions=points.map(project);
     nodes.forEach((node,i)=>{
       const point=positions[i];
       // 保留指尖点击空间；极窄视口另有等宽星域选择栏。
@@ -115,7 +115,7 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
       node.style.zIndex=String(Math.round(20+point.depth*4)+(i===selected?30:0));
       node.style.setProperty('--star-size',Math.max(16,Math.min(30,22*point.perspective)).toFixed(1)+'px');
     });
-    if(origin){const point=projectAtlas([0,0,0],camera,w,h);origin.style.left=point.x.toFixed(2)+'px';origin.style.top=point.y.toFixed(2)+'px';}
+    if(origin){const point=project([0,0,0]);origin.style.left=point.x.toFixed(2)+'px';origin.style.top=point.y.toFixed(2)+'px';}
     stage.dataset.cameraYaw=camera.yaw.toFixed(3);
     stage.dataset.cameraPitch=camera.pitch.toFixed(3);
     stage.dataset.cameraZoom=camera.zoom.toFixed(3);
@@ -128,24 +128,24 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
       ctx.setTransform(ratio,0,0,ratio,0,0);
       ctx.clearRect(0,0,w,h);
       for(const star of stars){
-        const pos=projectAtlas(star,camera,w,h);
+        const pos=project(star);
         if(pos.x<0||pos.x>w||pos.y<0||pos.y>h)continue;
         ctx.fillStyle=pos.depth>0?'#c7d8f69c':'#93a9cf50';
         ctx.beginPath();ctx.arc(pos.x,pos.y,Math.max(.35,.7*pos.perspective),0,Math.PI*2);ctx.fill();
       }
       for(const ring of rings){
         ctx.beginPath();
-        ring.forEach((point,i)=>{const pos=projectAtlas(point,camera,w,h);if(i===0)ctx.moveTo(pos.x,pos.y);else ctx.lineTo(pos.x,pos.y);});
+        ring.forEach((point,i)=>{const pos=project(point);if(i===0)ctx.moveTo(pos.x,pos.y);else ctx.lineTo(pos.x,pos.y);});
         ctx.strokeStyle='#99b3de20';ctx.lineWidth=1;ctx.stroke();
       }
       ctx.setLineDash([3,6]);ctx.lineWidth=1.2;
       routes.forEach((route,i)=>{
-        ctx.beginPath();route.forEach((point,j)=>{const pos=projectAtlas(point,camera,w,h);if(j===0)ctx.moveTo(pos.x,pos.y);else ctx.lineTo(pos.x,pos.y);});
+        ctx.beginPath();route.forEach((point,j)=>{const pos=project(point);if(j===0)ctx.moveTo(pos.x,pos.y);else ctx.lineTo(pos.x,pos.y);});
         ctx.strokeStyle=i===flight?.leg?colors[selected]+'e0':'#9bb5db40';ctx.stroke();
       });
       ctx.setLineDash([]);
       if(beacon){
-        const pos=projectAtlas(beacon,camera,w,h);
+        const pos=project(beacon);
         ctx.strokeStyle=colors[selected];ctx.lineWidth=2;ctx.beginPath();ctx.arc(pos.x,pos.y,7,0,Math.PI*2);ctx.stroke();
         ctx.fillStyle='#f2f8ff';ctx.beginPath();ctx.arc(pos.x,pos.y,2.5,0,Math.PI*2);ctx.fill();
       }

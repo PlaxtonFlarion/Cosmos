@@ -25,15 +25,19 @@ export function atlasFlight(from:AtlasCamera,to:AtlasCamera,progress:number):Atl
   const mix=(a:number,b:number)=>a+(b-a)*u;
   return {yaw:mix(from.yaw,to.yaw),pitch:mix(from.pitch,to.pitch),x:mix(from.x,to.x),y:mix(from.y,to.y),zoom:mix(from.zoom,to.zoom)};
 }
-export function projectAtlas(point:SpacePoint,camera:AtlasCamera,width:number,height:number) {
-  const [x,y,z]=point;
+/** 同一帧的相机三角函数与画幅缩放只求值一次。 */
+export function atlasProjector(camera:AtlasCamera,width:number,height:number){
   const cy=Math.cos(camera.yaw),sy=Math.sin(camera.yaw),cp=Math.cos(camera.pitch),sp=Math.sin(camera.pitch);
+  const base=Math.min(width/5.8,height/3.6)*camera.zoom,cx=width/2,cy0=height/2,ox=camera.x,oy=camera.y;
+  return ([x,y,z]:SpacePoint)=>{
   const rx=x*cy+z*sy,rz=-x*sy+z*cy;
   const ry=y*cp-rz*sp,depth=y*sp+rz*cp;
   const perspective=7/Math.max(2.8,7-depth);
-  const scale=Math.min(width/5.8,height/3.6)*camera.zoom*perspective;
-  return {x:width/2+(rx-camera.x)*scale,y:height/2-(ry-camera.y)*scale,depth,perspective};
+  const scale=base*perspective;
+  return {x:cx+(rx-ox)*scale,y:cy0-(ry-oy)*scale,depth,perspective};
+  };
 }
+export function projectAtlas(point:SpacePoint,camera:AtlasCamera,width:number,height:number){return atlasProjector(camera,width,height)(point);}
 
 /** 五条三维航线共享端点和切向；首尾使用单边切线，路径不闭合。 */
 export function atlasRoutePoint(points:readonly SpacePoint[],leg:number,raw:number):SpacePoint{

@@ -1,7 +1,8 @@
+import {packSigned,unpackSigned,offsetRange} from './vertex-packing';
 import {resourceScope} from './render-resources';
 import {fusionCount,fusionFace} from './brand-fusion-model';
 import type { InspectionView } from './brand-inspection';
-import { Group, Mesh, BufferGeometry, Float32BufferAttribute, ShaderMaterial, DoubleSide, Color, Points, AdditiveBlending, DynamicDrawUsage, Vector3, Vector4, LineSegments } from 'three';
+import { Group, Mesh, BufferGeometry, BufferAttribute, Float32BufferAttribute, ShaderMaterial, DoubleSide, Color, Points, AdditiveBlending, DynamicDrawUsage, Vector3, Vector4, LineSegments } from 'three';
 import type { MeshData } from './brand-geometry';
 import { artRibbon,cutCrystal,partFormation,partBirthPhase,ribbonBirth,type ArtRibbon,type CrystalCut } from './brand-art';
 import type { BrandKind } from './brand-stage';
@@ -51,15 +52,16 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
     }
     g.setAttribute('aBirth',new Float32BufferAttribute(birth,1));
     g.setAttribute('aFinish',new Float32BufferAttribute(data.finish??new Float32Array(birth.length),1));
-    samplers.push(surfaceSampler(data.positions,data.indices));
+    samplers.push(surfaceSampler(g.getAttribute('position').array,data.indices));
     g.computeVertexNormals();
     // 两个真实目标共享原拓扑，缓存时预计算法线，运行期只更新混合权重。
-    const warp=deformationOffsets(kind,parts.length,data.positions);
-    const generated=generatedOffsets(kind,parts.length,data.positions);
-    warps.push(warp);generatedWarps.push(generated);
     const rest=g.getAttribute('position'),normal=g.getAttribute('normal').clone();
+    const warp=packSigned(deformationOffsets(kind,parts.length,rest.array),offsetRange);
+    const generated=packSigned(generatedOffsets(kind,parts.length,rest.array),offsetRange);
     let maxOffset=0;
-    for(const [attribute,delta] of [['Warp',warp],['Generated',generated]] as const){
+    for(const [attribute,packed] of [['Warp',warp],['Generated',generated]] as const){
+      const delta=unpackSigned(packed,offsetRange);
+      (attribute==='Warp'?warps:generatedWarps).push(delta);
       const displaced=new Float32Array(rest.count*3);
       for(let i=0;i<displaced.length;i+=3){
         displaced[i]=rest.array[i]+delta[i];displaced[i+1]=rest.array[i+1]+delta[i+1];displaced[i+2]=rest.array[i+2]+delta[i+2];
@@ -67,8 +69,8 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
       }
       g.setAttribute('position',new Float32BufferAttribute(displaced,3));
       g.computeVertexNormals();
-      g.setAttribute('a'+attribute+'Normal',g.getAttribute('normal').clone());
-      g.setAttribute('a'+attribute,new Float32BufferAttribute(delta,3));
+      g.setAttribute('a'+attribute+'Normal',new BufferAttribute(packSigned(g.getAttribute('normal').array),3,true));
+      g.setAttribute('a'+attribute,new BufferAttribute(packed,3,true));
     }
     g.setAttribute('position',rest);g.setAttribute('normal',normal);
     g.computeBoundingSphere();
@@ -133,12 +135,13 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
   const samples = Array.from({length:count},(_,i)=>{
     const k=i%parts.length,part=parts[k];
     const index=Math.floor(i/parts.length),total=Math.ceil((count-k)/parts.length);
-    const target=samplers[k](index,total),shift=samplers[k](index,total,warps[k]),generated=samplers[k](index,total,generatedWarps[k]);
+    const [target,shift,generated]=samplers[k].many(index,total,[parts[k].geometry.getAttribute('position').array,warps[k],generatedWarps[k]]);
     return {part,target:new Vector3(...target),shift:new Vector3(...shift),generated:new Vector3(...generated),origin:brandOrigin(kind,i,count)};
   });
   // 面积分布表只用于构造固定目标，运行期不保留其累积数组。
   samplers.length=0;warps.length=0;generatedWarps.length=0;
   const target = new Vector3();
+  const transformed=new Float64Array(count*3);
   let lastProgress = -1;
   let shot = brandShot(kind,0);
   return {
@@ -166,6 +169,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
           for (let i=0;i<count;i++) {
             const sample = samples[i];
             target.copy(sample.target).addScaledVector(sample.shift,deformation).addScaledVector(sample.generated,generation).applyMatrix4(sample.part.matrix);
+            if(trails.visible)target.toArray(transformed,i*3);
             writeMorphParticle(position.array as Float32Array,i*3,kind,sample.origin,target.x,target.y,target.z,shot.gather,i);
           }
           position.needsUpdate=true;
@@ -174,8 +178,8 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
               // 每四个粒子取一个，并轮换余数，避免只采样偶数分支或固定部件。
               const index=i*4+Math.floor(i/6)%4;
               const sample=samples[index];
-              target.copy(sample.target).addScaledVector(sample.shift,deformation).addScaledVector(sample.generated,generation).applyMatrix4(sample.part.matrix);
-              writeMorphTrail(trailPosition.array as Float32Array,i,kind,sample.origin,target.x,target.y,target.z,shot.gather,index);
+              const offset=index*3;
+              writeMorphTrail(trailPosition.array as Float32Array,i,kind,sample.origin,transformed[offset],transformed[offset+1],transformed[offset+2],shot.gather,index);
             }
             trailPosition.needsUpdate=true;
           }

@@ -14,15 +14,22 @@ export function surfaceSampler(positions:ArrayLike<number>,indices:ArrayLike<num
     total+=Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx)*.5;
     cumulative.push(total);
   }
-  return (index:number,count:number,values:ArrayLike<number>=positions):Vec=>{
+  function weights(index:number,count:number){
     const target=(index+.5)/count*total;
     let lo=0,hi=cumulative.length-1;
     while(lo<hi){const mid=(lo+hi)>>>1;if(cumulative[mid]<target)lo=mid+1;else hi=mid;}
     const a=indices[lo*3]*3,b=indices[lo*3+1]*3,c=indices[lo*3+2]*3;
     const u=Math.sqrt(((index+.5)*.61803398875)%1),v=((index+.5)*.754877666)%1;
     const w0=1-u,w1=u*(1-v),w2=u*v;
+    return {a,b,c,w0,w1,w2};
+  }
+  function interpolate(values:ArrayLike<number>,{a,b,c,w0,w1,w2}:ReturnType<typeof weights>):Vec{
     return [values[a]*w0+values[b]*w1+values[c]*w2,values[a+1]*w0+values[b+1]*w1+values[c+1]*w2,values[a+2]*w0+values[b+2]*w1+values[c+2]*w2];
-  };
+  }
+  const sample=(index:number,count:number,values:ArrayLike<number>=positions)=>interpolate(values,weights(index,count));
+  return Object.assign(sample,{many(index:number,count:number,fields:readonly ArrayLike<number>[]){
+    const w=weights(index,count);return fields.map(values=>interpolate(values,w));
+  }});
 }
 /** 连续的局部坐标场避免角度接缝；每章的实体生长方向各不相同。 */
 export function surfaceBirth(kind:Kind,x:number,y:number,z:number,part:number){

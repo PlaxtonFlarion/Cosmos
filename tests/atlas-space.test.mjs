@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {atlasPoint,atlasHome,atlasTurn,atlasZoom,atlasFocus,atlasFlight,atlasRoutePoint,atlasRouteFlight,routeProgress,projectAtlas} from '../src/engine/atlas-space.ts';
+import {atlasPoint,atlasHome,atlasTurn,atlasZoom,atlasFocus,atlasFlight,atlasRoutePoint,atlasRouteFlight,routeProgress,atlasProjector,projectAtlas} from '../src/engine/atlas-space.ts';
 const points=[[18,29],[50,18],[82,29],[82,70],[50,79],[18,70]].map(([x,y],i)=>atlasPoint(x,y,i));
 test('六星域深度不同，初始投影保留阅读环与窄屏可点击空间',()=>{
   assert.equal(new Set(points.map(p=>p[2])).size,6);
@@ -64,4 +64,18 @@ test('星图缩放连续可逆、边界有界，不改变空间姿态',()=>{
   assert.equal(atlasZoom(camera,.001).zoom,.8);
   assert.equal(atlasZoom(camera,NaN),camera);
   for(const k of ['yaw','pitch','x','y'])assert.equal(zoom[k],camera[k]);
+});
+
+test('帧内复用投影等价于原逐点计算，闭包保留相机快照',()=>{
+  function baseline([x,y,z],camera,w,h){
+    const cy=Math.cos(camera.yaw),sy=Math.sin(camera.yaw),cp=Math.cos(camera.pitch),sp=Math.sin(camera.pitch);
+    const rx=x*cy+z*sy,rz=-x*sy+z*cy,ry=y*cp-rz*sp,depth=y*sp+rz*cp;
+    const perspective=7/Math.max(2.8,7-depth),scale=Math.min(w/5.8,h/3.6)*camera.zoom*perspective;
+    return {x:w/2+(rx-camera.x)*scale,y:h/2-(ry-camera.y)*scale,depth,perspective};
+  }
+  for(const [w,h] of [[320,310],[390,400],[768,460],[1200,520]])for(let i=0;i<=100;i++){
+    const camera=atlasRouteFlight(points,i%5,atlasHome(),i/100),project=atlasProjector(camera,w,h);
+    for(const point of [...points,[0,0,0],atlasRoutePoint(points,i%5,i/100)])assert.deepEqual(project(point),baseline(point,camera,w,h));
+    const before=project(points[0]);camera.yaw+=.1;assert.deepEqual(project(points[0]),before);
+  }
 });

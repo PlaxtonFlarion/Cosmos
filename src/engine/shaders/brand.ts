@@ -15,7 +15,8 @@ varying float vFinish;
 varying vec3 vLocal;
 void main() {
   vBirth=aBirth;vFinish=aFinish;
-  vec3 warped=position+aWarp*uDeformation+aGenerated*uGeneration;
+  // normalized SHORT 位移范围为 ±0.5，法线范围为 ±1。
+  vec3 warped=position+(aWarp*uDeformation+aGenerated*uGeneration)*0.5;
   vec4 view = modelViewMatrix * vec4(warped, 1.0);
   vNormal = normalize(normalMatrix * normalize(normal*(1.0-uDeformation-uGeneration)+aWarpNormal*uDeformation+aGeneratedNormal*uGeneration));
   vEye = -view.xyz;
