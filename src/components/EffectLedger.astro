@@ -1,0 +1,47 @@
+---
+import { ledgerFrames,receiptLabels } from '../engine/effect-ledger';
+const frames=ledgerFrames();
+const outboxLabels={absent:'无记录',pending:'待发布',published:'已发布'};
+const ledgerLabels={absent:'无记录',prepared:'已准备',complete:'已完成'};
+---
+<section class="engineering-stage" data-effect-ledger style="margin:24px 0" aria-labelledby="effect-ledger-title">
+  <header>
+    <p class="eyebrow">EFFECT LEDGER / ATOMIC BOUNDARY</p>
+    <h3 id="effect-ledger-title">越过事务边界的因果</h3>
+    <p>操作 OP-001 的八个事件。展开任一镜头，观察本地事务、外部效果和回执证据如何在两条路径中演化。</p>
+  </header>
+  {frames.map((f,i)=><details name="ledger-event" data-ledger-event={f.id} open={i===0}>
+    <summary>{String(i).padStart(2,'0')} · {f.title}</summary>
+    <p>{f.description}</p>
+    <svg viewBox="0 0 360 230" width="100%" role="img" aria-label={'业务 '+(f.safe.business?'已提交':'未提交')+'，Outbox '+outboxLabels[f.safe.outbox]+'；核对分支 '+f.safe.effects+' 次效果，盲目重试分支 '+f.blind.effects+' 次效果；回执 '+receiptLabels[f.safe.receipt]}>
+      <g fill="none" stroke="#829fc6" stroke-opacity=".35">
+        <ellipse cx="180" cy="48" rx="140" ry="34"/><ellipse cx="180" cy="48" rx="149" ry="41" stroke-dasharray="2 5"/>
+        <path d="M180 80V104Q180 114 89 135M180 104Q180 114 271 135"/>
+        <path d="M8 97H352" stroke-dasharray="3 4"/>
+      </g>
+      <text x="180" y="13" text-anchor="middle" fill="#adc4e3" font-size="8">LOCAL TRANSACTION / OP-001</text>
+      {[{x:122,label:'BUSINESS',value:f.safe.business?'已提交':'未提交',active:f.safe.business},{x:238,label:'OUTBOX',value:outboxLabels[f.safe.outbox],active:f.safe.outbox!=='absent'}].map(n=><g transform={`translate(${n.x} 48)`}>
+        <rect x="-46" y="-21" width="92" height="42" rx="8" fill="#111e30" stroke={n.active?'#b4cdef':'#536780'}/>
+        <text y="-4" fill="#aabed9" text-anchor="middle" font-size="9">{n.label}</text>
+        <text y="12" fill="#e0ebfa" text-anchor="middle" font-size="12">{n.value}</text>
+      </g>)}
+      <text x="180" y="94" fill="#adc4e3" text-anchor="middle" font-size="8">TRANSACTION BOUNDARY</text>
+      {[f.safe,f.blind].map((s,j)=><g transform={`translate(${j===0?89:271} 160)`}>
+        <circle r="39" fill="#101b2a" stroke={s.effects>1?'#eac09a':'#9db9e8'} stroke-opacity=".9"/>
+        <circle r="44" fill="none" stroke="#7794bd" stroke-opacity=".35" stroke-dasharray="2 5"/>
+        <text y="-21" fill="#afc3df" font-size="8" text-anchor="middle">{j===0?'RECONCILE':'BLIND RETRY'}</text>
+        {Array.from({length:s.effects},(_,k)=><circle cx={(k-(s.effects-1)/2)*14} cy="-3" r="5" fill={s.effects>1?'#eac09a':'#d6e2f8'}/>)}
+        <text y="17" fill="#e9edf6" font-size="13" text-anchor="middle">{s.effects} 次效果</text>
+        <text y="29" fill="#afc3df" font-size="8" text-anchor="middle">{receiptLabels[s.receipt]}</text>
+        <text y="59" fill="#afc3df" font-size="9" text-anchor="middle">{j===0?'权威核对':'盲目重试'}</text>
+      </g>)}
+    </svg>
+    <dl class="engineering-metrics">
+      <div><dt>本地账本</dt><dd data-ledger-local>{ledgerLabels[f.safe.ledger]}</dd></div>
+      <div><dt>核对分支效果</dt><dd data-ledger-safe>{f.safe.effects}</dd></div>
+      <div><dt>盲重试分支效果</dt><dd data-ledger-blind>{f.blind.effects}</dd></div>
+    </dl>
+    <p class="engineering-notice">Outbox：<span data-ledger-outbox>{outboxLabels[f.safe.outbox]}</span> · 回执：<span data-ledger-receipt>{receiptLabels[f.safe.receipt]}</span> · 投递 {f.safe.deliveries} 次 · 核对 {f.safe.queries} 次 · 盲重试 {f.blind.retries} 次 · 已忽略重复投递 {f.safe.ignored} 次。</p>
+  </details>)}
+  <p class="engineering-notice">边界：Outbox 原子性仅覆盖同一数据库内的业务记录和消息；发布与外部效果并非同一事务。本例核对假设接收端能按操作身份返回可信结果；若证据不可得，应保持未知。效果计数是教学观察者的全知视角，不是消费者在回执丢失时拥有的证据。账本自身不能保证跨系统 exactly-once，实际实现需要接收端幂等契约或可核对的效果。</p>
+</section>
