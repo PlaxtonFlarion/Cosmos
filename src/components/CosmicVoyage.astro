@@ -6,6 +6,7 @@ import VoyageMiniature from './VoyageMiniature.astro';
 import { universes } from '../content/universes';
 import { brandAct } from '../engine/brand-timeline';
 import { voyageCuts } from '../content/voyage-cuts';
+import {continuumFrame,type ContinuumId} from '../engine/voyage-continuum';
 import { brandFilm } from '../content/brand-film';
 import { chapterStories } from '../content/chapter-stories';
 import { gravityStages } from '../content/gravity-stages';
@@ -42,6 +43,7 @@ const scenes = {
     const initialStage = scene.stages[Math.round(scene.initial * (scene.stages.length - 1))];
     const cut=voyageCuts.find(cut=>cut.from===u.slug);
     const next=universes[index+1];
+    const endpoints=cut&&([0,1].map(p=>continuumFrame((cut.from+'-'+cut.to) as ContinuumId,p).paths.join(' ')));
     return <><article class="voyage-chapter" id={'voyage-' + u.slug} data-voyage-chapter={u.slug} style={`--chapter:${u.color};--voyage-progress:${scene.initial}`} aria-labelledby={'voyage-title-' + u.slug}>
       <div class="voyage-viewport">
         <div class="voyage-visual" data-voyage-visual>
@@ -81,7 +83,7 @@ const scenes = {
     </article>{cut&&next&&cut.to===next.slug&&<aside class="voyage-cut" data-voyage-cut={cut.from+'-'+cut.to} data-fusion-from={u.symbol} data-fusion-to={next.symbol} data-fusion-color={u.color} data-fusion-target={next.color} style={`--from:${u.color};--to:${next.color}`} aria-label={u.name+' 至 '+next.name+' 的章节衔接'}>
       <svg viewBox="0 0 800 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
         <defs><linearGradient id={'continuum-'+cut.from} x1="0%" x2="100%" y1="0%" y2="0%"><stop offset="0%" stop-color={u.color}/><stop offset="48%" class="continuum-stop" stop-color={u.color}/><stop offset="100%" stop-color={next.color}/></linearGradient></defs>
-        <g class="cut-static"><path class="cut-out" d={cut.out}/><path class="cut-in" d={cut.into}/></g>
+        <g class="cut-static"><path class="cut-out" d={endpoints?.[0]}/><path class="cut-in" d={endpoints?.[1]}/></g>
         <g class="cut-continuum" stroke={`url(#continuum-${cut.from})`}>
           {Array.from({length:4},()=> <path data-continuum-path class="continuum-line" pathLength="1"/>)}
           {Array.from({length:4},()=> <path data-continuum-trail class="continuum-trail" pathLength="1"/>)}

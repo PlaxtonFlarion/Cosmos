@@ -1,7 +1,7 @@
 import { mountBrandGallery } from './brand-gallery.ts';
 import { brandAct } from './brand-timeline.ts';
 import {createVoyageDirector} from './voyage-director.ts';
-import { continuumFrame,continuumProgress,isContinuumId } from './voyage-continuum.ts';
+import { continuumBetween,continuumProgress,readContinuumShape } from './voyage-continuum-model.ts';
 import { isBrandKind, type BrandFrame, type BrandRenderer } from './brand-stage.ts';
 
 /** 仅一个事件驱动帧队列；滚动映射与用户接管相互独立。 */
@@ -42,16 +42,17 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
   let active = '';
   const director=createVoyageDirector();
   const cuts = Array.from(root.querySelectorAll<HTMLElement>('[data-voyage-cut]')).flatMap(node=>{
-    const id=node.dataset.voyageCut;
+    const from=readContinuumShape(node.querySelector('.cut-out')?.getAttribute('d'));
+    const to=readContinuumShape(node.querySelector('.cut-in')?.getAttribute('d'));
     const paths=Array.from(node.querySelectorAll<SVGPathElement>('[data-continuum-path]'));
     const trails=Array.from(node.querySelectorAll<SVGPathElement>('[data-continuum-trail]'));
-    if(!isContinuumId(id)||paths.length!==4||trails.length!==4)return [];
+    if(!from||!to||paths.length!==4||trails.length!==4)return [];
     let previous=-1;
     function render(raw:number){
       const phase=Math.round(raw*1000)/1000;
       if(phase===previous)return;
       previous=phase;
-      const frame=continuumFrame(id as import('./voyage-continuum.ts').ContinuumId,phase);
+      const frame=continuumBetween(from!,to!,phase);
       paths.forEach((path,i)=>{path.setAttribute('d',frame.paths[i]);trails[i].setAttribute('d',frame.paths[i]);});
       node.style.setProperty('--cut',frame.mix.toFixed(3));
       node.style.setProperty('--cut-pulse',frame.pulse.toFixed(3));

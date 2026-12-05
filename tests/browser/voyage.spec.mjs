@@ -314,3 +314,24 @@ test('同一帧多次手动输入与失焦保留最新相位，恢复后不被�
   await expect(chapter.locator('[data-voyage-follow]')).toHaveAttribute('aria-pressed','false');
   await expect(slider).toHaveValue('320');
 });
+
+test('无脚本五组过场共享连续端点与四条曲线，保留静态阅读',async({browser},info)=>{
+  test.skip(info.project.name!=='桌面 Chromium','静态几何契约专项');
+  const context=await browser.newContext({javaScriptEnabled:false,reducedMotion:'reduce'});
+  try{
+    const page=await context.newPage();
+    await page.goto('/');
+    const cuts=page.locator('[data-voyage-cut]');
+    await expect(cuts).toHaveCount(5);
+    let previous;
+    for(const cut of await cuts.all()){
+      await expect(cut.locator('.cut-static')).toBeVisible();
+      const from=await cut.locator('.cut-out').getAttribute('d'),to=await cut.locator('.cut-in').getAttribute('d');
+      expect((from.match(/M/g)||[]).length).toBe(4);
+      expect((to.match(/M/g)||[]).length).toBe(4);
+      if(previous)expect(from).toBe(previous);
+      previous=to;
+      await expect(cut.locator('.cut-continuum')).toBeHidden();
+    }
+  }finally{await context.close();}
+});

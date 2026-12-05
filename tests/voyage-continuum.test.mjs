@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {continuumFrame,continuumProgress,isContinuumId} from '../src/engine/voyage-continuum.ts';
+import {continuumBetween,readContinuumShape} from '../src/engine/voyage-continuum-model.ts';
 const ids=['appserver-memrix','memrix-framix','framix-fabric','fabric-mind','mind-aether'];
 test('五组连续剪辑共享相邻端点、同拓扑且正逆向确定',()=>{
   const values=path=>path.match(/-?\d+(?:\.\d+)?/g).map(Number);
@@ -35,4 +36,14 @@ test('可见区从进入到离开完整映射，尺寸异常安全回退',()=>{
     assert.equal(continuumProgress(-h,h,v),1);
     assert.equal(continuumProgress(NaN,h,v),0);
   }
+});
+
+test('构建端静态路径经解析后与实时曲线在所有相位完全一致',()=>{
+  for(const id of ids){
+    const from=readContinuumShape(continuumFrame(id,0).paths.join(' '));
+    const to=readContinuumShape(continuumFrame(id,1).paths.join(' '));
+    assert.ok(from&&to);
+    for(let i=0;i<=1000;i++)assert.deepEqual(continuumBetween(from,to,i/1000),continuumFrame(id,i/1000));
+  }
+  for(const path of [null,undefined,'','M1 2 C3 4 5 6 7 8','9'.repeat(400)+' '+Array(31).fill(0).join(' ')])assert.equal(readContinuumShape(path),undefined);
 });

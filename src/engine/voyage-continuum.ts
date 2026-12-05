@@ -1,3 +1,5 @@
+import {continuumBetween} from './voyage-continuum-model.ts';
+export {continuumProgress} from './voyage-continuum-model.ts';
 /** 五组匹配剪辑的同拓扑曲线。坐标为 800×160 艺术画幅，不表示物理尺度。 */
 type Curve=readonly [number,number,number,number,number,number,number,number];
 type Shape=readonly [Curve,Curve,Curve,Curve];
@@ -30,20 +32,7 @@ export type ContinuumId=keyof typeof cuts;
 export function isContinuumId(id:string|undefined):id is ContinuumId{
   return typeof id==='string'&&Object.hasOwn(cuts,id);
 }
-const clamp=(p:number)=>Math.max(0,Math.min(1,Number.isFinite(p)?p:0));
-/** 对齐整段可见区的进入与离开；无历史帧或方向依赖。 */
-export function continuumProgress(top:number,height:number,viewport:number){
-  if(![top,height,viewport].every(Number.isFinite)||height<=0||viewport<=0)return 0;
-  return clamp((viewport-top)/(viewport+height));
-}
+/** 构建端与模型测试共享的唯一六章几何数据。 */
 export function continuumFrame(id:ContinuumId,raw:number){
-  const p=clamp(raw),e=p*p*(3-2*p),pulse=4*p*(1-p);
-  const [from,to]=cuts[id];
-  const paths=from.map((a,i)=>{
-    const b=to[i];
-    const n=a.map((value,j)=>Math.round((value+(b[j]-value)*e)*100)/100);
-    return 'M'+n[0]+' '+n[1]+' C'+n.slice(2).join(' ');
-  });
-  // 光迹跨越整条曲线；以 pathLength=1 表示归一化弧长。
-  return {paths,mix:e,pulse,travel:p*1.4-.2};
+  return continuumBetween(...cuts[id],raw);
 }
