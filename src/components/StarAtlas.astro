@@ -1,0 +1,100 @@
+---
+import { atlasSectors, atlasJourney } from '../content/atlas-layout';
+import Symbol from './Symbol.astro';
+const stars = Array.from({ length: 120 }, (_, i) => ({
+  x: 2 + (i * 137 + 17) % 96,
+  y: 2 + (i * i * 37 + i * 53) % 96,
+}));
+---
+<div class="atlas">
+  <nav id="atlas-map" class="atlas-map" aria-label="星域导航" tabindex="-1">
+    <svg class="atlas-sky" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <g fill="#c5d4ed" opacity=".42">
+        {stars.map((star, i) => <circle cx={star.x} cy={star.y} r={i % 13 === 0 ? .16 : .075}/>)}
+      </g>
+      <g fill="none" stroke="#8198bd" stroke-opacity=".18">
+        <ellipse cx="50" cy="49" rx="40" ry="34" stroke-width=".15"/>
+        <ellipse cx="50" cy="49" rx="31" ry="25" stroke-width=".1"/>
+      </g>
+      <g fill="none" stroke="#b7cbe5" stroke-opacity=".48">
+        {atlasJourney.map(({ from, to }) => <path d={`M${from.x} ${from.y} L${to.x} ${to.y}`} stroke-width="1" vector-effect="non-scaling-stroke" stroke-dasharray="3 6"/>)}
+      </g>
+    </svg>
+    <div class="atlas-center" aria-hidden="true"><span>COSMOS</span><small>BEYOND THE SCALE</small></div>
+    {atlasSectors.map(({ universe, x, y, anchor }) => (
+      <a class="atlas-node" data-atlas-node={universe.slug} href={`#${anchor}`} aria-label={`${universe.name} · ${universe.title}`} style={`--x:${x}%;--y:${y}%;--chapter:${universe.color}`}>
+        <span class="atlas-star" aria-hidden="true"><span></span></span>
+        <span class="atlas-node-label">{universe.name}</span>
+      </a>
+    ))}
+  </nav>
+  <p class="atlas-caption">选择星域查看详情。虚线表示阅读旅程，不代表技术依赖关系。</p>
+  <div class="atlas-sectors" aria-label="星域详情">
+    {atlasSectors.map(({ universe, anchor, macro, micro }) => (
+      <article id={anchor} class="atlas-sector" tabindex="-1" style={`--chapter:${universe.color}`} aria-labelledby={`${anchor}-title`}>
+        <div class="sector-heading">
+          <div><p class="eyebrow">CHAPTER {universe.number} / {universe.name}</p><h2 id={`${anchor}-title`}>{universe.title}</h2></div>
+          <Symbol kind={universe.symbol}/>
+        </div>
+        <p class="sector-story">{universe.story}</p>
+        <p class="sector-concepts">{universe.concepts.join(' · ')}</p>
+        <div class="sector-actions">
+          <a class="action primary" href={macro}>探索宏观故事 ↗</a>
+          <a class="action" href={micro}>进入微观技术 ↘</a>
+        </div>
+        <a class="text-link sector-back" href="#atlas-map">返回星图 ↑</a>
+      </article>
+    ))}
+  </div>
+</div>
+<style>
+  .atlas-map {
+    position: relative; isolation: isolate; width: 100%; aspect-ratio: 16 / 9; min-height: 320px; max-height: 560px;
+    border: 1px solid var(--line); border-radius: 24px;
+    background: radial-gradient(ellipse at 48% 48%, #263c6155, transparent 65%),
+      radial-gradient(ellipse at 20% 75%, #24465744, transparent 54%), #070b15;
+  }
+  .atlas-sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .atlas-center {
+    position: absolute; top: 48%; left: 50%; transform: translate(-50%, -50%); display: grid;
+    gap: 8px; text-align: center; pointer-events: none; color: #d4e0f4;
+  }
+  .atlas-center span { font-size: clamp(13px, 3vw, 26px); letter-spacing: .24em; }
+  .atlas-center small { font-size: clamp(8px, 1.2vw, 11px); letter-spacing: .1em; color: #aabbd4; white-space: nowrap; }
+  .atlas-node {
+    position: absolute; top: var(--y); left: var(--x); transform: translate(-50%, -50%);
+    display: grid; place-items: center; width: min(104px, 29%); height: 48px; color: var(--chapter);
+    border-radius: 12px; text-decoration: none;
+  }
+  .atlas-star {
+    display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+    border: 1px solid var(--chapter); background: color-mix(in srgb, var(--chapter) 12%, #080d18);
+    box-shadow: 0 0 26px color-mix(in srgb, var(--chapter) 35%, transparent);
+  }
+  .atlas-star span { width: 8px; height: 8px; border-radius: 50%; background: var(--chapter); box-shadow: 0 0 12px var(--chapter); }
+  .atlas-node-label { position: absolute; top: 100%; font-size: clamp(11px, 1.6vw, 14px); font-weight: 600; white-space: nowrap; }
+  .atlas-node:hover, .atlas-node:focus-visible { color: white; z-index: 1; }
+  .atlas-node:hover .atlas-star, .atlas-node:focus-visible .atlas-star { background: color-mix(in srgb, var(--chapter) 30%, #080d18); }
+  .atlas-caption { margin: 16px 0 32px; font-size: 13px; color: var(--muted); line-height: 1.8; }
+  .atlas-sectors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .atlas-sector { min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 24px; border: 1px solid var(--line); border-radius: 18px; background: #0d1420; scroll-margin-top: 24px; }
+  .atlas-sector:target { border-color: var(--chapter); background: radial-gradient(ellipse at 90% 0%, color-mix(in srgb, var(--chapter) 12%, transparent), transparent 65%), #0d1420; }
+  .atlas-sector:focus-visible, .atlas-map:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+  .sector-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .sector-heading .symbol { flex: none; width: 64px; height: 64px; }
+  .sector-heading h2 { margin: 0; font-size: clamp(22px, 3vw, 32px); color: var(--chapter); }
+  .sector-heading .eyebrow { margin: 0 0 10px; letter-spacing: .12em; }
+  .sector-story, .sector-concepts { margin: 0; line-height: 1.8; color: var(--muted); font-size: 14px; }
+  .sector-concepts { color: var(--chapter); }
+  .sector-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; }
+  .sector-actions .action { padding-inline: 16px; }
+  .sector-back { align-self: start; }
+  @media (max-width: 680px) {
+    .atlas-sectors { grid-template-columns: 1fr; }
+    .atlas-sector { padding: 18px; }
+    .atlas-map { border-radius: 16px; }
+  }
+  @media (max-width: 400px) {
+    .atlas-center small { display: none; }
+  }
+</style>

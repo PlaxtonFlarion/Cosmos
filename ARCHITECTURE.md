@@ -20,6 +20,8 @@ ProxyMind 采用 `mind-stages.ts`、`mind-field.ts` 与 MindField/MindTimeline/M
 
 Aether 采用 `aether-stages.ts`、`connection-field.ts` 与 ConnectionField/ConnectionTimeline/ConnectionStages，六颗固定星辰与七条二次曲线通路表现孤立、发现、连接、协同。连续模型使用二次曲线前段及同一端点作为信号前沿，不将艺术拓扑作为设备接入承诺。六个产品章节共享进度、播放、生命周期、控件及样式；Horizon 保持独立序章。跨章节控件测试覆盖六章，静态图文保留无脚本入口。
 
+Atlas 星图由内容层 `atlas-layout.ts` 基于现有产品注册表生成百分比坐标、稳定锚点、双尺度 URL 与阅读顺序连线；几何布局仅表示艺术旅程。`StarAtlas.astro` 使用装饰性 SVG 与真实 HTML 星域链接，原生片段导航及 `:target` 高亮提供可分享的选择状态，星域详情保留宏观、微观及返回星图链接。无需脚本、WebGL 或额外动画循环，复用原有 `/atlas/`，宏观总览增加入口。
+
 ## 模块依赖约束
 
 内容层仅依赖内容层；Shader 和纯渲染规则仅依赖纯逻辑模块；渲染场景可依赖引擎内部模块及 Three.js，但不得反向依赖内容、页面或布局。使用现有 TypeScript 解析器检查内容与引擎的静态导入、重导出、动态导入及循环依赖，纳入现有单元测试门禁。此检查不等同于完整 Astro 页面依赖图或 DOM 全局变量纯度检查，新增边界随真实场景演进。
