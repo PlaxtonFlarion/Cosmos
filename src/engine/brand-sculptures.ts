@@ -7,7 +7,7 @@ import type { BrandKind } from './brand-stage';
 import { brandWorlds, cinemaLight, surfaceLight, type LightRig } from './brand-world';
 import { brandShot, brandOrigin } from './brand-choreography.ts';
 import { deformationOffsets,deformationPhase } from './brand-deform';
-import { kineticPose,kineticPartCounts } from './brand-kinetics';
+import { assemblyPose,kineticPartCounts } from './brand-kinetics';
 import { surfaceSampler, surfaceBirth, writeMorphParticle } from './brand-morph';
 import { trailCount,trailVertices,trailWeights,trailOpacity,writeMorphTrail } from './brand-trails';
 import { brandVertex, brandFragment, dustVertex, dustFragment, trailVertex, trailFragment } from './shaders/brand';
@@ -36,7 +36,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
   const metal = material(0, 1);
   const dark = material(.15, .43);
   const crystal = material(1, .83);
-  function mesh(data: MeshData & {pathPhase?:number[]}, surface = metal, ribbon?:ArtRibbon, variant=0) {
+  function mesh(data: MeshData & {pathPhase?:number[];finish?:number[]}, surface = metal, ribbon?:ArtRibbon, variant=0) {
     const g = new BufferGeometry();
     g.setAttribute('position', new Float32BufferAttribute(data.positions, 3));
     g.setIndex(data.indices);
@@ -46,6 +46,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
       birth[i]=partBirthPhase(kind,parts.length,local);
     }
     g.setAttribute('aBirth',new Float32BufferAttribute(birth,1));
+    g.setAttribute('aFinish',new Float32BufferAttribute(data.finish??new Float32Array(birth.length),1));
     samplers.push(surfaceSampler(data.positions,data.indices));
     g.computeVertexNormals();
     // 预计算目标曲面的法线；逐帧只插值，保留原始材质局部坐标与顶点拓扑。
@@ -144,7 +145,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
         const deformation=deformationPhase(kind,progress);
         // 编舞与生长变换一次性写入；后续粒子和光迹共用实际矩阵。
         parts.forEach((part,i)=>{
-          const motion=kineticPose(kind,i,progress);
+          const motion=assemblyPose(kind,i,progress);
           const growth=partFormation(kind,i,shot.solid);
           part.position.set(...motion.position);
           part.rotation.set(...motion.rotation);

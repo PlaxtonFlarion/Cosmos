@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {kineticPose,kineticPartCounts,hingeX} from '../src/engine/brand-kinetics.ts';
+import {kineticPose,kineticPartCounts,hingeX,assemblyPose} from '../src/engine/brand-kinetics.ts';
 const flat=p=>[...p.position,...p.rotation,...p.scale];
 const near=(a,b,tolerance=1e-10)=>assert.ok(Math.abs(a-b)<tolerance,`${a} != ${b}`);
 test('24 个实体部件连续、可逆、有界且不产生负缩放',()=>{
@@ -35,4 +35,17 @@ test('铰链固定支点，六章最终回到既有轮廓与部件位置',()=>{
   const bridge=kineticPose('connection',2,1);near(bridge.scale[0],.92);near(bridge.scale[1],.85);
   assert.ok(kineticPose('space',1,.65).position[2]>kineticPose('space',1,0).position[2]);
   assert.ok(kineticPose('connection',2,.8).scale[0]>kineticPose('connection',2,.5).scale[0]);
+});
+
+test('双星桥的完整轴线两端始终对齐当前双星中心',()=>{
+  for(let i=0;i<=1000;i++){
+    const p=i/1000,bridge=assemblyPose('connection',2,p);
+    const [x,y,z]=bridge.rotation,L=.75*bridge.scale[0];
+    const delta=[L*Math.cos(y)*Math.cos(z),L*Math.sin(z),-L*Math.sin(y)*Math.cos(z)];
+    for(const [index,sign] of [[0,-1],[1,1]]){
+      const center=kineticPose('connection',index,p).position;
+      center.forEach((v,j)=>near(v,bridge.position[j]+sign*delta[j]));
+    }
+    assert.deepEqual(bridge,assemblyPose('connection',2,p));assert.equal(x,0);
+  }
 });

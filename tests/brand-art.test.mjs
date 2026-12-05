@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {artRibbon,cutCrystal,partFormation,ribbonSection} from '../src/engine/brand-art.ts';
+import {artRibbon,cutCrystal,partFormation,ribbonSection,machiningSection} from '../src/engine/brand-art.ts';
 function verify(data){
   const {positions,indices}=data;
   assert.ok(positions.every(Number.isFinite));assert.ok(indices.every(i=>i>=0&&i<positions.length/3&&Number.isInteger(i)));
@@ -54,4 +54,22 @@ test('品牌独立晶体切工保持闭合、确定性与正向体积',()=>{
   assert.equal(new Set(meshes.map(m=>JSON.stringify(m.positions))).size,cuts.length);
   for(let i=0;i<cuts.length;i++){verify(meshes[i]);assert.deepEqual(meshes[i],cutCrystal(.5,.8,.6,6,cuts[i]));}
   for(const cut of cuts)for(const sides of [3,4,5,8])verify(cutCrystal(.5,.8,.6,sides,cut));
+});
+
+test('实体凹槽和加工肩线连续有界，所有顶点携带可用材质区域',()=>{
+  const kinds=['orbit','light','time','space','mind','connection','bridge'];
+  for(const kind of kinds)for(const variant of [0,1]){
+    const data=artRibbon(kind,variant);
+    verify(data);
+    assert.equal(data.finish.length,data.positions.length/3);
+    assert.ok(data.finish.every(v=>Number.isFinite(v)&&v>=0&&v<=1));
+    assert.ok(Math.max(...data.finish)-Math.min(...data.finish)>.2);
+    const first=machiningSection(kind,variant,0),last=machiningSection(kind,variant,1);
+    assert.ok(first.every((v,i)=>Math.abs(v-last[i])<1e-12));
+    for(let i=0;i<=1000;i++)assert.ok(machiningSection(kind,variant,i/1000).every(v=>v>=0&&v<=1));
+  }
+  for(const cut of ['orbit','light','time','mind','connection']){
+    const data=cutCrystal(.5,.8,.6,6,cut);
+    verify(data);assert.equal(data.finish.length,data.positions.length/3);assert.ok(data.finish.includes(.88));
+  }
 });

@@ -1,17 +1,17 @@
 /** 六枚标识的实体轮廓：正交扫掠截面、收尖端部与多层切割晶体。 */
 type Vec = readonly [number,number,number];
-type MeshData = {positions:number[];indices:number[];pathPhase?:number[]};
+type MeshData = {positions:number[];indices:number[];pathPhase?:number[];finish?:number[]};
 type Section = readonly [width:number,depth:number,exponent:number];
-type Ribbon = {center:(t:number)=>Vec;closed:boolean;segments:number;width:number;depth:number;twist?:number;taper?:number;profile?:(t:number)=>Section};
+type Ribbon = {center:(t:number)=>Vec;closed:boolean;segments:number;width:number;depth:number;twist?:number;taper?:number;profile?:(t:number)=>Section; machining?:(t:number)=>readonly [number,number]};
 const tau=2*Math.PI;
 const unit=(v:Vec):Vec=>{const l=Math.hypot(...v)||1;return [v[0]/l,v[1]/l,v[2]/l];};
 const cross=(a:Vec,b:Vec):Vec=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const rounded=(v:number,power:number)=>Math.sign(v)*Math.abs(v)**power;
 
 /** 沿真实中心线的切向构造正交截面，避免非圆轨道的径向截面挤压。 */
-export function sweepRibbon({center,closed,segments,width,depth,twist=0,taper=0,profile}:Ribbon):MeshData {
+export function sweepRibbon({center,closed,segments,width,depth,twist=0,taper=0,profile,machining}:Ribbon):MeshData {
   const sides=12,rings=closed?segments:segments+1;
-  const positions:number[]=[],indices:number[]=[],pathPhase:number[]=[];
+  const positions:number[]=[],indices:number[]=[],pathPhase:number[]=[],finish:number[]=[];
   for(let i=0;i<rings;i++){
     const t=i/segments,p=center(t),a=center(t-.0001),b=center(t+.0001);
     const tangent=unit([b[0]-a[0],b[1]-a[1],b[2]-a[2]]);
@@ -20,11 +20,14 @@ export function sweepRibbon({center,closed,segments,width,depth,twist=0,taper=0,
     const roll=twist*t*tau,c=Math.cos(roll),s=Math.sin(roll);
     const taperScale=closed?1:1-taper*Math.abs(2*t-1)**5;
     const [w,d,exponent]=profile?.(t)??[1,1,.58];
+    const [recess,collar]=machining?.(t)??[0,0];
     for(let j=0;j<sides;j++){
-      const angle=tau*j/sides,u=rounded(Math.cos(angle),exponent)*width*w*.5*taperScale,v=rounded(Math.sin(angle),exponent)*depth*d*.5*taperScale;
+      const angle=tau*j/sides,channel=Math.abs(Math.sin(angle))**16;
+      const u=rounded(Math.cos(angle),exponent)*width*w*.5*taperScale*(1+.055*collar);
+      const v=rounded(Math.sin(angle),exponent)*depth*d*.5*taperScale*(1+.12*collar-recess*channel);
       const x=u*c-v*s,y=u*s+v*c;
       positions.push(p[0]+radial[0]*x+vertical[0]*y,p[1]+radial[1]*x+vertical[1]*y,p[2]+radial[2]*x+vertical[2]*y);
-      pathPhase.push(t);
+      pathPhase.push(t);finish.push(Math.min(1,recess*channel*2+collar*.45));
     }
   }
   for(let i=0;i<segments;i++)for(let j=0;j<sides;j++){
@@ -34,11 +37,14 @@ export function sweepRibbon({center,closed,segments,width,depth,twist=0,taper=0,
   if(!closed){
     const first=positions.length/3;positions.push(...positions.slice(0,sides*3));
     const last=positions.length/3;positions.push(...positions.slice(segments*sides*3,(segments+1)*sides*3));
-    for(let j=0;j<sides;j++)pathPhase.push(0);
-    for(let j=0;j<sides;j++)pathPhase.push(1);
-    for(let j=1;j<sides-1;j++)indices.push(first,first+j,first+j+1,last,last+j+1,last+j);
+    for(let j=0;j<sides;j++){pathPhase.push(0);finish.push(finish[j]);}
+    for(let j=0;j<sides;j++){pathPhase.push(1);finish.push(finish[segments*sides+j]);}
+    // 凹槽截面不再假定凸多边形：从真实中心封盖，避免边缘扇形跨越凹口。
+    const centerFirst=positions.length/3;
+    positions.push(...center(0),...center(1));pathPhase.push(0,1);finish.push(.2,.2);
+    for(let j=0;j<sides;j++)indices.push(centerFirst,first+j,first+(j+1)%sides,centerFirst+1,last+(j+1)%sides,last+j);
   }
-  return {positions,indices,pathPhase};
+  return {positions,indices,pathPhase,finish};
 }
 export type ArtRibbon='orbit'|'light'|'time'|'space'|'mind'|'connection'|'bridge';
 /** 七种独立截面语言；闭环使用周期函数，确保接缝无截面跳变。 */
@@ -55,9 +61,21 @@ export function ribbonSection(kind:ArtRibbon,variant:number,raw:number):Section 
     case 'bridge':return [.72+.40*crest, .74+.36*crest, .90-.24*crest];
   }
 }
+/** 真实凹槽深度与加工肩线；整数周期闭环连续，频率受现有轴向细分约束。 */
+const machiningProfiles={
+  orbit:[6,.28,.65],light:[4,.14,.30],time:[8,.23,.85],space:[9,.33,.55],
+  mind:[6,.30,.65],connection:[6,.32,.75],bridge:[4,.23,.90],
+} as const;
+export function machiningSection(kind:ArtRibbon,variant:number,raw:number):readonly [number,number]{
+  const t=Math.max(0,Math.min(1,Number.isFinite(raw)?raw:0));
+  const [cycles,depth,strength]=machiningProfiles[kind];
+  const phase=t*tau*cycles+(variant%2)*Math.PI;
+  const ridge=(.5+.5*Math.cos(phase))**4*strength;
+  return [depth*(.82+.18*Math.cos(phase)),ridge];
+}
 /** 七类曲线（其中连接桥为 Aether 的独立部件），每类保留不同的轮廓语言。 */
 export function artRibbon(kind:ArtRibbon,variant=0):MeshData {
-  const sculpt=(ribbon:Ribbon)=>sweepRibbon({...ribbon,profile:t=>ribbonSection(kind,variant,t)});
+  const sculpt=(ribbon:Ribbon)=>sweepRibbon({...ribbon,profile:t=>ribbonSection(kind,variant,t),machining:t=>machiningSection(kind,variant,t)});
   switch(kind){
     case 'orbit':return sculpt({center:t=>{const a=t*Math.PI*1.72+variant*Math.PI,r=.93+.17*Math.cos(a-variant*.6);return [r*Math.cos(a),r*.86*Math.sin(a),.19*Math.sin(2*a)+.10*Math.cos(a)];},closed:false,segments:88,width:variant?.16:.31,depth:.13,twist:variant?-.43:.43,taper:.74});
     case 'light':return sculpt({center:t=>{const a=-1.18+t*Math.PI*1.13,r=.78+.24*Math.sin(Math.PI*t);return [r*Math.cos(a),r*.92*Math.sin(a),.18*Math.sin(a*2)+.12*t];},closed:false,segments:56,width:.12,depth:.055,twist:.18,taper:.78});
@@ -78,14 +96,18 @@ const cuts={
 } as const satisfies Record<CrystalCut,readonly [number,number,number,number,number,number]>;
 export function cutCrystal(radius:number,top:number,bottom:number,sides:number,cut:CrystalCut='classic'):MeshData {
   const [foot,pavilion,crown,table,twist,depth]=cuts[cut];
-  const rings=[[-bottom,foot],[-bottom*.53,pavilion],[0,1],[top*.56,crown],[top,table]];
-  const vertex=(ring:number,i:number):Vec=>{const [y,r]=rings[ring],a=tau*i/sides+Math.PI/2+(ring-2)*twist;return [Math.cos(a)*radius*r,y,Math.sin(a)*radius*r*depth];};
-  const positions:number[]=[],indices:number[]=[];
-  const face=(vertices:Vec[])=>{const start=positions.length/3;for(const p of vertices)positions.push(...p);for(let i=1;i<vertices.length-1;i++)indices.push(start,start+i,start+i+1);};
-  for(let k=0;k<rings.length-1;k++)for(let i=0;i<sides;i++)face([vertex(k,i),vertex(k+1,i),vertex(k+1,i+1),vertex(k,i+1)]);
-  face(Array.from({length:sides},(_,i)=>vertex(0,i)));
-  face(Array.from({length:sides},(_,i)=>vertex(rings.length-1,sides-1-i)));
-  return {positions,indices};
+  const groove=cut==='classic'?0:cut==='light'?.065:cut==='time'?.15:.11;
+  // 在腰线两侧切出独立的凹陷层，保留真实棱面与硬法线；经典切工兼容原形。
+  const rings=groove===0?
+    [[-bottom,foot,-2],[-bottom*.53,pavilion,-1],[0,1,0],[top*.56,crown,1],[top,table,2]]:
+    [[-bottom,foot,-2],[-bottom*.53,pavilion,-1],[-bottom*.11,.96,-.2],[-bottom*.045,1-groove,-.08],[top*.045,1-groove,.08],[top*.11,.97,.2],[top*.56,crown,1],[top,table,2]];
+  const vertex=(ring:number,i:number):Vec=>{const [y,r,turn]=rings[ring],a=tau*i/sides+Math.PI/2+turn*twist;return [Math.cos(a)*radius*r,y,Math.sin(a)*radius*r*depth];};
+  const positions:number[]=[],indices:number[]=[],finish:number[]=[];
+  const face=(vertices:Vec[],layer=0)=>{const start=positions.length/3;for(const p of vertices){positions.push(...p);finish.push(layer);}for(let i=1;i<vertices.length-1;i++)indices.push(start,start+i,start+i+1);};
+  for(let k=0;k<rings.length-1;k++)for(let i=0;i<sides;i++)face([vertex(k,i),vertex(k+1,i),vertex(k+1,i+1),vertex(k,i+1)],groove&&k>=2&&k<=4?(k===3?.88:.42):.05);
+  face(Array.from({length:sides},(_,i)=>vertex(0,i)),.18);
+  face(Array.from({length:sides},(_,i)=>vertex(rings.length-1,sides-1-i)),.18);
+  return {positions,indices,finish};
 }
 const delays:Record<string,readonly number[]>={orbit:[.12,.24,0],light:[0,.12,.22,.28,.34,.4],time:[.05,.19,.33,.42],space:[0,.28],mind:[.14,.18,.24,.3,0],connection:[0,.08,.32,.44]};
 /** 沿真实扫掠中心线传播；闭合曲线使用周期场，端点与接缝保持连续。 */

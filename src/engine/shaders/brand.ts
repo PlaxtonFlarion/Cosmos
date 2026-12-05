@@ -3,13 +3,15 @@ export const brandVertex = `
 varying vec3 vNormal;
 varying vec3 vEye;
 attribute float aBirth;
+attribute float aFinish;
 attribute vec3 aWarp;
 attribute vec3 aWarpNormal;
 uniform float uDeformation;
 varying float vBirth;
+varying float vFinish;
 varying vec3 vLocal;
 void main() {
-  vBirth=aBirth;
+  vBirth=aBirth;vFinish=aFinish;
   vec3 warped=position+aWarp*uDeformation;
   vec4 view = modelViewMatrix * vec4(warped, 1.0);
   vNormal = normalize(normalMatrix * normalize(mix(normal,aWarpNormal,uDeformation)));
@@ -34,6 +36,7 @@ uniform float uFocus;
 varying vec3 vNormal;
 varying vec3 vEye;
 varying float vBirth;
+varying float vFinish;
 varying vec3 vLocal;
 void main() {
   // 表面出生相位以真实插值推进，不透明片段仍参加深度测试。
@@ -44,6 +47,8 @@ void main() {
   vec2 axis=vec2(cos(uSurface.y),sin(uSurface.y));
   float grainPhase=dot(vLocal.xy,axis)*uSurface.x+vLocal.z*uSurface.x*.43;
   float grainAA=1.0-smoothstep(.35,2.4,fwidth(grainPhase));
+  float finish=clamp(vFinish,0.0,1.0);
+  float finishEdge=smoothstep(.08,.48,fwidth(finish));
   if(frontier<0.0) discard;
   float unfinished=1.0-smoothstep(.90,1.0,uFormation);
   float birthEdge=(1.0-smoothstep(0.0,edgeWidth,frontier))*unfinished;
@@ -53,8 +58,9 @@ void main() {
   vec3 r = reflect(-eye, n);
   float fresnel = pow(1.0 - abs(dot(n, eye)), 3.0);
   float key = max(dot(n, normalize(uKey)), 0.0);
-  float soft = pow(max(dot(r, normalize(uKey)), 0.0), mix(18.0,4.0,uRoughness));
-  float strip = pow(max(dot(r, normalize(vec3(-uKey.x, 0.16, 0.72))), 0.0), mix(64.0,16.0,uRoughness));
+  float roughness=mix(uRoughness,min(.85,uRoughness+.26),finish);
+  float soft = pow(max(dot(r, normalize(uKey)), 0.0), mix(18.0,4.0,roughness));
+  float strip = pow(max(dot(r, normalize(vec3(-uKey.x, 0.16, 0.72))), 0.0), mix(64.0,16.0,roughness));
   float grain=cos(grainPhase);
   float brushed=1.0+grain*.20*uSurface.z*grainAA;
   strip*=mix(1.0,brushed,max(uBrush,uGlass*.35));
@@ -76,6 +82,8 @@ void main() {
   float facet=pow(max(0.0,dot(n,normalize(uKey+eye))),mix(72.0,14.0,uRoughness));
   color+=mix(uTint,uAccent,.28)*edge*(.35+.55*uGlass);
   color+=vec3(.96,.98,1.0)*facet*(.10+.32*(1.0-uRoughness));
+  color*=1.0-.34*finish;
+  color+=mix(uTint,uAccent,.45)*finishEdge*(.04+.11*fresnel);
   color+=uAccent*grazing*uCinema.z*.24;
   color+=mix(uTint,uAccent,.44)*max(0.0,grain)*grainAA*uSurface.z*(.035+.065*uSurface.w)*(.3+.7*fresnel);
   float depth=max(0.0,vEye.z-uFocus);

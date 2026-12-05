@@ -70,3 +70,13 @@ export function kineticPose(kind:KineticKind,index:number,raw:number):PartPose {
     }
   }
 }
+
+/** 双星桥的轴线由两端当前中心确定，而不是独立插值。成形缩放仍由表面出生阶段负责。 */
+export function assemblyPose(kind:KineticKind,index:number,raw:number):PartPose{
+  const base=kineticPose(kind,index,raw);
+  if(kind!=='connection'||index!==2)return base;
+  const a=kineticPose(kind,0,raw).position,b=kineticPose(kind,1,raw).position;
+  const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],length=Math.hypot(dx,dy,dz);
+  return pose([(a[0]+b[0])*.5,(a[1]+b[1])*.5,(a[2]+b[2])*.5],
+    [0,Math.atan2(-dz,dx),Math.asin(dy/length)],[length/1.5,base.scale[1],base.scale[2]]);
+}
