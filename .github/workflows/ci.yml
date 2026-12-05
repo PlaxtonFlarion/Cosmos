@@ -15,6 +15,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-audit --no-fund
+      - run: node --experimental-strip-types --test tests/*.test.mjs
       - run: npm run check
       - run: npm run build
       - run: node scripts/check-dist.mjs

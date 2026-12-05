@@ -1,6 +1,7 @@
 import { WebGLRenderer, Scene, OrthographicCamera, PlaneGeometry, ShaderMaterial, Mesh, Vector2 } from 'three';
 
 import { horizonFragmentShader } from './shaders/horizon';
+import { canDraw, canAnimate, frameDelta, pixelRatio } from './render-policy';
 
 export function mountHorizon(canvas: HTMLCanvasElement): () => void {
   const host = canvas.parentElement;
@@ -20,25 +21,30 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
   const material = new ShaderMaterial({uniforms,vertexShader:'void main(){gl_Position=vec4(position,1.);}',fragmentShader:horizonFragmentShader,depthTest:false,depthWrite:false});
   scene.add(new Mesh(geometry,material));
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let frame = 0, disposed = false, visible = true, lost = false, elapsed = 0, previous = 0;
-  function stop(){ if(frame) cancelAnimationFrame(frame); frame=0; previous=0; }
-  function draw(){ if(!disposed&&!lost) renderer.render(scene,camera); }
+  let frame = 0, disposed = false, visible = false, lost = false, suspended = false, elapsed = 0;
+  let previous: number | null = null;
+  const state = () => ({
+    disposed, contextLost: lost, inViewport: visible,
+    documentHidden: document.hidden, suspended, reducedMotion: motion.matches,
+  });
+  function stop(){ if(frame) cancelAnimationFrame(frame); frame=0; previous=null; }
+  function draw(){ if(canDraw(state())) renderer.render(scene,camera); }
   function tick(now:number){
     frame=0;
-    if(disposed||lost||motion.matches||document.hidden||!visible)return;
-    if(previous) elapsed+=Math.min((now-previous)/1000,.05);
+    if(!canAnimate(state()))return;
+    elapsed+=frameDelta(previous,now);
     previous=now;uniforms.uTime.value=elapsed;draw();frame=requestAnimationFrame(tick);
   }
   function reconcile(){
     stop();
-    if(disposed||lost||document.hidden||!visible)return;
+    if(!canDraw(state()))return;
     draw();
-    if(!motion.matches)frame=requestAnimationFrame(tick);
+    if(canAnimate(state()))frame=requestAnimationFrame(tick);
   }
   function resize(){
     if(disposed||lost)return;
     const w=Math.max(1,host!.clientWidth),h=Math.max(1,host!.clientHeight);
-    renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5,Math.sqrt(2_000_000/(w*h))));
+    renderer.setPixelRatio(pixelRatio(w,h,devicePixelRatio));
     renderer.setSize(w,h,false);
     renderer.getDrawingBufferSize(uniforms.uSize.value);draw();
   }
@@ -48,14 +54,15 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
   const contextRestored=()=>{lost=false;canvas.hidden=false;resize();reconcile();};
   canvas.addEventListener('webglcontextlost',contextLost);canvas.addEventListener('webglcontextrestored',contextRestored);
   motion.addEventListener('change',reconcile);document.addEventListener('visibilitychange',reconcile);
-  function onHide(event:PageTransitionEvent){if(event.persisted)stop();else dispose();}
+  function onHide(event:PageTransitionEvent){if(event.persisted){suspended=true;stop();}else dispose();}
+  function onShow(){suspended=false;resize();reconcile();}
   function dispose(){
     if(disposed)return;disposed=true;stop();sizeObserver.disconnect();intersection.disconnect();
     motion.removeEventListener('change',reconcile);document.removeEventListener('visibilitychange',reconcile);
     canvas.removeEventListener('webglcontextlost',contextLost);canvas.removeEventListener('webglcontextrestored',contextRestored);
-    window.removeEventListener('pagehide',onHide);window.removeEventListener('pageshow',reconcile);
+    window.removeEventListener('pagehide',onHide);window.removeEventListener('pageshow',onShow);
     geometry.dispose();material.dispose();renderer.dispose();
   }
-  window.addEventListener('pagehide',onHide);window.addEventListener('pageshow',reconcile);
+  window.addEventListener('pagehide',onHide);window.addEventListener('pageshow',onShow);
   resize();reconcile();return dispose;
 }
