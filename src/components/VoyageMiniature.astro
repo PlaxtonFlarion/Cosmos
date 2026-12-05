@@ -6,15 +6,22 @@ const {kind,progress}=Astro.props;
 const frame=miniatureFrame(kind,progress);
 const id='miniature-'+kind;
 ---
-<svg viewBox="0 0 320 208" data-miniature={kind} aria-hidden="true" focusable="false">
-  <defs>
-    <linearGradient id={id+'-surface'} gradientUnits="userSpaceOnUse" x1="45" y1="20" x2="270" y2="180">
-      <stop stop-color="var(--chapter)" stop-opacity=".55"/><stop offset=".48" stop-color="var(--chapter)" stop-opacity=".12"/><stop offset="1" stop-color="var(--chapter)" stop-opacity=".02"/>
-    </linearGradient>
-    <linearGradient id={id+'-energy'} gradientUnits="userSpaceOnUse" x1="20" y1="104" x2="300" y2="104"><stop stop-color="var(--chapter)"/><stop offset=".58" stop-color="#eaf5ff"/><stop offset="1" stop-color="var(--chapter)"/></linearGradient>
-  </defs>
-  <g class="miniature-art">
-    {miniatureLayers.map(layer=><path data-miniature-layer={layer} class={'miniature-'+layer} d={frame[layer]} fill={layer==='surface'?'url(#'+id+'-surface)':layer==='shadow'?'#070b14':'none'} stroke={layer==='energy'?'url(#'+id+'-energy)':undefined}/>)}
-  </g>
-  <text x="160" y="201" text-anchor="middle" class="miniature-title">{miniatureTitles[kind]}</text>
-</svg>
+<figure class="miniature-film" data-miniature-film={kind}>
+  <svg viewBox="0 0 320 200" data-miniature={kind} aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id={id+'-surface'} gradientUnits="userSpaceOnUse" x1="65" y1="20" x2="255" y2="175">
+        <stop stop-color="var(--mini-hot)"/><stop offset=".42" stop-color="var(--mini-mid)"/><stop offset="1" stop-color="var(--mini-deep)"/>
+      </linearGradient>
+      <linearGradient id={id+'-inlay'} gradientUnits="userSpaceOnUse" x1="255" y1="25" x2="55" y2="185">
+        <stop stop-color="var(--mini-cool)"/><stop offset="1" stop-color="var(--mini-deep)"/>
+      </linearGradient>
+      <linearGradient id={id+'-energy'} gradientUnits="userSpaceOnUse" x1="16" y1="95" x2="305" y2="110">
+        <stop stop-color="var(--mini-hot)"/><stop offset=".50" stop-color="#f9f6e8"/><stop offset="1" stop-color="var(--mini-cool)"/>
+      </linearGradient>
+    </defs>
+    <g class="miniature-art">
+      {miniatureLayers.map(layer=><path data-miniature-layer={layer} class={'miniature-'+layer} d={frame[layer]} fill={['surface','inlay','energy'].includes(layer)?'url(#'+id+'-'+layer+')':layer==='shadow'||layer==='foreground'?'#080b13':layer==='accent'?'var(--mini-cool)':'none'}/>)}
+    </g>
+  </svg>
+  <figcaption>{miniatureTitles[kind]}</figcaption>
+</figure>

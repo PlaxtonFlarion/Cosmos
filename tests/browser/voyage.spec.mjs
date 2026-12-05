@@ -133,7 +133,7 @@ test('导演只允许一个自动场景，手动输入与失焦立即接管',asy
   await expect(page.locator('[data-voyage-play][aria-pressed="true"]')).toHaveCount(0);
 });
 
-test('六个首页艺术微场景保持独立、可逆及六层固定节点',async({page},info)=>{
+test('六个首页艺术微场景保持独立、可逆及九层固定节点',async({page},info)=>{
   test.skip(info.project.name!=='桌面 Chromium','首页微场景专项');
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto('/');
@@ -142,14 +142,14 @@ test('六个首页艺术微场景保持独立、可逆及六层固定节点',asy
     const chapter=page.locator('#voyage-'+u.slug),scene=chapter.locator('[data-miniature]');
     await expect(scene).toHaveAttribute('data-miniature',u.symbol);
     const paths=scene.locator('[data-miniature-layer]'),slider=chapter.locator('[data-voyage-progress]');
-    await expect(paths).toHaveCount(6);
+    await expect(paths).toHaveCount(9);
     await expect(scene.locator('[data-miniature-layer="surface"]')).toHaveCSS('fill',/url\(/);
-    await expect(scene.locator('[data-miniature-layer="energy"]')).toHaveCSS('stroke',/url\(/);
+    await expect(scene.locator('[data-miniature-layer="energy"]')).toHaveCSS('fill',/url\(/);
     await slider.fill('0');await expect(chapter.locator('[data-voyage-percent]')).toHaveText('0%');
     const first=await paths.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('d')));
     await slider.fill(await slider.getAttribute('max'));await expect(chapter.locator('[data-voyage-percent]')).toHaveText('100%');
     const last=await paths.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('d')));
-    expect(last).not.toEqual(first);signatures.push(last[2]);
+    expect(last).not.toEqual(first);signatures.push(last[4]);
     await slider.fill('0');await expect(chapter.locator('[data-voyage-percent]')).toHaveText('0%');
     expect(await paths.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('d')))).toEqual(first);
     await slider.fill('200');

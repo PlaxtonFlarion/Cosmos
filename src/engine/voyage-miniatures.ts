@@ -1,138 +1,173 @@
 import type {BrandKind} from './brand-timeline.ts';
 
-// 首页微场景是艺术镜头，不复用详情页的教学示意图。固定画幅与六个图层，任意相位可逆求值。
+/** 六部微缩电影共用画幅与固定图层，但各自拥有独立的空间、造型和运动规律。 */
 type Point=[number,number];
-type Layer='shadow'|'surface'|'structure'|'edge'|'energy'|'spark';
-export const miniatureLayers=['shadow','surface','structure','edge','energy','spark'] as const satisfies readonly Layer[];
+export const miniatureLayers=['shadow','surface','inlay','accent','structure','edge','energy','spark','foreground'] as const;
+type Layer=typeof miniatureLayers[number];
 export const miniatureTitles={
-  orbit:'TIDAL COLLAPSE',light:'SPECTRAL ECHO',time:'FRACTURED MEMORY',
-  space:'WOVEN DIMENSIONS',mind:'PROBABILITY GATE',connection:'BINARY HANDSHAKE',
+  orbit:'潮汐 · 事件视界',light:'色散 · 光之标本',time:'回溯 · 时间底片',
+  space:'编织 · 空间织机',mind:'抉择 · 可能性之门',connection:'共振 · 双星握手',
 } as const satisfies Record<BrandKind,string>;
-const tau=2*Math.PI;
-const clamp=(v:number)=>Math.max(0,Math.min(1,Number.isFinite(v)?v:0));
-const ease=(v:number)=>{const t=clamp(v);return t*t*(3-2*t);};
-const round=(n:number)=>Math.round(n*10)/10;
-const pair=([x,y]:Point)=>round(x)+' '+round(y);
+const tau=2*Math.PI,clamp=(x:number)=>Math.max(0,Math.min(1,Number.isFinite(x)?x:0));
+const ease=(x:number)=>{const t=clamp(x);return t*t*(3-2*t);};
+const mix=(a:number,b:number,t:number)=>a+(b-a)*t;
+const pair=([x,y]:Point)=>Math.round(x*10)/10+' '+Math.round(y*10)/10;
 const trace=(points:Point[],close=false)=>'M'+points.map(pair).join('L')+(close?'Z':'');
-const curve=(fn:(t:number)=>Point,n=24)=>Array.from({length:n+1},(_,i)=>fn(i/n));
-const line=(fn:(t:number)=>Point,n=24)=>trace(curve(fn,n));
-const disc=(x:number,y:number,rx:number,ry:number)=>'M'+pair([x-rx,y])+'a'+round(rx)+' '+round(ry)+' 0 1 0 '+round(2*rx)+' 0a'+round(rx)+' '+round(ry)+' 0 1 0 '+round(-2*rx)+' 0Z';
+const samples=(fn:(t:number)=>Point,n=24)=>Array.from({length:n+1},(_,i)=>fn(i/n));
+const line=(fn:(t:number)=>Point,n=24)=>trace(samples(fn,n));
+const disc=(x:number,y:number,rx:number,ry:number)=>'M'+pair([x-rx,y])+'a'+pair([rx,ry])+' 0 1 0 '+pair([2*rx,0])+'a'+pair([rx,ry])+' 0 1 0 '+pair([-2*rx,0])+'Z';
 const dot=(p:Point)=>'M'+pair(p)+'h.1';
+const band=(fn:(t:number)=>Point,width:(t:number)=>number,n=24)=>{
+  const edge=(t:number,sign:number):Point=>{
+    const [x,y]=fn(t),a=fn(Math.max(0,t-.001)),b=fn(Math.min(1,t+.001));
+    const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,w=width(t)*sign;
+    return [x-dy/l*w,y+dx/l*w];
+  };
+  return trace([...samples(t=>edge(t,1),n),...samples(t=>edge(t,-1),n).reverse()],true);
+};
 const range=(n:number)=>Array.from({length:n},(_,i)=>i);
 export function miniatureFrame(kind:BrandKind,raw:number):Record<Layer,string>{
-  const p=clamp(raw),s=ease(p),out={shadow:'',surface:'',structure:'',edge:'',energy:'',spark:''};
+  const p=clamp(raw),s=ease(p),out=Object.fromEntries(miniatureLayers.map(k=>[k,''])) as Record<Layer,string>;
   switch(kind){
     case 'orbit': {
-      // 潮汐坍缩：双臂从离散弧线卷入暗核，失序时撕开，再生成反向的吸积流。
-      const breakage=Math.sin(Math.PI*ease((p-.5)/.5))**2;
-      const arm=(j:number,t:number,offset=0):Point=>{
-        const radius=18+112*t*(1-.22*s)+offset;
-        const angle=t*(3.4+3.8*s)+j*Math.PI-p*3.5+breakage*Math.sin(9*t+j)*.6;
-        return [160+radius*Math.cos(angle),104+radius*(.38+.12*breakage)*Math.sin(angle)-radius*Math.cos(angle)*.24];
+      // 黑洞不是同心圆：前后吸积盘、偏心引力透镜、撕裂的双臂和极轴喷流。
+      const rupture=Math.sin(Math.PI*ease((p-.48)/.44))**2;
+      const core=18+9*s-7*rupture;
+      const spiral=(arm:number,t:number):Point=>{
+        const radius=core+12+96*t,angle=arm*Math.PI+3.2*t+p*4+rupture*Math.sin(t*8)*.8;
+        return [160+radius*Math.cos(angle),102+radius*.43*Math.sin(angle)-radius*Math.cos(angle)*.23];
       };
+      const ring=(t:number,rx:number,ry:number):Point=>[160+rx*Math.cos(t*tau),102+ry*Math.sin(t*tau)-rx*Math.cos(t*tau)*.23];
+      out.shadow=disc(160,102,core+10,core+6);
       for(const j of [0,1]){
-        const points=curve(t=>arm(j,t,11),32),inner=curve(t=>arm(j,t,-5),32).reverse();
-        out.surface+=trace([...points,...inner],true);
-        out.structure+=range(3).map(i=>line(t=>arm(j,t,i*6-6),28)).join('');
-        out.edge+=line(t=>arm(j,t,11),32);
-        const t=.08+.84*(1-s),end=Math.min(1,t+.18);
-        out.energy+=line(u=>arm(j,t+(end-t)*u,3),12);
-        out.spark+=dot(arm(j,t,3));
+        const arm=(t:number)=>spiral(j,t);
+        out.surface+=band(arm,t=>mix(10,2,t)*(1-.4*rupture),32);
+        out.structure+=line(arm,32);
+        const q=1-.85*s;
+        out.energy+=band(t=>arm(clamp(q+(t-.5)*.24)),t=>3*Math.sin(Math.PI*t),12);
+        out.spark+=dot(arm(q));
       }
-      out.shadow=disc(160,104,24-9*s+9*breakage,21-5*s);
+      out.inlay=band(t=>ring(.07+.45*t,core+22,core*.68),t=>2+4*Math.sin(Math.PI*t),24);
+      out.accent=band(t=>ring(.55+.39*t,core+27,core*.9),t=>1+3*Math.sin(Math.PI*t),24);
+      out.edge=line(t=>ring(t,core+7,core*.9),40);
+      // 事件视界遮挡背面的流线，最后再绘制前方掠过的薄光带。
+      out.foreground=disc(160,102,core,core*.85);
+      out.spark+=dot([160+core*.8,102-core*.6]);
       break;
     }
     case 'light': {
-      // 光穿过错切棱镜后产生连续谱带，远端干涉纹从零散光痕收束成观测像。
-      const x=126+15*s,y=104,slant=12-24*s;
-      out.shadow=trace([[x-24,38],[x+40,80],[x+22,166],[x-42,126]],true);
-      out.surface=trace([[x-24,38],[x+40,80],[x-12,y],[x-42,126]],true)+trace([[x-12,y],[x+40,80],[x+22,166]],true);
-      const focus=ease((p-.55)/.45),reach=.18+.82*ease(p*1.7);
-      for(const i of range(7)){
-        const k=i-3,beam=(t:number):Point=>[x+22+137*t*reach,104+k*(12+13*s)*t*(1-.62*focus*t)+Math.sin(t*5)*slant*.35];
-        const end=beam(1);
-        out.structure+=line(beam,16);
-        out.surface+=trace([beam(0),...curve(t=>[beam(t)[0],beam(t)[1]+2.1*t],16),...curve(t=>[beam(t)[0],beam(t)[1]-2.1*t],16).reverse()],true);
-        out.energy+=line(t=>beam(Math.max(0,.2+s*.63)+t*.14),8);
+      // 光学标本：一块错切晶体，入射窄束、三段有面积的连续色谱和凝结的观测面。
+      const x=113+15*s,reach=30+110*ease(p*1.5),focus=ease((p-.58)/.42);
+      const apex:Point=[x,23],left:Point=[x-38,145],right:Point=[x+40,163],joint:Point=[x+57,108];
+      out.shadow=trace([apex,joint,right,left],true);
+      out.surface=trace([apex,joint,[x+1,112],left],true);
+      out.inlay=trace([apex,[x+1,112],right,joint],true);
+      out.accent=trace([left,[x+1,112],right],true);
+      const beam=(i:number,t:number):Point=>[x+31+reach*t,112+(i-2)*(13+15*s)*t*(1-.62*focus*t)-10*Math.sin(Math.PI*t)];
+      for(const i of range(5)){
+        const ray=(t:number)=>beam(i,t);
+        out[i<2?'energy':i===2?'surface':'accent']+=band(ray,t=>1.5+4*t*(1-focus*.65),18);
+        out.structure+=line(ray,16);
+        const end=ray(1);
         out.spark+=dot(end);
-        out.edge+=disc(end[0],end[1],2+3*focus,6+2*focus);
+        out.edge+=disc(end[0],end[1],1.4,5+3*focus);
       }
-      out.energy+='M20 104L'+pair([x-12,y]);
-      out.edge+=trace([[x-24,38],[x+40,80],[x+22,166],[x-42,126]],true);
+      out.energy+=band(t=>[12+(x+2-12)*t,112],()=>2.3,4);
+      out.edge+=trace([apex,joint,right,left],true)+trace([apex,[x+1,112],right]);
+      out.foreground=trace([[x-4,37],[x+14,76],[x+6,90]],true);
       break;
     }
     case 'time': {
-      // 时序底片：五张实体切片穿过斜向深度轨道，光影在回溯段反向移动。
-      const rewind=ease((p-.72)/.28),focus=(s-rewind*.8)*4;
+      // 五张透光底片沿斜向景深展开，每片保存不同月相；回溯时逆序读取，不只移动游标。
+      const rewind=ease((p-.67)/.33),cursor=4*(s-.86*rewind);
       for(const i of range(5)){
-        const x=48+i*(37+9*s),y=111-15*i+16*Math.sin(i*.9+p*3);
-        const w=43+9*Math.cos((i-focus)*.65),h=62+10*Math.sin(p*5+i);
-        const corners:Point[]=[[x,y-h/2],[x+w,y-h/2-19],[x+w,y+h/2-19],[x,y+h/2]];
-        out.shadow+=trace(corners,true);
-        out.surface+=trace([corners[0],corners[1],[x+w,y-h/2+1],[x,y-h/2+20]],true);
-        out.structure+=trace(corners,true);
-        const wave=(t:number):Point=>[x+5+(w-10)*t,y-19*t+14*Math.sin(t*5+i*.8-p*7)];
-        out.edge+=line(wave,16);
-        if(Math.abs(i-focus)<1.3){out.energy+=line(wave,16);out.spark+=dot(wave(.2+.6*rewind));}
+        const x=30+i*(39+5*s),y=115-i*10+7*Math.sin(i*.9+p*3);
+        const w=54,h=78,skew=16+7*s;
+        const frame:Point[]=[[x,y-h/2],[x+w,y-h/2-skew],[x+w,y+h/2-skew],[x,y+h/2]];
+        out.shadow+=trace(frame,true);
+        out.surface+=trace([[x+4,y-h/2+7],[x+w-4,y-h/2-skew+7],[x+w-4,y+h/2-skew-7],[x+4,y+h/2-7]],true);
+        out.edge+=trace(frame,true);
+        const cx=x+w*.5,cy=y-skew*.5,rad=16,moon=.35+.65*(i+1)/5;
+        out.inlay+=disc(cx,cy,rad,rad*1.16);
+        // 单独的遮光半面生成月相，随读取位置改变明暗边缘。
+        out.foreground+=disc(cx+mix(-7,7,moon),cy,rad*.72,rad*1.17);
+        for(const k of [0,1,2])out.structure+=trace([[x+7+k*15,y+h/2-4-k*skew/3],[x+12+k*15,y+h/2-4-k*skew/3]]);
+        const exposure=ease(1-Math.abs(i-cursor)/1.25);
+        out.energy+=band(t=>[x+6+(w-12)*t,y-h/2+5-skew*t],()=>.25+2.2*exposure,4);
+        out.spark+=dot([cx,cy-rad-5]);
       }
-      out.energy+=line(t=>[30+250*t,160-71*t+12*Math.sin(6*t-p*5)],24);
+      out.accent=band(t=>[14+284*t,173-57*t+6*Math.sin(4*t-p*5)],()=>2,24);
       break;
     }
     case 'space': {
-      // 空间织机：双组曲面截线围绕鞍点折叠，重编织后展开为连续带。
-      const fold=Math.sin(Math.PI*p),twist=(1-s)*1.3+.25;
-      const project=(u:number,v:number):Point=>{
-        const z=fold*44*Math.sin(u*2.7+twist*v)*Math.cos(v*2.1)+20*s*u*v;
-        return [160+u*100+v*35,104+v*53-u*18-z];
+      // 空间织机：实体经纬带先翘曲、再穿插、最后锁定，交替露出不同材质表面。
+      const fold=Math.sin(Math.PI*p),project=(u:number,v:number):Point=>{
+        const z=fold*35*Math.sin(3*u+v)*Math.cos(2.8*v)+18*s*u*v;
+        return [160+u*91+v*37,101+v*49-u*23-z];
       };
-      for(const i of range(5)){
-        const v=-1+i*.5;
-        const a=curve(t=>project(t*2-1,v-.065),24),b=curve(t=>project(t*2-1,v+.065),24).reverse();
-        out.surface+=trace([...a,...b],true);
-        out.structure+=line(t=>project(t*2-1,v),24);
-        out.edge+=line(t=>project(v,t*2-1),24);
-        out.energy+=line(t=>project(-1+1.75*s+t*.25,v),8);
-        out.spark+=dot(project(-1+1.75*s,v));
+      const path=(i:number,axis:number,t:number):Point=>{
+        const n=-1+i*.5;return axis?project(n,t*2-1):project(t*2-1,n);
+      };
+      for(const axis of [0,1])for(const i of range(5)){
+        const fn=(t:number)=>path(i,axis,t);
+        out[axis?'inlay':'surface']+=band(fn,t=>4+2*Math.sin(Math.PI*t),24);
+        out.structure+=line(fn,24);
+        for(const j of range(5))if((i+j+axis)%2===0){
+          const center=j/4;
+          out.accent+=band(t=>fn(clamp(center+(t-.5)*.18)),()=>5.2,8);
+        }
+        out.edge+=line(t=>fn(.02+.96*t),24);
+        const k=axis?1-s:s;
+        out.energy+=band(t=>fn(clamp(k+(t-.5)*.12)),()=>1.5,8);
+        out.spark+=dot(fn(k));
       }
-      out.shadow=trace(curve(t=>project(t*2-1,-1),24).concat(curve(t=>project(1,t*2-1),24),curve(t=>project(1-t*2,1),24),curve(t=>project(-1,1-t*2),24)),true);
+      out.shadow=trace([project(-1,-1),project(1,-1),project(1,1),project(-1,1)],true);
+      out.foreground=band(t=>project(t*2-1,1),()=>2.2,24);
       break;
     }
     case 'mind': {
-      // 可能性树：候选轨迹在晶体门前分叉，收束后只有选中通路越过边界。
-      const gate=187+15*s,open=ease((p-.62)/.38);
-      out.shadow=trace([[148,24],[gate,48],[gate,160],[148,184],[109,160],[109,48]],true);
-      out.surface=trace([[148,24],[gate,48],[148,104],[109,48]],true)+trace([[148,104],[gate,160],[148,184],[109,160]],true);
-      for(const i of range(5)){
-        const y=42+i*31,branch=(t:number):Point=>[21+126*t,y+(104-y)*ease(t)+13*Math.sin(t*Math.PI)*Math.sin(p*6+i)];
+      // 可见的推演树汇入一座实体晶门；未选分支止于门内，唯一选中路径伸向外部。
+      const choice=ease((p-.44)/.36),open=ease((p-.72)/.28),gate=203,center:Point=[168,102];
+      const diamond=(x:number,y:number,rx:number,ry:number):Point[]=>[[x-rx,y],[x,y-ry],[x+rx,y],[x,y+ry]];
+      out.shadow=trace(diamond(168,102,51,77),true);
+      out.surface=trace([[117,102],[168,25],[168,102],[168,179]],true);
+      out.inlay=trace([[168,25],[219,102],[168,102]],true);
+      out.accent=trace([[168,102],[219,102],[168,179]],true);
+      for(const i of range(7)){
+        const y=28+i*25,join=(i<3?61:i>3?143:102);
+        const branch=(t:number):Point=>t<.5?[16+116*t,mix(y,join,ease(t*2))]:[74+188*(t-.5),mix(join,102,ease((t-.5)*2))];
         out.structure+=line(branch,20);
-        const end=148+(gate-148)*(1-open*(i!==2?1:0));
-        out.edge+='M148 104Q'+pair([end-15,y])+' '+pair([end,y]);
-        const t=Math.min(1,p*1.8);
-        out.spark+=dot(branch(t));
+        out.spark+=dot(branch(clamp(p*1.6)));
+        const end=168+(i===3?126*open:(25-22*choice));
+        const path=(t:number):Point=>[168+(end-168)*t,102+(y-102)*Math.sin(Math.PI*t)*.65];
+        out.edge+=line(path,18);
       }
-      out.energy=line(t=>[21+127*t,104+10*Math.sin(t*tau)*(1-s)],20)+line(t=>[148+(22+130*open)*t,104-25*open*Math.sin(t*Math.PI)],20);
-      out.edge+=trace([[gate,40],[gate,84],[gate+8,104],[gate,124],[gate,168]]);
-      out.spark+=dot([148+22+130*open,104]);
+      out.energy=band(t=>[16+152*t,102],()=>1.8,4)+band(t=>[168+(16+110*open)*t,102],()=>2.8,4);
+      const aperture=8+12*open;
+      out.foreground=trace([[gate-4,49],[gate+4,49],[gate+4,102-aperture],[gate-4,102-aperture]],true)+trace([[gate-4,102+aperture],[gate+4,102+aperture],[gate+4,155],[gate-4,155]],true);
+      out.spark+=dot(center)+dot([184+110*open,102]);
       break;
     }
     case 'connection': {
-      // 双星握手：独立星壳发生相位同步，双向信号沿弯曲桥面抵达对端。
-      const a:Point=[70+32*s,112-12*s],b:Point=[250-32*s,92+12*s],join=ease((p-.16)/.62);
+      // 双星以独立偏心外壳旋转，连接由信标相遇变为双向实体光桥。
+      const a:Point=[65+24*s,112-9*s],b:Point=[255-24*s,91+9*s],connect=ease((p-.15)/.65);
       for(const [i,star] of [a,b].entries()){
-        const shell=(t:number,k:number):Point=>{const angle=t*tau+p*(i?2:-2),r=(24+k*7)*(1+.09*Math.sin(angle*3+i));return [star[0]+r*Math.cos(angle),star[1]+r*.72*Math.sin(angle)];};
-        out.shadow+=disc(star[0],star[1],21,17);
-        out.surface+=trace(curve(t=>shell(t,1),36),true);
-        out.edge+=line(t=>shell(t,1),36);out.structure+=line(t=>shell(t,2),36);
-        out.spark+=dot(shell(s,2));
+        const shell=(t:number,k:number):Point=>{const angle=t*tau+p*(i?2:-2),r=(26+k*9)*(1+.10*Math.cos(3*angle+i));return [star[0]+r*Math.cos(angle),star[1]+r*.83*Math.sin(angle)];};
+        out.shadow+=disc(star[0],star[1],31,28);
+        out[i?'inlay':'surface']+=trace(samples(t=>shell(t,0),32),true);
+        out.accent+=band(t=>shell(.05+.48*t,1),t=>2+3*Math.sin(Math.PI*t),20);
+        out.edge+=line(t=>shell(t,1),32);
+        out.foreground+=disc(star[0]+(i?5:-5),star[1]+2,15,17);
+        out.spark+=dot(shell(p,1));
       }
       for(const sign of [-1,1]){
-        const bridge=(t:number):Point=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t+sign*33*Math.sin(Math.PI*t)*(1-.32*s)];
-        out.structure+=line(t=>bridge(t*join),24);
-        const position=sign===1?s:1-s;
-        out.energy+=line(t=>bridge(clamp(position+t*.13-.065)*join),10);
-        out.spark+=dot(bridge(position*join));
+        const bridge=(t:number):Point=>[mix(a[0],b[0],t),mix(a[1],b[1],t)+sign*32*Math.sin(Math.PI*t)*(1-.25*s)];
+        out.structure+=line(t=>bridge(sign===1?t*connect:1-t*connect),24);
+        out[sign===1?'surface':'inlay']+=band(t=>bridge(sign===1?t*connect:1-t*connect),t=>.4+3.5*Math.sin(Math.PI*t)*connect,24);
+        const q=sign===1?s:1-s;
+        out.energy+=band(t=>bridge(clamp(q+(t-.5)*.16)),t=>.3+2*Math.sin(Math.PI*t),12);
+        out.spark+=dot(bridge(q));
       }
-      out.edge+='M'+pair(a)+'L'+pair([a[0]+(b[0]-a[0])*join,a[1]+(b[1]-a[1])*join]);
       break;
     }
   }
