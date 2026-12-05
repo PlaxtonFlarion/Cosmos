@@ -28,7 +28,7 @@ const chapter = universes[0];
     <h2 id="gateway-title">{chapter.title}</h2>
     <p class="gateway-name">{chapter.en} / {chapter.name}</p>
     <p class="lead">地平线之外，星辰不再孤立。轨道在无声的引力中交汇，混沌逐渐显露秩序。</p>
-    <a class="action primary" href={`/macrocosm/${chapter.slug}/`}>开启第一章 ↗</a>
+    <div class="gateway-actions"><a class="action primary" href={`/macrocosm/${chapter.slug}/`}>开启第一章 ↗</a><a class="action" href="/atlas/">从地平线进入星图 ↗</a></div>
   </div>
 </section>
 <style>
@@ -39,6 +39,7 @@ const chapter = universes[0];
   .gateway-copy h2 { font-weight: 350; font-size: clamp(32px, 5vw, 64px); line-height: 1.15; margin: 16px 0; color: #d6e2f8; }
   .gateway-copy .eyebrow { line-height: 1.7; }
   .gateway-name { font-size: 13px; color: var(--muted); letter-spacing: .08em; }
+  .gateway-actions { display: flex; flex-wrap: wrap; gap: 12px; }
   .gateway-copy .lead { margin-bottom: 24px; }
   @media (max-width: 760px) { .gravity-gateway { grid-template-columns: 1fr; gap: 12px; } .gateway-art { max-width: 420px; width: 100%; margin: auto; } }
 </style>
