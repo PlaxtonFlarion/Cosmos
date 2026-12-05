@@ -1,0 +1,108 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
+
+const root = fileURLToPath(new URL('../src/', import.meta.url));
+const nameOf = file => relative(root, file).split(sep).join('/');
+
+function filesIn(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const file = resolve(dir, entry.name);
+    return entry.isDirectory() ? filesIn(file) : entry.name.endsWith('.ts') ? [file] : [];
+  });
+}
+
+// 仅约束当前真实存在的内容与渲染模块，不提前创造通用场景层。
+function layer(name) {
+  if (name.startsWith('content/')) return 'content';
+  if (name.startsWith('engine/shaders/') || name === 'engine/render-policy.ts') return 'pure';
+  if (name.startsWith('engine/')) return 'engine';
+  return 'other';
+}
+
+function allowed(from, to) {
+  const source = layer(from);
+  if (to === 'three') return source === 'engine';
+  const target = layer(to);
+  if (source === 'content') return target === 'content';
+  if (source === 'pure') return target === 'pure';
+  return source === 'engine' && (target === 'engine' || target === 'pure');
+}
+
+// 使用现有 TypeScript 解析器检查静态导入、重导出和动态导入，避免注释或 GLSL 字符串误判。
+function importsOf(file) {
+  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+  const imports = [];
+  function visit(node) {
+    let specifier;
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+      specifier = node.moduleSpecifier;
+    } else if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
+      specifier = node.moduleReference.expression;
+    } else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+      specifier = node.arguments[0];
+      assert.ok(specifier && ts.isStringLiteralLike(specifier), nameOf(file) + '：动态导入必须可静态审查');
+    } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
+      specifier = node.argument.literal;
+    }
+    if (specifier) {
+      assert.ok(ts.isStringLiteralLike(specifier), nameOf(file) + '：模块路径必须为字符串');
+      imports.push(specifier.text);
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(source);
+  return imports;
+}
+
+function assertAcyclic(graph) {
+  const visiting = new Set();
+  const visited = new Set();
+  function visit(file, chain) {
+    assert.ok(!visiting.has(file), '循环依赖：' + [...chain, file].join(' → '));
+    if (visited.has(file)) return;
+    visiting.add(file);
+    for (const dependency of graph.get(file) ?? []) visit(dependency, [...chain, file]);
+    visiting.delete(file);
+    visited.add(file);
+  }
+  for (const file of graph.keys()) visit(file, []);
+}
+
+test('内容与渲染模块遵守依赖方向且不存在循环依赖', () => {
+  const files = [...filesIn(resolve(root, 'content')), ...filesIn(resolve(root, 'engine'))];
+  const graph = new Map(files.map(file => [nameOf(file), []]));
+  for (const file of files) {
+    const from = nameOf(file);
+    for (const specifier of importsOf(file)) {
+      if (!specifier.startsWith('.')) {
+        assert.ok(allowed(from, specifier === 'three' ? 'three' : 'external:' + specifier),
+          from + ' → ' + specifier + '：未经允许的外部依赖');
+        continue;
+      }
+      const result = ts.resolveModuleName(specifier, file, {
+        moduleResolution: ts.ModuleResolutionKind.Bundler,
+        module: ts.ModuleKind.ESNext,
+      }, ts.sys).resolvedModule;
+      assert.ok(result, from + ' → ' + specifier + '：无法解析模块');
+      const to = nameOf(result.resolvedFileName);
+      assert.ok(graph.has(to) && allowed(from, to), from + ' → ' + to + '：越过模块边界');
+      graph.get(from).push(to);
+    }
+  }
+  assertAcyclic(graph);
+});
+
+test('依赖规则拒绝反向依赖、内容层 Three.js 和纯逻辑层渲染器', () => {
+  assert.equal(allowed('engine/horizon.ts', 'engine/shaders/horizon.ts'), true);
+  assert.equal(allowed('engine/horizon.ts', 'three'), true);
+  assert.equal(allowed('engine/horizon.ts', 'content/universes.ts'), false);
+  assert.equal(allowed('content/universes.ts', 'three'), false);
+  assert.equal(allowed('content/universes.ts', 'engine/horizon.ts'), false);
+  assert.equal(allowed('engine/render-policy.ts', 'engine/horizon.ts'), false);
+  assert.equal(allowed('engine/shaders/horizon.ts', 'three'), false);
+  assert.throws(() => assertAcyclic(new Map([['a', ['b']], ['b', ['a']]])), /循环依赖/);
+});
