@@ -11,16 +11,25 @@ export type Scenario = typeof scenarios[number];
 // 参数规格同时驱动界面范围和模拟输入校验。每章只暴露两个有明确语义的旋钮。
 type Knob = Readonly<{label:string;min:number;max:number;step:number;initial:number;unit:string;choices?:readonly string[]}>;
 export type SandboxParameters = readonly [number,number];
+const sandboxRanges={
+  appserver:[{min:0,max:1,step:1,initial:1},{min:0,max:1,step:1,initial:0}],
+  memrix:[{min:0,max:36,step:4,initial:24},{min:0,max:24,step:4,initial:0}],
+  framix:[{min:15,max:60,step:5,initial:25},{min:0,max:12,step:1,initial:4}],
+  fabric:[{min:0,max:24,step:1,initial:6},{min:0,max:100,step:5,initial:50}],
+  mind:[{min:0,max:1,step:1,initial:0},{min:0,max:12,step:1,initial:5}],
+  aether:[{min:1,max:6,step:1,initial:3},{min:0,max:11,step:1,initial:2}],
+} as const;
+/** 页面标签与选项不参与纯参数归一化；数字边界维持单一来源。 */
 export const sandboxControls: Record<LabId,readonly [Knob,Knob]> = {
-  appserver:[{label:'首次响应',min:0,max:1,step:1,initial:1,unit:'',choices:['正常确认','提交后丢失']},{label:'重试策略',min:0,max:1,step:1,initial:0,unit:'',choices:['核对账本','朴素重复执行']}],
-  memrix:[{label:'每周期释放量',min:0,max:36,step:4,initial:24,unit:' MiB'},{label:'每周期额外缓存',min:0,max:24,step:4,initial:0,unit:' MiB'}],
-  framix:[{label:'实际恒定帧率',min:15,max:60,step:5,initial:25,unit:' fps'},{label:'每 N 帧缺失一帧（0 为不缺失）',min:0,max:12,step:1,initial:4,unit:' 帧'}],
-  fabric:[{label:'资源预算',min:0,max:24,step:1,initial:6,unit:' 单位'},{label:'余弦相似度阈值',min:0,max:100,step:5,initial:50,unit:'%'}],
-  mind:[{label:'前六步写入权限',min:0,max:1,step:1,initial:0,unit:'',choices:['仅只读','明确授权写入']},{label:'撤销授权前允许检查的步数（12 为不撤销）',min:0,max:12,step:1,initial:5,unit:' 步'}],
-  aether:[{label:'并行设备数量',min:1,max:6,step:1,initial:3,unit:' 台'},{label:'设备失效时刻',min:0,max:11,step:1,initial:2,unit:'',choices:['无故障',...Array.from({length:11},(_,i)=>'第 '+(i+2)+' 步')]}],
+  appserver:[{label:'首次响应',...sandboxRanges.appserver[0],unit:'',choices:['正常确认','提交后丢失']},{label:'重试策略',...sandboxRanges.appserver[1],unit:'',choices:['核对账本','朴素重复执行']}],
+  memrix:[{label:'每周期释放量',...sandboxRanges.memrix[0],unit:' MiB'},{label:'每周期额外缓存',...sandboxRanges.memrix[1],unit:' MiB'}],
+  framix:[{label:'实际恒定帧率',...sandboxRanges.framix[0],unit:' fps'},{label:'每 N 帧缺失一帧（0 为不缺失）',...sandboxRanges.framix[1],unit:' 帧'}],
+  fabric:[{label:'资源预算',...sandboxRanges.fabric[0],unit:' 单位'},{label:'余弦相似度阈值',...sandboxRanges.fabric[1],unit:'%'}],
+  mind:[{label:'前六步写入权限',...sandboxRanges.mind[0],unit:'',choices:['仅只读','明确授权写入']},{label:'撤销授权前允许检查的步数（12 为不撤销）',...sandboxRanges.mind[1],unit:' 步'}],
+  aether:[{label:'并行设备数量',...sandboxRanges.aether[0],unit:' 台'},{label:'设备失效时刻',...sandboxRanges.aether[1],unit:'',choices:['无故障',...Array.from({length:11},(_,i)=>'第 '+(i+2)+' 步')]}],
 };
 export function normalizeSandbox(id:LabId,values:SandboxParameters):SandboxParameters {
-  const [a,b]=sandboxControls[id].map((knob,i)=>{
+  const [a,b]=sandboxRanges[id].map((knob,i)=>{
     const v=Number.isFinite(values[i])?values[i]:knob.initial;
     return Math.min(knob.max,Math.max(knob.min,knob.min+Math.round((v-knob.min)/knob.step)*knob.step));
   });

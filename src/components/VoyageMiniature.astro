@@ -1,26 +1,26 @@
 ---
-import {miniatureFrame,miniatureLayers,miniatureTitles} from '../engine/voyage-miniatures';
+import {miniatureFrame,miniatureLayers,miniatureTitles,miniatureOptics} from '../engine/voyage-miniatures';
 import type {BrandKind} from '../engine/brand-timeline';
 interface Props {kind:BrandKind;progress:number}
 const {kind,progress}=Astro.props;
-const frame=miniatureFrame(kind,progress,true);
+const frame=miniatureFrame(kind,progress,true),{angle,travel,exposure}=miniatureOptics(kind,progress);
 const id='miniature-'+kind;
 ---
 <figure class="miniature-film" data-miniature-film={kind}>
   <svg viewBox="0 0 320 200" data-miniature={kind} aria-hidden="true" focusable="false">
     <defs>
-      <linearGradient id={id+'-surface'} gradientUnits="userSpaceOnUse" x1="65" y1="20" x2="255" y2="175">
+      <linearGradient id={id+'-surface'} data-miniature-light gradientTransform={`translate(${travel*(0===1?-.5:1)} 0) rotate(${0===1?-angle:angle} 160 100)`} gradientUnits="userSpaceOnUse" x1="65" y1="20" x2="255" y2="175">
         <stop stop-color="var(--mini-hot)"/><stop offset=".42" stop-color="var(--mini-mid)"/><stop offset="1" stop-color="var(--mini-deep)"/>
       </linearGradient>
-      <linearGradient id={id+'-inlay'} gradientUnits="userSpaceOnUse" x1="255" y1="25" x2="55" y2="185">
+      <linearGradient id={id+'-inlay'} data-miniature-light gradientTransform={`translate(${travel*(1===1?-.5:1)} 0) rotate(${1===1?-angle:angle} 160 100)`} gradientUnits="userSpaceOnUse" x1="255" y1="25" x2="55" y2="185">
         <stop stop-color="var(--mini-cool)"/><stop offset="1" stop-color="var(--mini-deep)"/>
       </linearGradient>
-      <linearGradient id={id+'-energy'} gradientUnits="userSpaceOnUse" x1="16" y1="95" x2="305" y2="110">
+      <linearGradient id={id+'-energy'} data-miniature-light gradientTransform={`translate(${travel*(2===1?-.5:1)} 0) rotate(${2===1?-angle:angle} 160 100)`} gradientUnits="userSpaceOnUse" x1="16" y1="95" x2="305" y2="110">
         <stop stop-color="var(--mini-hot)"/><stop offset=".50" stop-color="#f9f6e8"/><stop offset="1" stop-color="var(--mini-cool)"/>
       </linearGradient>
     </defs>
     <g class="miniature-art">
-      {miniatureLayers.map(layer=><path data-miniature-layer={layer} class={'miniature-'+layer} d={frame[layer]} fill={['surface','inlay','energy'].includes(layer)?'url(#'+id+'-'+layer+')':layer==='shadow'||layer==='foreground'?'#080b13':layer==='accent'?'var(--mini-cool)':'none'}/>)}
+      {miniatureLayers.map(layer=><path data-miniature-layer={layer} class={'miniature-'+layer} d={frame[layer]} style={layer==='energy'?`opacity:${exposure}`:undefined} fill={['surface','inlay','energy'].includes(layer)?'url(#'+id+'-'+layer+')':layer==='shadow'||layer==='foreground'?'#080b13':layer==='accent'?'var(--mini-cool)':'none'}/>)}
     </g>
   </svg>
   <figcaption>{miniatureTitles[kind]}</figcaption>

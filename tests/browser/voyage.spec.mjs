@@ -147,11 +147,17 @@ test('六个首页艺术微场景保持独立、可逆及九层固定节点',asy
     await expect(scene.locator('[data-miniature-layer="energy"]')).toHaveCSS('fill',/url\(/);
     await slider.fill('0');await expect(chapter.locator('[data-voyage-percent]')).toHaveText('0%');
     const first=await paths.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('d')));
+    const lights=scene.locator('[data-miniature-light]');
+    await expect(lights).toHaveCount(3);
+    const lighting=()=>lights.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('gradientTransform')));
+    const firstLight=await lighting();
     await slider.fill(await slider.getAttribute('max'));await expect(chapter.locator('[data-voyage-percent]')).toHaveText('100%');
     const last=await paths.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('d')));
     expect(last).not.toEqual(first);signatures.push(last[4]);
+    expect(await lighting()).not.toEqual(firstLight);
     await slider.fill('0');await expect(chapter.locator('[data-voyage-percent]')).toHaveText('0%');
     expect(await paths.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('d')))).toEqual(first);
+    expect(await lighting()).toEqual(firstLight);
     await slider.fill('200');
     await expect(chapter.locator('[data-voyage-percent]')).not.toHaveText('0%');
     await scene.screenshot({path:info.outputPath(u.slug+'-miniature.png')});

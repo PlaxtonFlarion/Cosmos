@@ -16,6 +16,19 @@ const trace=(points:Point[],close=false)=>'M'+points.map(pair).join('L')+(close?
 const disc=(x:number,y:number,rx:number,ry:number)=>'M'+pair([x-rx,y])+'a'+pair([rx,ry])+' 0 1 0 '+pair([2*rx,0])+'a'+pair([rx,ry])+' 0 1 0 '+pair([-2*rx,0])+'Z';
 const dot=(p:Point)=>'M'+pair(p)+'h.1';
 const range=(n:number)=>Array.from({length:n},(_,i)=>i);
+/** 各镜头的光轴角度、扫光位置和曝光峰值。与几何共用相位，倒放不累积误差。 */
+export function miniatureOptics(kind:BrandKind,raw:number){
+  const p=clamp(raw),s=ease(p),pulse=Math.sin(Math.PI*p)**2;
+  const [angle,travel,exposure]=({
+    orbit:[-36+72*s,38*(s-.5),.72+.28*pulse],
+    light:[-24+30*s,80*(s-.5),.60+.40*ease(p*1.7)],
+    time:[-18-24*Math.sin(p*tau),52*(ease(p/.67)-ease((p-.67)/.33)-.5),.68+.32*pulse],
+    space:[22-44*s,36*Math.sin(p*tau),.76+.24*pulse],
+    mind:[-45+70*ease((p-.55)/.45),54*(s-.5),.60+.40*ease((p-.44)/.56)],
+    connection:[16*Math.cos(p*Math.PI),34*Math.sin(p*tau),.72+.28*ease(p)],
+  })[kind];
+  return {angle:Math.round(angle*10)/10,travel:Math.round(travel*10)/10,exposure:Math.round(exposure*1000)/1000};
+}
 export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<Layer,string>{
   // 首屏保留完整材质层，以较少采样点输出静态矢量；交互帧恢复正常细分。
   const samples=(fn:(t:number)=>Point,n=24)=>{
@@ -24,12 +37,15 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
   };
   const line=(fn:(t:number)=>Point,n=24)=>trace(samples(fn,n));
   const band=(fn:(t:number)=>Point,width:(t:number)=>number,n=24)=>{
-    const edge=(t:number,sign:number):Point=>{
-      const [x,y]=fn(t),a=fn(Math.max(0,t-.001)),b=fn(Math.min(1,t+.001));
-      const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,w=width(t)*sign;
-      return [x-dy/l*w,y+dx/l*w];
-    };
-    return trace([...samples(t=>edge(t,1),n),...samples(t=>edge(t,-1),n).reverse()],true);
+    // 每个截面只求值一次中心与切线，两侧共享同一法向，避免重复采样。
+    const left:Point[]=[],right:Point[]=[];
+    const count=compact?Math.max(3,Math.ceil(n*.25)):n;
+    for(let i=0;i<=count;i++){
+      const t=i/count,[x,y]=fn(t),a=fn(Math.max(0,t-.001)),b=fn(Math.min(1,t+.001));
+      const dx=b[0]-a[0],dy=b[1]-a[1],w=width(t)/(Math.hypot(dx,dy)||1);
+      left.push([x-dy*w,y+dx*w]);right.push([x+dy*w,y-dx*w]);
+    }
+    return trace(left.concat(right.reverse()),true);
   };
   const p=clamp(raw),s=ease(p),out=Object.fromEntries(miniatureLayers.map(k=>[k,''])) as Record<Layer,string>;
   switch(kind){
@@ -38,7 +54,7 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
       const rupture=Math.sin(Math.PI*ease((p-.48)/.44))**2;
       const core=18+9*s-7*rupture;
       const spiral=(arm:number,t:number):Point=>{
-        const radius=core+12+96*t,angle=arm*Math.PI+3.2*t+p*4+rupture*Math.sin(t*8)*.8;
+        const radius=core+12+96*t*(1-.17*s)+rupture*12*Math.sin(t*Math.PI),angle=arm*Math.PI+3.2*t+p*4+rupture*Math.sin(t*8)*.8;
         return [160+radius*Math.cos(angle),102+radius*.43*Math.sin(angle)-radius*Math.cos(angle)*.23];
       };
       const ring=(t:number,rx:number,ry:number):Point=>[160+rx*Math.cos(t*tau),102+ry*Math.sin(t*tau)-rx*Math.cos(t*tau)*.23];
@@ -47,7 +63,7 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
         const arm=(t:number)=>spiral(j,t);
         out.surface+=band(arm,t=>mix(10,2,t)*(1-.4*rupture),32);
         out.structure+=line(arm,32);
-        const q=1-.85*s;
+        const q=1-.85*s+.12*rupture;
         out.energy+=band(t=>arm(clamp(q+(t-.5)*.24)),t=>3*Math.sin(Math.PI*t),12);
         out.spark+=dot(arm(q));
       }
@@ -61,13 +77,13 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
     }
     case 'light': {
       // 光学标本：一块错切晶体，入射窄束、三段有面积的连续色谱和凝结的观测面。
-      const x=113+15*s,reach=30+110*ease(p*1.5),focus=ease((p-.58)/.42);
+      const x=113+15*s,reach=30+110*ease(p*1.5),focus=ease((p-.58)/.42),dispersion=Math.sin(Math.PI*ease(p*1.25))**2;
       const apex:Point=[x,23],left:Point=[x-38,145],right:Point=[x+40,163],joint:Point=[x+57,108];
       out.shadow=trace([apex,joint,right,left],true);
       out.surface=trace([apex,joint,[x+1,112],left],true);
       out.inlay=trace([apex,[x+1,112],right,joint],true);
       out.accent=trace([left,[x+1,112],right],true);
-      const beam=(i:number,t:number):Point=>[x+31+reach*t,112+(i-2)*(13+15*s)*t*(1-.62*focus*t)-10*Math.sin(Math.PI*t)];
+      const beam=(i:number,t:number):Point=>[x+31+reach*t,112+(i-2)*(13+15*s+12*dispersion)*t*(1-.62*focus*t)-10*Math.sin(Math.PI*t)];
       for(const i of range(5)){
         const ray=(t:number)=>beam(i,t);
         out[i<2?'energy':i===2?'surface':'accent']+=band(ray,t=>1.5+4*t*(1-focus*.65),18);
@@ -107,7 +123,7 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
     case 'space': {
       // 空间织机：实体经纬带先翘曲、再穿插、最后锁定，交替露出不同材质表面。
       const fold=Math.sin(Math.PI*p),project=(u:number,v:number):Point=>{
-        const z=fold*35*Math.sin(3*u+v)*Math.cos(2.8*v)+18*s*u*v;
+        const z=fold*35*Math.sin(3*u+v-p*2)*Math.cos(2.8*v)+18*s*u*v;
         return [160+u*91+v*37,101+v*49-u*23-z];
       };
       const path=(i:number,axis:number,t:number):Point=>{
@@ -122,7 +138,7 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
           out.accent+=band(t=>fn(clamp(center+(t-.5)*.18)),()=>5.2,8);
         }
         out.edge+=line(t=>fn(.02+.96*t),24);
-        const k=axis?1-s:s;
+        const k=axis?1-ease(p*1.15-i*.03):ease(p*1.15-i*.03);
         out.energy+=band(t=>fn(clamp(k+(t-.5)*.12)),()=>1.5,8);
         out.spark+=dot(fn(k));
       }
@@ -170,8 +186,9 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
         const bridge=(t:number):Point=>[mix(a[0],b[0],t),mix(a[1],b[1],t)+sign*32*Math.sin(Math.PI*t)*(1-.25*s)];
         out.structure+=line(t=>bridge(sign===1?t*connect:1-t*connect),24);
         out[sign===1?'surface':'inlay']+=band(t=>bridge(sign===1?t*connect:1-t*connect),t=>.4+3.5*Math.sin(Math.PI*t)*connect,24);
-        const q=sign===1?s:1-s;
-        out.energy+=band(t=>bridge(clamp(q+(t-.5)*.16)),t=>.3+2*Math.sin(Math.PI*t),12);
+        const q=sign===1?connect:1-connect;
+        const front=(t:number)=>bridge(sign===1?Math.min(q,clamp(q+(t-.5)*.16)):Math.max(q,clamp(q+(t-.5)*.16)));
+        out.energy+=band(front,t=>(.3+2*Math.sin(Math.PI*t))*connect,12);
         out.spark+=dot(bridge(q));
       }
       break;
