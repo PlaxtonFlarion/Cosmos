@@ -23,6 +23,8 @@ async function fixture(t, extra = '') {
       (route === '' ? extra : '') + '</main>');
   }
   await write('_astro/horizon.fixture.js', 'export {};');
+  await write('_astro/brand-renderer.fixture.js', 'export {};');
+  await write('_astro/cosmos-webgl.fixture.js', 'export {};');
   await write('_astro/entry.fixture.js', 'export {};');
   await mkdir(join(dist, 'empty'));
   return () => spawnSync(process.execPath, ['--experimental-strip-types', gate], { cwd, encoding: 'utf8' });
@@ -48,4 +50,11 @@ test('静态门禁拒绝没有入口文件的目录', async t => {
   const result = run();
   assert.equal(result.status, 1, result.stderr);
   assert.match(result.stderr, /目标不是静态文件：empty/);
+});
+
+test('拒绝提前静态预加载共享 GPU 分块', async t => {
+  const run = await fixture(t, '<link rel="modulepreload" href="/_astro/cosmos-webgl.fixture.js">');
+  const result = run();
+  assert.equal(result.status,1,result.stderr);
+  assert.match(result.stderr,/提前静态加载 WebGL/);
 });

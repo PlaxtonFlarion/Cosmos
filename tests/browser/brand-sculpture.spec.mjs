@@ -1,0 +1,58 @@
+import {test,expect} from '@playwright/test';
+test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',async({page},testInfo)=>{
+  test.skip(testInfo.project.name !== '桌面 Chromium','桌面 GPU 专项');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.addInitScript(()=>{
+    window.brandContexts=0;window.brandDraws=0;
+    const get=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(kind,...args){
+      if(this.classList.contains('brand-webgl')&&/^webgl/.test(kind)) window.brandContexts++;
+      return get.call(this,kind,...args);
+    };
+    const draw=WebGL2RenderingContext.prototype.drawElements;
+    WebGL2RenderingContext.prototype.drawElements=function(...args){
+      if(this.canvas.classList.contains('brand-webgl')) window.brandDraws++;
+      return draw.apply(this,args);
+    };
+  });
+  await page.goto('/');
+  await expect(page.locator('.brand-webgl')).toHaveCount(0);
+  for(const slug of ['appserver','memrix','framix','fabric','mind','aether']){
+    const host=page.locator('#voyage-'+slug+' [data-brand-view]');
+    await host.scrollIntoViewIfNeeded();
+    await expect(host).toHaveAttribute('data-brand-ready','');
+    await expect(host.locator('canvas')).toBeVisible();
+    await expect(page.locator('.brand-webgl')).toHaveCount(1);
+    const before=await page.evaluate(()=>window.brandDraws);
+    const slider=page.locator('#voyage-'+slug+' input[type=range]');
+    await slider.fill('0');
+    await host.scrollIntoViewIfNeeded();
+    await slider.fill(await slider.getAttribute('max'));
+    await host.scrollIntoViewIfNeeded();
+    await expect.poll(()=>page.evaluate(()=>window.brandDraws)).toBeGreaterThan(before);
+    await expect(host).toHaveAttribute('data-brand-ready','');
+    await host.screenshot({path:testInfo.outputPath(slug+'-sculpture.png')});
+  }
+  expect(await page.evaluate(()=>window.brandContexts)).toBe(1);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(page.locator('[data-brand-ready]')).toHaveCount(0);
+  await expect(page.locator('#voyage-aether [data-brand-symbol]')).toBeVisible();
+});
+
+test('主动演绎可播放并被直接输入立即中断',async({page},testInfo)=>{
+  test.skip(testInfo.project.name !== '桌面 Chromium','主动演绎专项');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/#voyage-appserver');
+  const chapter=page.locator('#voyage-appserver');
+  const slider=chapter.getByRole('slider',{name:'场景进度'});
+  await slider.fill('0');
+  await chapter.getByRole('button',{name:'自动演绎'}).click();
+  await expect(chapter.getByRole('button',{name:'暂停演绎'})).toHaveAttribute('aria-pressed','true');
+  await expect.poll(async()=>Number(await slider.inputValue())).toBeGreaterThan(0);
+  await slider.fill('100');
+  await expect(chapter.getByRole('button',{name:'自动演绎'})).toHaveAttribute('aria-pressed','false');
+  await expect(slider).toHaveValue('100');
+  await chapter.getByRole('button',{name:'自动演绎'}).click();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(chapter.getByRole('button',{name:'自动演绎'})).toBeDisabled();
+});

@@ -1,0 +1,40 @@
+/** 轻量异步边界；首个可见标识才请求 WebGL 模块，最新输入覆盖尚未完成的加载。 */
+export const brandKinds = ['orbit','light','time','space','mind','connection'] as const;
+export type BrandKind = typeof brandKinds[number];
+export type BrandFrame = {
+  host: HTMLElement; kind: BrandKind; color: string;
+  width: number; height: number; progress: number; x: number; y: number;
+};
+export type BrandRenderer = { show: (frame: BrandFrame | null) => void; dispose: () => void };
+export function isBrandKind(value: string | undefined): value is BrandKind {
+  return brandKinds.some(kind => kind === value);
+}
+
+export function createBrandStage(load: () => Promise<{ createBrandRenderer: () => BrandRenderer }>) {
+  let latest: BrandFrame | null = null;
+  let renderer: BrandRenderer | undefined;
+  let requested = false;
+  let disposed = false;
+  return {
+    show(frame: BrandFrame | null) {
+      if (disposed) return;
+      latest = frame;
+      if (renderer) { renderer.show(frame); return; }
+      if (!frame || requested) return;
+      requested = true;
+      void load().then(module => {
+        if (disposed || !latest) {
+          requested = false;
+          return;
+        }
+        renderer = module.createBrandRenderer();
+        renderer.show(latest);
+      }).catch(error => { console.warn('三维标识不可用，保留矢量标识。', error); });
+    },
+    dispose() {
+      disposed = true;
+      latest = null;
+      renderer?.dispose();
+    },
+  };
+}

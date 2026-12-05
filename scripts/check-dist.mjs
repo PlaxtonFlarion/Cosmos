@@ -90,15 +90,17 @@ for (const file of await collectAssets(root)) {
 const htmlAssets = assets.filter(asset => asset.name.endsWith('.html'));
 const cssAssets = assets.filter(asset => asset.name.endsWith('.css'));
 const jsAssets = assets.filter(asset => /\.(?:js|mjs)$/.test(asset.name));
-// 当前仅有 Horizon 渲染入口。未明确分类的新 JS（含共享分块）保守计入非渲染器预算。
-const renderer = jsAssets.filter(asset => /^_astro\/horizon\.[^/]+\.js$/.test(asset.name));
+// Horizon 与品牌雕塑共用明确命名的 Three.js 分块；其余未分类 JS 保守计入非渲染器预算。
+const renderer = jsAssets.filter(asset => /^_astro\/(?:horizon|brand-renderer|cosmos-webgl)\.[^/]+\.js$/.test(asset.name));
 const rendererNames = new Set(renderer.map(asset => asset.name));
 const nonRenderer = jsAssets.filter(asset => !rendererNames.has(asset.name));
-if (renderer.length !== 1) throw new Error('Horizon 独立渲染分块缺失或重复，需审查打包边界。');
+for (const name of ['horizon','brand-renderer','cosmos-webgl']) {
+  if (renderer.filter(asset => asset.name.startsWith('_astro/' + name + '.')).length !== 1) throw new Error(name + ' 独立渲染分块缺失或重复，需审查打包边界。');
+}
 
 const sum = (items, field) => items.reduce((total, asset) => total + asset[field], 0);
 const kib = bytes => (bytes / 1024).toFixed(2) + ' KiB';
-for (const [label, items] of [['HTML', htmlAssets], ['CSS', cssAssets], ['非渲染器 JS', nonRenderer], ['Horizon JS', renderer]]) {
+for (const [label, items] of [['HTML', htmlAssets], ['CSS', cssAssets], ['非渲染器 JS', nonRenderer], ['共享 WebGL JS', renderer]]) {
   console.log(label + '：' + items.length + ' 个文件，原始 ' + kib(sum(items, 'raw')) + '，Gzip ' + kib(sum(items, 'gzip')));
 }
 console.log('最大单页 HTML Gzip：' + kib(Math.max(...htmlAssets.map(asset => asset.gzip))));
@@ -112,7 +114,7 @@ for (const [file, html] of htmlCache) {
     if (!source) continue;
     const target = new URL(source, sourceUrl);
     if (target.origin === origin && rendererNames.has(target.pathname.slice(1))) {
-      throw new Error(relative(root, file) + ' 提前静态加载 Horizon 渲染模块');
+      throw new Error(relative(root, file) + ' 提前静态加载 WebGL 渲染模块');
     }
   }
 }
@@ -125,4 +127,4 @@ const measurements = {
 };
 const violations = budgetViolations(measurements);
 if (violations.length) throw new Error('静态产物预算超限：' + violations.join('；'));
-console.log('四项静态产物 Gzip 预算与 Horizon 独立分块检查通过。');
+console.log('四项静态产物 Gzip 预算与 共享 WebGL 独立分块检查通过。');

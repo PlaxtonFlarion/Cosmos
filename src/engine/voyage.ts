@@ -1,3 +1,5 @@
+import { isBrandKind, type BrandFrame, type BrandRenderer } from './brand-stage';
+
 /** 仅一个事件驱动帧队列；滚动映射与用户接管相互独立。 */
 type Scene = { section: HTMLElement; draw: (progress: number) => string; segments: number };
 
@@ -21,7 +23,7 @@ export function pointerAxis(value: number, start: number, size: number) {
   return Math.max(-1, Math.min(1, ((value - start) / size - .5) * 2));
 }
 
-export function mountVoyage(root: HTMLElement, scenes: Scene[]) {
+export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRenderer) {
   if (!scenes.length) return;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const life = new AbortController();
@@ -34,17 +36,25 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[]) {
     const input = scene.section.querySelector<HTMLInputElement>('[data-voyage-progress]');
     const button = scene.section.querySelector<HTMLButtonElement>('[data-voyage-follow]');
     const control = scene.section.querySelector<HTMLElement>('[data-voyage-control]');
+    const play = scene.section.querySelector<HTMLButtonElement>('[data-voyage-play]');
     const stage = scene.section.querySelector<HTMLElement>('[data-voyage-stage]');
     const percent = scene.section.querySelector<HTMLElement>('[data-voyage-percent]');
     if (!input || !button || !control || !stage || !percent) return [];
     const max = scene.segments * 100;
     let follows = !motion.matches;
+    let playing = false;
+    let playbackTime: number | null = null;
+    let playbackProgress = 0;
     let last = -1;
     let current = input.valueAsNumber / max;
     const visual = scene.section.querySelector<HTMLElement>('[data-voyage-visual]');
     let gesture: { id: number; x: number; y: number; width: number; initial: number; dragging: boolean } | undefined;
     let dragTarget: number | undefined;
     let hover: { x: number; y: number } | null | undefined;
+    let lookX = 0, lookY = 0;
+    const mark = scene.section.querySelector<HTMLElement>('[data-brand-view]');
+    const kind = mark?.dataset.brandView;
+    const color = mark?.dataset.brandColor ?? '#d6e2f8';
     const render = (raw: number) => {
       const progress = Math.max(0, Math.min(1, raw));
       const frameValue = Math.round(progress * 1200);
@@ -66,9 +76,14 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[]) {
       button.setAttribute('aria-pressed', String(follows));
       button.disabled = motion.matches;
       input.step = motion.matches ? '100' : '1';
+      if (play) {
+        play.disabled = motion.matches;
+        play.setAttribute('aria-pressed', String(playing));
+        play.textContent = playing ? '暂停演绎' : '自动演绎';
+      }
     };
-    const takeOver = () => { follows = false; syncButton(); };
-    input.addEventListener('input', () => { dragTarget = undefined; takeOver(); render(input.valueAsNumber / max); }, { signal });
+    const takeOver = () => { follows = false; playing = false; playbackTime = null; syncButton(); };
+    input.addEventListener('input', () => { dragTarget = undefined; takeOver(); render(input.valueAsNumber / max); schedule(); }, { signal });
     visual?.addEventListener('pointerdown', event => {
       if (!event.isPrimary || event.button !== 0 || motion.matches) return;
       gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, width: visual.clientWidth, initial: current, dragging: false };
@@ -97,6 +112,7 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[]) {
       if (dragTarget !== undefined) { render(dragTarget); dragTarget = undefined; }
       gesture = undefined;
       if (visual) delete visual.dataset.dragging;
+      schedule();
     };
     visual?.addEventListener('pointerup', endDrag, { signal });
     visual?.addEventListener('pointercancel', endDrag, { signal });
@@ -106,9 +122,21 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[]) {
       schedule();
       if (!gesture?.dragging) endDrag(event);
     }, { signal });
-    button.addEventListener('click', () => { dragTarget = undefined; follows = !follows; syncButton(); schedule(); }, { signal });
+    button.addEventListener('click', () => { dragTarget = undefined; playing = false; playbackTime = null; follows = !follows; syncButton(); schedule(); }, { signal });
+    play?.addEventListener('click', () => {
+      if (motion.matches) return;
+      playing = !playing;
+      follows = false;
+      dragTarget = undefined;
+      playbackTime = null;
+      if (playing && current >= 1) render(0);
+      playbackProgress = current;
+      if (playing) mark?.scrollIntoView({block:'nearest',behavior:'instant'});
+      syncButton(); schedule();
+    }, { signal });
     const syncMotion = () => {
       follows = !motion.matches;
+      playing = false; playbackTime = null;
       dragTarget = undefined;
       gesture = undefined;
       hover = null;
@@ -122,11 +150,24 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[]) {
     render(input.valueAsNumber / max);
     control.hidden = false;
     return [{ section: scene.section, follows: () => follows, render,
+      pause: () => { if (playing) { playing = false; playbackTime = null; syncButton(); } },
+      tick: (now: number) => {
+        if (!playing || motion.matches) return false;
+        const dt = playbackTime === null ? 0 : Math.min(50, Math.max(0, now - playbackTime));
+        playbackTime = now;
+        playbackProgress = Math.min(1, playbackProgress + dt / 6500);
+        render(playbackProgress);
+        if (playbackProgress >= 1) { playing = false; playbackTime = null; syncButton(); }
+        return playing;
+      },
       pointerBounds: () => hover && visual ? visual.getBoundingClientRect() : null,
+      markBounds: () => mark?.getBoundingClientRect() ?? null,
+      brandFrame: (bounds: DOMRect): BrandFrame | null => mark && isBrandKind(kind) ? { host: mark, kind, color, width: bounds.width, height: bounds.height, progress: current, x: lookX, y: lookY } : null,
       flushPointer: (bounds: DOMRect | null) => {
         if (hover === undefined || !visual) return;
         const x = hover && bounds ? pointerAxis(hover.x, bounds.left, bounds.width) : 0;
         const y = hover && bounds ? pointerAxis(hover.y, bounds.top, bounds.height) : 0;
+        lookX = x; lookY = y;
         visual.style.setProperty('--mark-x', x.toFixed(3));
         visual.style.setProperty('--mark-y', y.toFixed(3));
         hover = undefined;
@@ -137,22 +178,34 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[]) {
     } }];
   });
 
-  function frame() {
+  function frame(now: number) {
     pending = 0;
     if (suspended || document.hidden || signal.aborted) return;
     const height = window.innerHeight;
     // 先批量读取布局，再更新属性，避免滚动帧内交错读写导致同步重排。
-    const positions = items.map(item => ({ item, rect: item.section.getBoundingClientRect(), bounds: item.pointerBounds() }));
+    const positions = items.map(item => ({ item, rect: item.section.getBoundingClientRect(), bounds: item.pointerBounds(), mark: item.markBounds() }));
     let nearest = '';
     let distance = Infinity;
-    for (const { item, rect, bounds } of positions) {
+    let best = 0;
+    let nextBrand: BrandFrame | null = null;
+    let animating = false;
+    for (const { item, rect, bounds, mark } of positions) {
       item.flushPointer(bounds);
-      if (rect.bottom <= 0 || rect.top >= height) continue;
+      if (rect.bottom <= 0 || rect.top >= height) { item.pause(); continue; }
       const d = Math.abs(rect.top + rect.height / 2 - height / 2);
       if (d < distance) { distance = d; nearest = item.section.dataset.voyageChapter ?? ''; }
       item.flushDrag();
+      const markVisible = !!mark && mark.bottom > 0 && mark.top < height;
+      if (markVisible) animating = item.tick(now) || animating;
+      else item.pause();
       if (item.follows() && !motion.matches) item.render(voyageProgress(rect.top, rect.height, height));
+      if (!motion.matches && mark && mark.width > 0 && mark.height > 0) {
+        const visible = Math.max(0, Math.min(height, mark.bottom) - Math.max(0, mark.top));
+        if (visible > best) { best = visible; nextBrand = item.brandFrame(mark); }
+      }
     }
+    brand?.show(nextBrand);
+    if (animating) schedule();
     if (nearest !== active) {
       active = nearest;
       for (const link of links) {
@@ -167,10 +220,10 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[]) {
   function cancel() { if (pending) cancelAnimationFrame(pending); pending = 0; }
   window.addEventListener('scroll', schedule, { passive: true, signal });
   window.addEventListener('resize', schedule, { passive: true, signal });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) cancel(); else schedule(); }, { signal });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { cancel(); items.forEach(item => item.pause()); brand?.show(null); } else schedule(); }, { signal });
   window.addEventListener('pagehide', event => {
-    suspended = true; cancel();
-    if (!event.persisted) life.abort();
+    suspended = true; cancel(); items.forEach(item => item.pause()); brand?.show(null);
+    if (!event.persisted) { life.abort(); brand?.dispose(); }
   }, { signal });
   window.addEventListener('pageshow', event => { if (event.persisted) { suspended = false; schedule(); } }, { signal });
   schedule();

@@ -20,6 +20,13 @@ jobs:
       - run: node --experimental-strip-types scripts/check-dist.mjs
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cosmos-brand-sculptures
+          path: test-results/**/*-sculpture.png
+          if-no-files-found: warn
+          retention-days: 14
 
   release-audit:
     runs-on: ubuntu-24.04
