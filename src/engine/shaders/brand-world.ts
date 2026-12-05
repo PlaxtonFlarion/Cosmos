@@ -18,6 +18,8 @@ uniform float uAspect;
 uniform vec2 uLook;
 uniform vec4 uForm;
 uniform vec4 uNextForm;
+uniform vec4 uDimension;
+uniform vec4 uLayerSpace;
 uniform vec4 uFraming;
 uniform vec4 uDepth;
 uniform vec3 uTint;
@@ -40,7 +42,9 @@ float star(vec2 p,float density){
   float n=hash(cell);
   vec2 center=vec2(hash(cell+7.1),hash(cell+21.6))*.64+.18;
   float d=length(fract(grid)-center);
-  float core=1.0-smoothstep(.025,.115,d);
+  // 密度随尺度连续改变，像素导数抑制远域星点闪烁。
+  float aa=clamp(fwidth(d),.002,.12);
+  float core=1.0-smoothstep(.025,.115+aa,d);
   return core*core*step(.84,n)*(.3+.7*n);
 }
 float glow(float d,float width){
@@ -123,7 +127,7 @@ vec3 pattern(float mode,vec2 q,float progress,vec4 form,vec3 accent,out vec3 spe
 }
 void main(){
   vec2 uv=vUv*2.0-1.0;
-  vec2 q=(uv-uFraming.xy)*vec2(max(1.0,uAspect),max(1.0,1.0/uAspect));
+  vec2 q=(uv-uFraming.xy)*vec2(max(1.0,uAspect),max(1.0,1.0/uAspect))/uDimension.w;
   q+=uLook*vec2(.10,-.08);
   vec3 spectral;
   vec3 shape=pattern(uMode,q,uProgress,uForm,uAccent,spectral);
@@ -139,16 +143,17 @@ void main(){
   // 同一主光方向投影到环境光幕，软光范围随补光强度改变。
   float wash=exp(-dot(q-uRig.xy*.65,q-uRig.xy*.65)*1.8);
   // 逆投影的远近层坐标采用不同视差，保持中景品牌光场的构图。
-  vec2 farQ=q*uDepth.x-uLook*vec2(.078,-.06);
-  vec2 nearQ=q*uDepth.y+uLook*vec2(.13,-.10);
-  float farCloud=noise(farQ*3.4+vec2(uProgress*.21,0.0));
-  float nearCloud=noise(nearQ*8.1);
-  float cloud=farCloud*.62+nearCloud*.38;
+  vec2 farQ=q*(1.0+(uDepth.x-1.0)*uLayerSpace.x)-uLook*vec2(.078,-.06)*uLayerSpace.w;
+  vec2 nearQ=q*max(.3,1.0+(uDepth.y-1.0)*uLayerSpace.x)+uLook*vec2(.13,-.10)*uLayerSpace.w;
+  float farCloud=noise(farQ*3.4*uLayerSpace.y+vec2(uProgress*.21,0.0));
+  float nearCloud=noise(nearQ*8.1*uLayerSpace.z);
+  float distantWeight=.42+.30*uDimension.x-.18*uDimension.z;
+  float cloud=mix(nearCloud,farCloud,distantWeight);
   // 非射线步进的解析雾层；以各章光场作为散射源，避免额外全屏通道。
   float veil=1.0-exp(-uCinema.y*(.18+cloud*.82)*max(0.0,field));
   float halation=1.0-exp(-uCinema.z*max(0.0,field+detail*.25));
-  float farStars=star(farQ,29.0)*.40;
-  float nearStars=star(nearQ+13.0,16.0)*.74;
+  float farStars=star(farQ,29.0*uLayerSpace.y)*(.28+.32*uDimension.x);
+  float nearStars=star(nearQ+13.0,16.0*uLayerSpace.z)*(.42+.32*uDimension.z);
   // 远处柔雾与近处细纤维使用现有两次噪声采样；前景密度调制中景散射。
   float filament=smoothstep(.42,.86,nearCloud);
   float depthVeil=veil*(.35+.65*farCloud)*uDepth.z;
@@ -162,12 +167,12 @@ void main(){
   vec3 color=vec3(.006,.010,.022);
   color+=spectral*field*(.025+.08*cloud)+tint*detail*.037;
   // 场域实体色面保留中央主雕塑留白，避免遮盖主体及提高全屏亮度。
-  color+=mix(spectral,tint,.46)*shape.z*(.10+.13*farCloud)*surround;
+  color+=mix(spectral,tint,.46)*shape.z*(.08+.12*farCloud)*surround*(.72+.28*uDimension.y);
   color+=accent*distantAir*.012*vignette+tint*(farStars*(1.0-uFraming.z*.30)+nearStars)*.22;
   color+=spectral*veil*.15+mix(spectral,tint,.36)*halation*.085;
   color+=mix(spectral,tint,.24)*depthVeil*.11+mix(tint,vec3(.88,.94,1.0),.34)*scatterBand*.065;
   color+=mix(accent,tint,.35)*wash*(.025+.055*uRig.w);
-  color+=mix(spectral,tint,.55)*curtain*.052;
+  color+=mix(spectral,tint,.55)*curtain*(.032+.032*uDimension.z);
   color*=uCinema.x;
   color=color/(1.0+color*.36);
   float alpha=fade*(.45+.48*vignette);
@@ -180,6 +185,7 @@ void main(){
 
 /** 前景星尘是真实三维点，深度测试由 WebGL 负责；软边与离焦仅为光学近似。 */
 export const cinemaDustVertex = `
+uniform vec4 uDimension;
 uniform float uRatio;
 uniform float uFocus;
 uniform float uDistance;
@@ -195,7 +201,7 @@ void main(){
   vBlur=clamp(abs(distance-uFocus)/max(1.0,uFocus)*5.2*uFraming.z*uCinema.w,0.0,1.0);
   vLight=aLight;
   gl_Position=projectionMatrix*view;
-  gl_PointSize=clamp((1.5+aLight*2.2+vBlur*8.0)*uRatio*uDistance/distance,1.0,14.0);
+  gl_PointSize=clamp((1.5+aLight*2.2+vBlur*8.0)*uRatio*uDistance/distance*(.85+.30*uDimension.z),1.0,14.0);
 }
 `;
 export const cinemaDustFragment = `
@@ -234,6 +240,7 @@ uniform vec4 uRig;
 uniform vec4 uCinema;
 uniform vec4 uProtection;
 uniform vec4 uArchitecture;
+uniform vec4 uDimension;
 uniform float uProgress;
 varying vec3 vPosition;
 varying vec3 vView;
@@ -257,9 +264,9 @@ void main(){
   float phase=dot(vPosition,vec3(.72,.48,.35))*uArchitecture.x;
   float grain=.5+.5*cos(phase);
   float fine=1.0-smoothstep(.35,2.4,fwidth(phase));
-  float finish=1.0-(1.0-grain)*uArchitecture.y*fine*.38;
+  float finish=1.0-(1.0-grain)*uArchitecture.y*fine*(.24+.20*uDimension.z);
   float shine=pow(light,2.0+8.0*uArchitecture.z);
-  float alpha=vField.y*(.05+.12*light+.12*edge+.045*ridge)*protection*uArchitecture.w;
+  float alpha=vField.y*(.05+.12*light+.12*edge+.045*ridge)*protection*uArchitecture.w*(.70+.30*uDimension.y);
   vec3 color=mix(uTint,vec3(.78,.88,1.0),clamp(edge*.34+ridge*.16+grazing*.22+shine*uArchitecture.z*.24,0.0,.85))*(.34+.66*light)*finish*uCinema.x;
   gl_FragColor=vec4(color,alpha);
   #include <colorspace_fragment>

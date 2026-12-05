@@ -2,6 +2,7 @@ import { Mesh, PlaneGeometry, ShaderMaterial, Color, Vector2, Vector4, Group, Po
 import {worldForm,worldLandmarkCount,writeWorldLandmarks} from './genesis-world';
 import {structureVertices,structureTopology,writeWorldStructure} from './genesis-structure';
 import {worldProtection,architectureMaterial} from './genesis-composition';
+import {dimensionField} from './dimension-field';
 import { brandWorlds, cinemaLight, cinemaDepth, type LightRig } from './brand-world';
 import { worldVertex, worldFragment, cinemaDustVertex, cinemaDustFragment, structureVertex, structureFragment } from './shaders/brand-world';
 import type {CinemaFraming} from './brand-choreography';
@@ -15,7 +16,7 @@ export function createBrandEnvironment() {
     depthTest:false,depthWrite:false,toneMapped:false,
     uniforms:{
       uMode:{value:0},uNextMode:{value:0},uTransition:{value:0},uNextAccent:{value:new Color()},uNextTint:{value:new Color()},uRig:{value:new Vector4()},uProgress:{value:0},uAspect:{value:1},
-      uForm:{value:new Vector4()},uNextForm:{value:new Vector4()},uFraming:{value:new Vector4()},uLook:{value:new Vector2()},uDepth:{value:new Vector4()},uTint:{value:new Color()},uAccent:{value:new Color()},uCinema:{value:new Vector4()},
+      uForm:{value:new Vector4()},uNextForm:{value:new Vector4()},uDimension:{value:new Vector4()},uLayerSpace:{value:new Vector4()},uFraming:{value:new Vector4()},uLook:{value:new Vector2()},uDepth:{value:new Vector4()},uTint:{value:new Color()},uAccent:{value:new Color()},uCinema:{value:new Vector4()},
     },
   });
   const root=new Group();
@@ -32,7 +33,7 @@ export function createBrandEnvironment() {
   dustGeometry.setAttribute('aLight',new Float32BufferAttribute(lights,1));
   let landmarkKey='';
   const dustMaterial=new ShaderMaterial({vertexShader:cinemaDustVertex,fragmentShader:cinemaDustFragment,transparent:true,depthTest:true,depthWrite:false,blending:AdditiveBlending,
-    uniforms:{uRatio:{value:1},uFocus:{value:5.8},uDistance:{value:5.8},uCinema:material.uniforms.uCinema,uFraming:material.uniforms.uFraming,uTint:{value:new Color()}}});
+    uniforms:{uRatio:{value:1},uFocus:{value:5.8},uDistance:{value:5.8},uCinema:material.uniforms.uCinema,uFraming:material.uniforms.uFraming,uTint:{value:new Color()},uDimension:material.uniforms.uDimension}});
   const dust=new Points(dustGeometry,dustMaterial);dust.frustumCulled=false;
   // 四角截面的真实空间建筑：六章共享一个索引网格、一个材质及固定缓冲区。
   const field=new Group();root.add(field);field.add(dust);
@@ -43,7 +44,7 @@ export function createBrandEnvironment() {
   shellGeometry.setAttribute('aAcross',new Float32BufferAttribute(topology.across,1));shellGeometry.setIndex(Array.from(topology.index));
   const shellMaterial=new ShaderMaterial({vertexShader:structureVertex,fragmentShader:structureFragment,side:DoubleSide,transparent:true,depthWrite:false,depthTest:true,
     uniforms:{uTint:dustMaterial.uniforms.uTint,uRig:material.uniforms.uRig,uCinema:material.uniforms.uCinema,uProgress:material.uniforms.uProgress,
-      uProtection:{value:new Vector4()},uArchitecture:{value:new Vector4()}}});
+      uProtection:{value:new Vector4()},uArchitecture:{value:new Vector4()},uDimension:material.uniforms.uDimension}});
   shellMaterial.forceSinglePass=true;
   const shell=new Mesh(shellGeometry,shellMaterial);shell.frustumCulled=false;shell.renderOrder=-5;field.add(shell);
   let key='';
@@ -68,6 +69,8 @@ export function createBrandEnvironment() {
       const progress=frame.fusion?1:frame.progress;
       u.uProgress.value=progress;
       const targetKind=frame.fusion?.kind;
+      const layers=dimensionField(frame.kind,progress,frame.inspection?.zoom??1,targetKind,transition);
+      u.uDimension.value.set(...layers.weights);u.uLayerSpace.value.set(...layers.space);
       shellMaterial.uniforms.uProtection.value.set(...worldProtection(framing,distance,projectionX,projectionY,progress));
       shellMaterial.uniforms.uArchitecture.value.set(...architectureMaterial(frame.kind,targetKind,transition));
       u.uForm.value.set(...worldForm(frame.kind,progress));
@@ -93,8 +96,9 @@ export function createBrandEnvironment() {
       dustMaterial.uniforms.uFocus.value=focus;
       dustMaterial.uniforms.uDistance.value=distance;
       dustMaterial.uniforms.uRatio.value=ratio;
+      field.scale.z=layers.space[0];
       field.rotation.set(frame.y*.08,frame.x*.12,0);
-      field.position.x=frame.x*.12;field.position.y=-frame.y*.08;
+      field.position.x=frame.x*.12*layers.space[3];field.position.y=-frame.y*.08*layers.space[3];
       u.uLook.value.set(frame.x,frame.y);
     },
     dispose(){geometry.dispose();material.dispose();dustGeometry.dispose();dustMaterial.dispose();shellGeometry.dispose();shellMaterial.dispose();},
