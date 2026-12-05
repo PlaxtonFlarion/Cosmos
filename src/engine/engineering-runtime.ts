@@ -7,49 +7,52 @@ import type { LabId } from './micro-labs.ts';
 /** 离散事件不需要永久动画循环；图表坐标以完整当前场景为固定范围，回放不抖动。 */
 export function mountEngineering(root:HTMLElement){
   const slug=root.dataset.engineering as LabId;
-  const picker=root.querySelector<HTMLSelectElement>('[data-engineering-scenario]');
-  const slider=root.querySelector<HTMLInputElement>('[data-engineering-step]');
-  const play=root.querySelector<HTMLButtonElement>('[data-engineering-play]');
-  const prev=root.querySelector<HTMLButtonElement>('[data-engineering-prev]');
-  const next=root.querySelector<HTMLButtonElement>('[data-engineering-next]');
-  const count=root.querySelector<HTMLElement>('[data-engineering-count]');
-  const log=root.querySelector<HTMLOListElement>('[data-engineering-log]');
-  const path=root.querySelector<SVGPathElement>('[data-engineering-chart]');
-  const baseline=root.querySelector<SVGPathElement>('[data-engineering-baseline]');
-  const dot=root.querySelector<SVGCircleElement>('[data-engineering-dot]');
+  // 数据属性集中查询，避免同一选择器前缀重复进入客户端产物。
+  const q=<T extends Element=HTMLElement>(key:string)=>root.querySelector<T>('[data-'+key+']');
+  const all=<T extends Element=HTMLElement>(key:string)=>Array.from(root.querySelectorAll<T>('[data-'+key+']'));
+  const picker=q<HTMLSelectElement>('engineering-scenario');
+  const slider=q<HTMLInputElement>('engineering-step');
+  const play=q<HTMLButtonElement>('engineering-play');
+  const prev=q<HTMLButtonElement>('engineering-prev');
+  const next=q<HTMLButtonElement>('engineering-next');
+  const count=q<HTMLElement>('engineering-count');
+  const log=q<HTMLOListElement>('engineering-log');
+  const path=q<SVGPathElement>('engineering-chart');
+  const baseline=q<SVGPathElement>('engineering-baseline');
+  const dot=q<SVGCircleElement>('engineering-dot');
   if(!picker||!slider||!play||!prev||!next||!count||!log||!path||!baseline||!dot)return;
   const select=picker,input=slider,playButton=play,previous=prev,following=next,counter=count,events=log,chart=path,base=baseline,marker=dot;
-  const states=Array.from(root.querySelectorAll<HTMLElement>('[data-engineering-state]'));
-  const nodes=Array.from(root.querySelectorAll<HTMLButtonElement>('[data-engineering-node]'));
-  const edges=Array.from(root.querySelectorAll<SVGPathElement>('[data-engineering-edge]'));
-  const pulses=Array.from(root.querySelectorAll<SVGPathElement>('[data-causal-pulse]'));
-  const causalCount=root.querySelector('[data-causal-count]');
+  const states=all<HTMLElement>('engineering-state');
+  const nodes=all<HTMLButtonElement>('engineering-node');
+  const edges=all<SVGPathElement>('engineering-edge');
+  const pulses=all<SVGPathElement>('causal-pulse');
+  const causalCount=q('causal-count');
   // 仅视觉相位连续变化；任务效果仍由原有离散事件模型决定。
   function phase(value:number,animate=false){
     for(const pulse of pulses){
       pulse.getAnimations().forEach(animation=>animation.cancel());
-      const offset=String(-94*value);
-      pulse.setAttribute('stroke-dashoffset',offset);
-      if(animate&&pulse.getAttribute('visibility')==='visible')pulse.animate([{strokeDashoffset:'0'},{strokeDashoffset:'-94'}],{duration:520,fill:'none'});
+      if(pulse.getAttribute('visibility')!=='visible')continue;
+      pulse.setAttribute('stroke-dashoffset',String(-94*value));
+      if(animate)pulse.animate([{strokeDashoffset:'0'},{strokeDashoffset:'-94'}],520);
     }
   }
-  const route=root.querySelector<HTMLElement>('[data-engineering-route]');
-  const routeStatus=root.querySelector<HTMLElement>('[data-engineering-route-status]');
-  const compare=root.querySelector<HTMLInputElement>('[data-engineering-compare]');
-  const comparisons=Array.from(root.querySelectorAll<HTMLElement>('[data-engineering-comparison]'));
-  const otherPaths=Array.from(root.querySelectorAll<SVGPathElement>('[data-engineering-other]'));
-  const legend=Array.from(root.querySelectorAll<HTMLElement>('[data-engineering-legend]'));
-  const comparisonCells=Array.from(root.querySelectorAll<HTMLTableCellElement>('[data-comparison-cell]'));
-  const headings=Array.from(root.querySelectorAll<HTMLElement>('[data-comparison-heading]'));
-  const inspectorTitle=root.querySelector<HTMLElement>('[data-inspector-title]');
-  const inspectorState=root.querySelector<HTMLElement>('[data-inspector-state]');
-  const inspectorNote=root.querySelector<HTMLElement>('[data-inspector-note]');
-  const inspectorInvariant=root.querySelector<HTMLElement>('[data-inspector-invariant]');
+  const route=q<HTMLElement>('engineering-route');
+  const routeStatus=q<HTMLElement>('engineering-route-status');
+  const compare=q<HTMLInputElement>('engineering-compare');
+  const comparisons=all<HTMLElement>('engineering-comparison');
+  const otherPaths=all<SVGPathElement>('engineering-other');
+  const legend=all<HTMLElement>('engineering-legend');
+  const comparisonCells=all<HTMLTableCellElement>('comparison-cell');
+  const headings=all<HTMLElement>('comparison-heading');
+  const inspectorTitle=q<HTMLElement>('inspector-title');
+  const inspectorState=q<HTMLElement>('inspector-state');
+  const inspectorNote=q<HTMLElement>('inspector-note');
+  const inspectorInvariant=q<HTMLElement>('inspector-invariant');
   let replay=createEngineeringReplay(slug);
-  const sandbox=root.querySelector<HTMLInputElement>('[data-sandbox-enabled]');
-  const fieldset=root.querySelector<HTMLFieldSetElement>('[data-sandbox-fields]');
-  const knobs=Array.from(root.querySelectorAll<HTMLInputElement|HTMLSelectElement>('[data-sandbox-param]'));
-  const outputs=Array.from(root.querySelectorAll<HTMLOutputElement>('[data-sandbox-value]'));
+  const sandbox=q<HTMLInputElement>('sandbox-enabled');
+  const fieldset=q<HTMLFieldSetElement>('sandbox-fields');
+  const knobs=all<HTMLInputElement|HTMLSelectElement>('sandbox-param');
+  const outputs=all<HTMLOutputElement>('sandbox-value');
   const spec=sandboxControls[slug];
   const option=select.querySelector<HTMLOptionElement>('option[value=compare]');
   const legendName=root.querySelector<HTMLElement>('[data-engineering-legend-name=compare]');
@@ -57,10 +60,10 @@ export function mountEngineering(root:HTMLElement){
   const original=option?.textContent??'';
   let lastSandboxKey='false';
   let inspected=0;
-  const labels=Array.from(root.querySelectorAll<HTMLElement>('[data-engineering-label]'));
-  const values=Array.from(root.querySelectorAll<HTMLElement>('[data-engineering-value]'));
-  const upper=root.querySelector<SVGTextElement>('[data-engineering-upper]');
-  const lower=root.querySelector<SVGTextElement>('[data-engineering-lower]');
+  const labels=all<HTMLElement>('engineering-label');
+  const values=all<HTMLElement>('engineering-value');
+  const upper=q<SVGTextElement>('engineering-upper');
+  const lower=q<SVGTextElement>('engineering-lower');
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const life=new AbortController(),{signal}=life;
   let scenario:Scenario='normal',step=0,playing=false,timer:number|undefined,visible=false;
@@ -162,7 +165,7 @@ export function mountEngineering(root:HTMLElement){
   },{signal});
   previous.addEventListener('click',()=>seek(step-1),{signal});
   following.addEventListener('click',()=>seek(step+1),{signal});
-  root.querySelector('[data-engineering-reset]')?.addEventListener('click',()=>seek(0),{signal});
+  q('engineering-reset')?.addEventListener('click',()=>seek(0),{signal});
   input.addEventListener('input',()=>seek(input.valueAsNumber),{signal});
   // 图面拖动复用同一离散事件时钟；同一步内不重复重绘，触屏保留原生滚动。
   const surface=chart.ownerSVGElement;
@@ -199,7 +202,7 @@ export function mountEngineering(root:HTMLElement){
   }
   sandbox?.addEventListener('change',()=>syncSandbox(true),{signal});
   knobs.forEach(knob=>knob.addEventListener(knob instanceof HTMLSelectElement?'change':'input',()=>syncSandbox(true),{signal}));
-  root.querySelector('[data-sandbox-defaults]')?.addEventListener('click',()=>{
+  q('sandbox-defaults')?.addEventListener('click',()=>{
     knobs.forEach((knob,i)=>knob.value=String(spec[i].initial));
     syncSandbox(true);
   },{signal});
@@ -214,5 +217,5 @@ export function mountEngineering(root:HTMLElement){
   syncMotion();
   const requested=decodeExperiment(slug,new URLSearchParams(location.search).get('experiment'));
   if(requested)restoreExperiment(requested);else render();
-  root.querySelectorAll<HTMLElement>('[data-engineering-controls]').forEach(c=>c.hidden=false);
+  all<HTMLElement>('engineering-controls').forEach(c=>c.hidden=false);
 }
