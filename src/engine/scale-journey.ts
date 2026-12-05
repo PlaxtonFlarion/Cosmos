@@ -4,12 +4,13 @@ export function phaseHref(href:string,progress:number|undefined){
   if(progress===undefined)return href;
   const url=new URL(href,'https://cosmos.invalid');
   url.searchParams.set('phase',phaseToken(progress));
+  if(url.pathname==='/atlas/'&&url.hash.startsWith('#sector-'))url.searchParams.set('sector',url.hash.slice(8));
   return url.pathname+url.search+url.hash;
 }
 /** 仅接受注册表中真实星域锚点，不把一个星域的相位传给另一星域。 */
-export function atlasHandoff(slugs:readonly string[],hash:string,raw:string|null){
+export function atlasHandoff(slugs:readonly string[],hash:string,raw:string|null,owner:string|null){
   const index=slugs.findIndex(slug=>hash==='#sector-'+slug);
-  return index<0?undefined:{index,phase:readPhase(raw)};
+  return index<0?undefined:{index,phase:owner===slugs[index]?readPhase(raw):undefined};
 }
 /** 原生链接保留目标路由、锚点和既有参数；不接管页面历史。 */
 export function syncScaleLinks(root:ParentNode,progress:number){

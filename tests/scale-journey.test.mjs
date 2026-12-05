@@ -17,13 +17,15 @@ test('星图交接仅接受注册表锚点，保留原生路径、参数及零�
   const slugs=['appserver','memrix','framix','fabric','mind','aether'];
   for(let i=0;i<slugs.length;i++){
     const slug=slugs[i];
-    assert.deepEqual(atlasHandoff(slugs,'#sector-'+slug,'660'),{index:i,phase:.66});
-    assert.deepEqual(atlasHandoff(slugs,'#sector-'+slug,'0'),{index:i,phase:0});
-    assert.deepEqual(atlasHandoff(slugs,'#sector-'+slug,'1001'),{index:i,phase:undefined});
+    assert.deepEqual(atlasHandoff(slugs,'#sector-'+slug,'660',slug),{index:i,phase:.66});
+    assert.deepEqual(atlasHandoff(slugs,'#sector-'+slug,'0',slug),{index:i,phase:0});
+    assert.deepEqual(atlasHandoff(slugs,'#sector-'+slug,'1001',slug),{index:i,phase:undefined});
     assert.equal(phaseHref('/?gallery='+slug+'#voyage-'+slug,.66),'/?gallery='+slug+'&phase=660#voyage-'+slug);
   }
-  for(const hash of ['','#sector-unknown','#sector-appserver%20','#sector-APPserver','#atlas-map'])assert.equal(atlasHandoff(slugs,hash,'660'),undefined);
+  for(const hash of ['','#sector-unknown','#sector-appserver%20','#sector-APPserver','#atlas-map'])assert.equal(atlasHandoff(slugs,hash,'660','mind'),undefined);
+  assert.deepEqual(atlasHandoff(slugs,'#sector-fabric','660','mind'),{index:3,phase:undefined});
+  assert.deepEqual(atlasHandoff(slugs,'#sector-mind','660',null),{index:4,phase:undefined});
   assert.equal(phaseHref('/atlas/#sector-mind',undefined),'/atlas/#sector-mind');
-  assert.equal(phaseHref('/atlas/#sector-mind',0),'/atlas/?phase=0#sector-mind');
+  assert.equal(phaseHref('/atlas/#sector-mind',0),'/atlas/?phase=0&sector=mind#sector-mind');
   assert.equal(phaseHref('/microcosm/mind/?experiment=v1%3Amind%3Anormal%3A6&phase=0#mechanisms',.66),'/microcosm/mind/?experiment=v1%3Amind%3Anormal%3A6&phase=660#mechanisms');
 });

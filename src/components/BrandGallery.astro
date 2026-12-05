@@ -33,7 +33,7 @@ import '../styles/brand-gallery.css';
           <div class="gallery-captions" aria-label="当前分镜">{brandFilm[u.slug].map((cue,i)=><p data-gallery-cue={i} hidden>{cue}</p>)}</div>
           <p class="gallery-description">{chapterStories[u.slug].bridge}</p>
           <ArtSignature universe={u} mode="gallery"/>
-          <div class="gallery-links"><a data-scale-phase href={'/macrocosm/'+u.slug+'/'}>完整故事 ↗</a><a data-gallery-engineering href={'/microcosm/'+u.slug+'/#mechanisms'}>{engineeringLessons[u.slug].title} ↘</a></div><p class="gallery-description">分镜连接离线教学观察点，非实际运行状态。</p>
+          <div class="gallery-links"><a data-scale-phase href={'/macrocosm/'+u.slug+'/'}>完整故事 ↗</a><a data-gallery-engineering href={'/microcosm/'+u.slug+'/#mechanisms'}>{engineeringLessons[u.slug].title} ↘</a><a data-scale-phase href={'/atlas/#sector-'+u.slug}>星图详情 ↗</a></div><p class="gallery-description">分镜连接离线教学观察点，非实际运行状态。</p>
         </section>)}
         <div class="gallery-controls">
           <label for="gallery-phase">形态演化 <span data-gallery-percent>100%</span></label>

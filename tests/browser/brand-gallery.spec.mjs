@@ -4,6 +4,9 @@ test('原生沉浸展厅切换六章、独立观察、退出恢复首页焦点',
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto('/#voyage-appserver');
   const opener=page.locator('#voyage-appserver [data-gallery-open]');
+  const slider=page.locator('#voyage-appserver [data-voyage-progress]');
+  await slider.fill(await slider.getAttribute('max'));
+  await expect(page.locator('#voyage-appserver [data-voyage-percent]')).toHaveText('100%');
   await opener.click();
   const dialog=page.getByRole('dialog');
   await expect(dialog).toBeVisible();

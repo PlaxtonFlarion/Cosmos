@@ -80,7 +80,7 @@ test('连续空间航行依次经过星域，手动接管和减少动效停止�
   test.skip(info.project.name!=='桌面 Chromium','连续航行专项');
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto('/atlas/');
-  const atlas=page.locator('[data-spatial-atlas]'),stage=atlas.locator('[data-space-stage]'),tour=atlas.locator('[data-space-tour]');
+  const atlas=page.locator('[data-spatial-atlas]'),stage=atlas.locator('[data-space-stage]'),tour=atlas.locator('button[data-space-tour]');
   await tour.click();
   await expect(stage).toHaveAttribute('data-space-tour','active');
   await expect(stage).toHaveAttribute('data-space-selected','memrix');
@@ -105,7 +105,7 @@ test('完整航行抵达末站，重新开启后离屏取消，原生入口指�
   test.skip(info.project.name!=='桌面 Chromium','连续航线生命周期');
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto('/atlas/');
-  const atlas=page.locator('[data-spatial-atlas]'),stage=atlas.locator('[data-space-stage]'),tour=atlas.locator('[data-space-tour]');
+  const atlas=page.locator('[data-spatial-atlas]'),stage=atlas.locator('[data-space-stage]'),tour=atlas.locator('button[data-space-tour]');
   await stage.evaluate(node=>node.scrollIntoView({block:'center'}));
   await tour.click();
   await expect(stage).toHaveAttribute('data-space-leg','0',{timeout:8000});
@@ -148,7 +148,7 @@ test('微观返回所属星域后，星图与静态详情保留同一相位且�
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto('/microcosm/mind/?phase=660');
   await page.locator('[data-scale-portal] a[href*="/atlas/"]').click();
-  await expect(page).toHaveURL(/\/atlas\/\?phase=660#sector-mind$/);
+  await expect(page).toHaveURL(/\/atlas\/\?phase=660&sector=mind#sector-mind$/);
   const atlas=page.locator('[data-spatial-atlas]');
   await expect(atlas.locator('[data-space-stage]')).toHaveAttribute('data-space-selected','mind');
   await expect(atlas.locator('[data-space-gallery]')).toHaveAttribute('href','/?gallery=mind&phase=660#voyage-mind');
@@ -159,4 +159,7 @@ test('微观返回所属星域后，星图与静态详情保留同一相位且�
   await atlas.locator('[data-space-pick="mind"]').click();
   await atlas.locator('[data-space-gallery]').click();
   await expect(page.getByRole('dialog').locator('[data-gallery-phase]')).toHaveValue('660');
+  await page.goto('/atlas/?phase=660&sector=mind#sector-fabric');
+  await expect(atlas.locator('[data-space-stage]')).toHaveAttribute('data-space-selected','fabric');
+  await expect(atlas.locator('[data-space-gallery]')).toHaveAttribute('href','/?gallery=fabric#voyage-fabric');
 });

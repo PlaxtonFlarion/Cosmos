@@ -107,7 +107,8 @@ const stars = Array.from({ length: 120 }, (_, i) => ({
   import { mountSpatialAtlas } from '../engine/spatial-atlas';
   import {atlasHandoff,syncScaleLinks} from '../engine/scale-journey';
   const sectors=Array.from(document.querySelectorAll<HTMLElement>('.atlas-sector'));
-  const incoming=atlasHandoff(sectors.map(node=>node.id.slice(7)),location.hash,new URLSearchParams(location.search).get('phase'));
+  const params=new URLSearchParams(location.search);
+  const incoming=atlasHandoff(sectors.map(node=>node.id.slice(7)),location.hash,params.get('phase'),params.get('sector'));
   if(incoming?.phase!==undefined)syncScaleLinks(sectors[incoming.index],incoming.phase);
   const root=document.querySelector<HTMLElement>('.atlas [data-spatial-atlas]');
   if(root){

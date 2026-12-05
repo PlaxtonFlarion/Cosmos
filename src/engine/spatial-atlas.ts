@@ -41,7 +41,8 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
   let lastWidth=0,lastHeight=0,lastRatio=0;
   const changed=()=>{dirty=true;schedule();};
   const inGallery=!!root.closest('.brand-gallery');
-  const incoming=inGallery?undefined:atlasHandoff(nodes.map(node=>node.dataset.spaceNode??''),location.hash,new URLSearchParams(location.search).get('phase'));
+  const params=new URLSearchParams(location.search);
+  const incoming=inGallery?undefined:atlasHandoff(nodes.map(node=>node.dataset.spaceNode??''),location.hash,params.get('phase'),params.get('sector'));
   const gesture=mountObservationGesture(stage,signal,motion,{
     get:()=>camera,set:next=>{camera=next;changed();},rotate:atlasTurn,
     zoom:inGallery?atlasZoom:undefined,takeover:stopFlight,
