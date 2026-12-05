@@ -1,0 +1,8 @@
+---
+import { universes } from '../content/universes';
+import Symbol from './Symbol.astro';
+const { mode = 'macrocosm' } = Astro.props;
+---
+<div class="grid">
+{universes.map(u=><a class="chapter" href={`/${mode}/${u.slug}/`} style={`--chapter:${u.color}`}><span class="eyebrow">Chapter {u.number} · {u.theme}</span><Symbol kind={u.symbol}/><h3>{u.title}</h3><p>{mode==='microcosm'?u.concepts.join(' · '):u.line}</p><span class="label">{u.name} ↗</span></a>)}
+</div>
