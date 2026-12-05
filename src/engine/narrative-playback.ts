@@ -6,7 +6,7 @@ type PlaybackOptions = {
 };
 
 /** 单次播放时钟；调用方负责可见性和动效偏好，时钟不读取 DOM。 */
-export function createGravityPlayback(options: PlaybackOptions) {
+export function createNarrativePlayback(options: PlaybackOptions) {
   const duration = 16000;
   let progress = 0;
   let playing = false;

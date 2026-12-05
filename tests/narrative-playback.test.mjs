@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGravityPlayback } from '../src/engine/gravity-playback.ts';
+import { createNarrativePlayback } from '../src/engine/narrative-playback.ts';
 
 function fixture() {
   let next = 0;
   const callbacks = new Map();
   const values = [];
   const states = [];
-  const player = createGravityPlayback({
+  const player = createNarrativePlayback({
     request(callback) { callbacks.set(++next, callback); return next; },
     cancel(id) { callbacks.delete(id); },
     render(value) { values.push(value); },

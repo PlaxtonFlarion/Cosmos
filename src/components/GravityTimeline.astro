@@ -18,35 +18,22 @@ import { gravityStages } from '../content/gravity-stages';
 </section>
 
 <script>
-  import { createGravityPlayback } from '../engine/gravity-playback';
+  import { mountNarrativeTimeline, setSceneAttribute as set } from '../engine/narrative-timeline';
   import { gravityFieldAt } from '../engine/gravity-field';
   import { gravityStages } from '../content/gravity-stages';
 
   const root = document.querySelector<HTMLElement>('[data-gravity-timeline]');
   if (root) {
-    const slider = root.querySelector<HTMLInputElement>('input[type="range"]');
     const svg = root.querySelector<SVGSVGElement>('[data-timeline-field]');
     const orbitGroup = svg?.querySelector<SVGGElement>('[data-orbits]');
     const orbits = svg?.querySelectorAll<SVGEllipseElement>('[data-orbits] ellipse');
     const particles = svg?.querySelectorAll<SVGCircleElement>('[data-particles] circle');
     const halo = svg?.querySelector<SVGCircleElement>('[data-halo]');
     const core = svg?.querySelector<SVGCircleElement>('[data-core]');
-    const title = root.querySelector<HTMLElement>('[data-stage-label]');
-    const progressLabel = root.querySelector<HTMLElement>('[data-progress-label]');
-    const button = root.querySelector<HTMLButtonElement>('[data-play]');
-    if (slider && svg && orbitGroup && orbits?.length === 4 && particles?.length === 72 && halo && core && title && progressLabel && button) {
-      const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-      // 相同的量化属性不重复写入 DOM；静态背景无需参与逐帧绘制。
-      const set = (node: Element, attribute: string, value: number) => {
-        const next = value.toFixed(3);
-        if (node.getAttribute(attribute) !== next) node.setAttribute(attribute, next);
-      };
-      const render = (progress: number) => {
-        const value = Math.round(progress * 100);
-        if (slider.value !== String(value)) slider.value = String(value);
+    if (orbitGroup && orbits?.length === 4 && particles?.length === 72 && halo && core) {
+      mountNarrativeTimeline(root, 4, progress => {
         const frame = gravityFieldAt(progress);
-        const transform = `rotate(${frame.tiltDegrees.toFixed(3)} 240 120)`;
-        if (orbitGroup.getAttribute('transform') !== transform) orbitGroup.setAttribute('transform', transform);
+        set(orbitGroup, 'transform', `rotate(${frame.tiltDegrees.toFixed(3)} 240 120)`);
         frame.orbits.forEach((orbit, i) => {
           set(orbits[i], 'rx', orbit.rx);
           set(orbits[i], 'ry', orbit.ry);
@@ -59,64 +46,8 @@ import { gravityStages } from '../content/gravity-stages';
         set(halo, 'r', frame.haloRadius);
         set(halo, 'opacity', frame.aura);
         set(core, 'r', frame.core);
-        const name = gravityStages.find(stage => stage.id === frame.stage)?.title ?? '';
-        if (title.textContent !== name) title.textContent = name;
-        if (progressLabel.textContent !== value + '%') progressLabel.textContent = value + '%';
-        const valueText = name + ' · ' + value + '%';
-        if (slider.getAttribute('aria-valuetext') !== valueText) slider.setAttribute('aria-valuetext', valueText);
-      };
-      const player = createGravityPlayback({
-        request: callback => window.requestAnimationFrame(callback),
-        cancel: id => window.cancelAnimationFrame(id),
-        render,
-        onPlaying: playing => { button.textContent = playing ? '暂停' : '播放'; },
+        return gravityStages.find(stage => stage.id === frame.stage)?.title ?? '';
       });
-      let visible = false;
-      let suspended = false;
-      const lifetime = new AbortController();
-      const { signal } = lifetime;
-      const eligible = () => visible && !document.hidden && !suspended && !motion.matches;
-      const reconcile = () => {
-        if (!eligible()) player.pause();
-        button.disabled = !eligible();
-      };
-      const observer = typeof IntersectionObserver === 'function'
-        ? new IntersectionObserver(entries => {
-            const entry = entries.find(item => item.target === root);
-            if (entry) { visible = entry.isIntersecting; reconcile(); }
-          })
-        : undefined;
-      const seek = () => {
-        const value = motion.matches ? Math.round(slider.valueAsNumber / 25) * 25 : slider.valueAsNumber;
-        player.seek(value / 100);
-      };
-      const syncMotion = () => {
-        slider.step = motion.matches ? '25' : '1';
-        seek();
-        reconcile();
-      };
-      // 只有明确点击才播放。离屏、后台、BFCache 或动效偏好变化均暂停，不自动恢复。
-      syncMotion();
-      slider.addEventListener('input', seek, { signal });
-      button.addEventListener('click', () => {
-        if (player.isPlaying()) player.pause();
-        else if (eligible()) player.play();
-      }, { signal });
-      motion.addEventListener('change', syncMotion, { signal });
-      document.addEventListener('visibilitychange', reconcile, { signal });
-      window.addEventListener('pagehide', event => {
-        suspended = true;
-        reconcile();
-        if (!event.persisted) {
-          observer?.disconnect();
-          lifetime.abort();
-        }
-      }, { signal });
-      window.addEventListener('pageshow', event => {
-        if (event.persisted) { suspended = false; reconcile(); }
-      }, { signal });
-      root.hidden = false;
-      observer?.observe(root);
     }
   }
 </script>

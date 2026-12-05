@@ -1,13 +1,13 @@
 ---
-import { lightField, type LightStage } from '../engine/light-field';
+import { lightField, lightFieldAt, type LightStage } from '../engine/light-field';
 
-interface Props { stage: LightStage }
-const { stage } = Astro.props;
-const field = lightField(stage);
-const prefix = 'light-' + stage;
+interface Props { stage: LightStage; timeline?: boolean }
+const { stage, timeline = false } = Astro.props;
+const field = timeline ? lightFieldAt(0) : lightField(stage);
+const prefix = 'light-' + (timeline ? 'timeline' : stage);
 const stars = Array.from({ length: 84 }, (_, i) => `M${6 + (i * 137 + 31) % 468} ${6 + (i * i * 53 + i * 29) % 228}h.1`).join(' ');
 ---
-<svg class="light-field" data-light-field={stage} viewBox="0 0 480 240" aria-hidden="true" focusable="false">
+<svg class="light-field" data-light-field={timeline ? undefined : stage} data-light-timeline-field={timeline ? '' : undefined} viewBox="0 0 480 240" aria-hidden="true" focusable="false">
   <defs>
     <radialGradient id={prefix + '-source'}>
       <stop stop-color="#fff5da"/>
@@ -25,7 +25,7 @@ const stars = Array.from({ length: 84 }, (_, i) => `M${6 + (i * 137 + 31) % 468}
   </defs>
   <path d={stars} stroke="#a4b9d8" stroke-width=".8" stroke-linecap="round" opacity=".35"/>
   <circle cx="48" cy="120" r="42" fill={`url(#${prefix}-source)`}/>
-  <path d={`M48 120 L${field.beamEnd} 120`} stroke={`url(#${prefix}-beam)`} stroke-width="1.5" opacity={field.energy}/>
+  <path data-beam d={`M48 120 L${field.beamEnd} 120`} stroke={`url(#${prefix}-beam)`} stroke-width="1.5" opacity={field.energy}/>
   <g fill="none" stroke="#f4d7ae" stroke-width="1">
     {field.wavefronts.map(wave => <ellipse data-wavefront cx={wave.x} cy="120" rx="9" ry={wave.radius} opacity={wave.opacity}/>)}
   </g>

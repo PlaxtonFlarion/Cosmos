@@ -1,0 +1,59 @@
+---
+import LightField from './LightField.astro';
+import { lightStages } from '../content/light-stages';
+---
+<section class="light-timeline" data-light-timeline hidden aria-labelledby="light-timeline-title">
+  <h3 id="light-timeline-title">光学时间轴</h3>
+  <p class="lead">沿着微光的旅程拖动进度，或主动播放；离开画面时停止。</p>
+  <LightField stage="emission" timeline/>
+  <label for="light-progress">叙事进度</label>
+  <input id="light-progress" type="range" min="0" max="300" step="1" value="0" aria-valuetext="发光 · 0%"/>
+  <div class="stage-markers" aria-hidden="true">
+    {lightStages.map(stage => <span>{stage.title}</span>)}
+  </div>
+  <div class="timeline-controls">
+    <p class="timeline-status"><span data-stage-label>发光</span> · <span data-progress-label>0%</span></p>
+    <button type="button" class="action" data-play disabled>播放</button>
+  </div>
+</section>
+
+<script>
+  import { mountNarrativeTimeline, setSceneAttribute as set } from '../engine/narrative-timeline';
+  import { lightFieldAt } from '../engine/light-field';
+  import { lightStages } from '../content/light-stages';
+
+  const root = document.querySelector<HTMLElement>('[data-light-timeline]');
+  if (root) {
+    const svg = root.querySelector<SVGSVGElement>('[data-light-timeline-field]');
+    const beam = svg?.querySelector<SVGPathElement>('[data-beam]');
+    const waves = svg?.querySelectorAll<SVGEllipseElement>('[data-wavefront]');
+    const detector = svg?.querySelector<SVGGElement>('[data-detector]');
+    if (beam && waves?.length === 5 && detector) {
+      mountNarrativeTimeline(root, 3, progress => {
+        const frame = lightFieldAt(progress);
+        set(beam, 'd', `M48 120 L${frame.beamEnd.toFixed(3)} 120`);
+        set(beam, 'opacity', frame.energy);
+        frame.wavefronts.forEach((wave, i) => {
+          set(waves[i], 'cx', wave.x);
+          set(waves[i], 'ry', wave.radius);
+          set(waves[i], 'opacity', wave.opacity);
+        });
+        set(detector, 'opacity', frame.detectorOpacity);
+        return lightStages.find(stage => stage.id === frame.stage)?.title ?? '';
+      });
+    }
+  }
+</script>
+
+<style>
+  .light-timeline { max-width: 720px; margin: 32px 0; padding: 20px; border: 1px solid var(--line); border-radius: 16px; }
+  .light-timeline h3 { margin: 0 0 12px; }
+  .light-timeline label { color: var(--muted); font-size: 14px; }
+  .light-timeline input { display: block; width: 100%; min-height: 44px; margin: 0; accent-color: var(--accent); }
+  .light-timeline input:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+  .stage-markers { display: flex; justify-content: space-between; gap: 4px; color: var(--muted); font-size: 12px; }
+  .timeline-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+  .timeline-controls button { color: var(--ink); cursor: pointer; }
+  .timeline-controls button:disabled { opacity: .55; cursor: default; }
+  .timeline-status { margin: 0; color: var(--chapter); font-variant-numeric: tabular-nums; }
+</style>

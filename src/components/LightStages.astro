@@ -1,4 +1,5 @@
 ---
+import LightTimeline from './LightTimeline.astro';
 import LightField from './LightField.astro';
 import { lightStages } from '../content/light-stages';
 ---
@@ -6,6 +7,7 @@ import { lightStages } from '../content/light-stages';
   <p class="eyebrow">LIGHT / FOUR MOVEMENTS</p>
   <h2 id="light-stages-title">光如何留下痕迹</h2>
   <p class="lead">沿着微光的旅程，展开四个叙事片段。这是艺术隐喻，而非物理实验或产品测量数据。</p>
+  <LightTimeline/>
   <ol>
     {lightStages.map((stage, index) => (
       <li>
