@@ -1,4 +1,5 @@
-import { Mesh, PlaneGeometry, ShaderMaterial, Color, Vector2, Vector4, Group, Points, BufferGeometry, Float32BufferAttribute, AdditiveBlending } from 'three';
+import { Mesh, PlaneGeometry, ShaderMaterial, Color, Vector2, Vector4, Group, Points, BufferGeometry, Float32BufferAttribute, DynamicDrawUsage, AdditiveBlending } from 'three';
+import {worldForm,worldLandmarkCount,writeWorldLandmarks} from './genesis-world';
 import { brandWorlds, cinemaLight, cinemaDepth, type LightRig } from './brand-world';
 import { worldVertex, worldFragment, cinemaDustVertex, cinemaDustFragment } from './shaders/brand-world';
 import type {CinemaFraming} from './brand-choreography';
@@ -12,7 +13,7 @@ export function createBrandEnvironment() {
     depthTest:false,depthWrite:false,toneMapped:false,
     uniforms:{
       uMode:{value:0},uNextMode:{value:0},uTransition:{value:0},uNextAccent:{value:new Color()},uNextTint:{value:new Color()},uRig:{value:new Vector4()},uProgress:{value:0},uAspect:{value:1},
-      uFraming:{value:new Vector4()},uLook:{value:new Vector2()},uDepth:{value:new Vector4()},uTint:{value:new Color()},uAccent:{value:new Color()},uCinema:{value:new Vector4()},
+      uForm:{value:new Vector4()},uNextForm:{value:new Vector4()},uFraming:{value:new Vector4()},uLook:{value:new Vector2()},uDepth:{value:new Vector4()},uTint:{value:new Color()},uAccent:{value:new Color()},uCinema:{value:new Vector4()},
     },
   });
   const root=new Group();
@@ -20,16 +21,14 @@ export function createBrandEnvironment() {
   sky.frustumCulled=false;
   sky.renderOrder=-100;
   root.add(sky);
-  // 固定三维槽位：深浅交错，避开中心主体，真实深度测试；无纹理或额外帧循环。
-  const positions:number[]=[],lights:number[]=[];
-  for(let i=0;i<56;i++){
-    const a=i*2.399963229728653,r=1.15+((i*17)%31)/30*1.65;
-    positions.push(Math.cos(a)*r,Math.sin(a)*r*.68,((i*13)%29)/28*3.4-1.7);
-    lights.push(.25+.75*((i*19)%37)/36);
-  }
+  // 六个世界共享 56 个真实三维场域标志，复用 GPU 缓冲区及原有深度测试。
+  const positions=new Float32Array(worldLandmarkCount*3),lights:number[]=[];
+  for(let i=0;i<worldLandmarkCount;i++)lights.push(.25+.75*((i*19)%37)/36);
   const dustGeometry=new BufferGeometry();
-  dustGeometry.setAttribute('position',new Float32BufferAttribute(positions,3));
+  const landmarks=new Float32BufferAttribute(positions,3).setUsage(DynamicDrawUsage);
+  dustGeometry.setAttribute('position',landmarks);
   dustGeometry.setAttribute('aLight',new Float32BufferAttribute(lights,1));
+  let landmarkKey='';
   const dustMaterial=new ShaderMaterial({vertexShader:cinemaDustVertex,fragmentShader:cinemaDustFragment,transparent:true,depthTest:true,depthWrite:false,blending:AdditiveBlending,
     uniforms:{uRatio:{value:1},uFocus:{value:5.8},uDistance:{value:5.8},uCinema:material.uniforms.uCinema,uFraming:material.uniforms.uFraming,uTint:{value:new Color()}}});
   const dust=new Points(dustGeometry,dustMaterial);dust.frustumCulled=false;root.add(dust);
@@ -54,6 +53,14 @@ export function createBrandEnvironment() {
       u.uAspect.value=aspect;
       const progress=frame.fusion?1:frame.progress;
       u.uProgress.value=progress;
+      const targetKind=frame.fusion?.kind;
+      u.uForm.value.set(...worldForm(frame.kind,progress));
+      u.uNextForm.value.set(...worldForm(targetKind??frame.kind,targetKind?1:progress));
+      const geometryKey=frame.kind+':'+progress+'>'+targetKind+':'+transition;
+      if(landmarkKey!==geometryKey){
+        writeWorldLandmarks(landmarks.array as Float32Array,frame.kind,progress,targetKind,transition);
+        landmarks.needsUpdate=true;landmarkKey=geometryKey;
+      }
       u.uTransition.value=transition;
       u.uRig.value.set(...rig);
       u.uFraming.value.set(...framing);
@@ -69,7 +76,7 @@ export function createBrandEnvironment() {
       dustMaterial.uniforms.uFocus.value=focus;
       dustMaterial.uniforms.uDistance.value=distance;
       dustMaterial.uniforms.uRatio.value=ratio;
-      dust.rotation.set(frame.y*.08,frame.x*.12,(brandWorlds[frame.kind].mode+(u.uNextMode.value-brandWorlds[frame.kind].mode)*transition)*.16);
+      dust.rotation.set(frame.y*.08,frame.x*.12,0);
       dust.position.x=frame.x*.12;dust.position.y=-frame.y*.08;
       u.uLook.value.set(frame.x,frame.y);
     },

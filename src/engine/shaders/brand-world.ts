@@ -16,6 +16,8 @@ uniform vec4 uRig;
 uniform float uProgress;
 uniform float uAspect;
 uniform vec2 uLook;
+uniform vec4 uForm;
+uniform vec4 uNextForm;
 uniform vec4 uFraming;
 uniform vec4 uDepth;
 uniform vec3 uTint;
@@ -44,7 +46,9 @@ float star(vec2 p,float density){
 float glow(float d,float width){
   return exp(-abs(d)/width);
 }
-vec2 pattern(float mode,vec2 q,float progress,vec3 accent,out vec3 spectral){
+vec3 pattern(float mode,vec2 q,float progress,vec4 form,vec3 accent,out vec3 spectral){
+  q/=form.x;
+  float relief=0.0;
   float r=length(q);
   float angle=atan(q.y,q.x+0.0001);
   float field=0.0,detail=0.0;
@@ -57,6 +61,10 @@ vec2 pattern(float mode,vec2 q,float progress,vec3 accent,out vec3 spectral){
     float arms=pow(.5+.5*cos(2.0*a-rad*8.5+progress*1.9),3.0);
     field=glow(rad-.79,.22)*(.22+.78*arms)*smoothstep(.12,.45,rad);
     detail=glow(rad-1.09,.035)*(.18+.82*arms);
+    // 偏心吸积地层：暗核之外形成有厚度的弧形地貌。
+    float strata=rad+.10*sin(a*2.0-progress*2.0);
+    relief=smoothstep(.54,.70,strata)*(1.0-smoothstep(1.28,1.65,strata))*(.25+.75*arms);
+    relief*=.55+.45*cos(strata*16.0-form.y*4.0);
   }else if(mode<1.5){
     // 光：扇面光谱及斜向焦散条带，形成真正不同的光场布局。
     float x=q.x+1.35;
@@ -66,12 +74,19 @@ vec2 pattern(float mode,vec2 q,float progress,vec3 accent,out vec3 spectral){
     field=fan*(.48+.38*pow(.5+.5*ray,5.0))*glow(q.x,.94);
     detail=fan*pow(.5+.5*ray,12.0);
     spectral=mix(accent,vec3(.27,.47,.92),smoothstep(-.3,.35,q.y+.22*q.x));
+    // 光之海：尺度分层的棱晶截面，与扇面色散场相交。
+    vec2 cell=abs(fract(vec2(q.x+.36*q.y,q.y)*vec2(2.4,1.8)+.5)-.5);
+    float facet=max(cell.x*.9+cell.y*.5,cell.y);
+    relief=(1.0-smoothstep(.28,.46,facet))*smoothstep(.08,.40,abs(q.y))*fan*(.4+.6*form.y);
   }else if(mode<2.5){
     // 时间：多重斜置光学切片，间隔随进度收紧。
     vec2 s=vec2(q.x+.38*q.y,q.y-.15*q.x);
     float slots=abs(fract((s.x+progress*.16)*(3.3+progress*1.2))-.5);
     field=glow(slots,.13)*exp(-s.y*s.y*2.3)*glow(s.x,1.0);
     detail=glow(slots,.025)*exp(-s.y*s.y*3.8);
+    // 连续时窗：斜置、嵌套的实心层面，沿时间轴展开。
+    float slab=max(slots*2.4,abs(s.y+sin(s.x*2.0)*.12)/( .52+form.y*.28));
+    relief=(1.0-smoothstep(.72,.92,slab))*(.3+.7*glow(slots,.22))*glow(s.x,1.35);
   }else if(mode<3.5){
     // 空间：两组弯曲织纹互相穿越，渐进形成连续表面。
     vec2 w=q+vec2(sin(q.y*3.8+progress*1.7),sin(q.x*3.2-progress*1.5))*.15;
@@ -79,11 +94,19 @@ vec2 pattern(float mode,vec2 q,float progress,vec3 accent,out vec3 spectral){
     float b=glow(abs(fract(w.y*4.4)-.5),.065);
     field=(a+b)*.30*exp(-r*r*.9);
     detail=a*b*exp(-r*r*1.4);
+    // 折叠维度：弯曲的交错宽织带，而非单纯发光网格。
+    float warp=sin(w.x*13.8),weft=sin(w.y*13.8);
+    relief=(smoothstep(.10,.72,abs(warp))*smoothstep(.05,.65,abs(weft)))*exp(-r*r*.58);
+    relief*=.40+.60*smoothstep(-.3,.3,warp*weft+form.y-.4);
   }else if(mode<4.5){
     // 意识：三个信号分支围绕中央留白，避免具象脑部图形。
     float branch=pow(.5+.5*cos(angle*3.0+r*1.8-progress*.9),10.0);
     field=branch*glow(r-.78,.52)*smoothstep(.14,.48,r);
     detail=branch*glow(r-.95,.045);
+    // 可能性穹室：七向腔体从中心生成，外缘沿决策方向偏转。
+    float chamber=r*(.83+.17*cos(angle*7.0-progress));
+    relief=smoothstep(.35,.55,chamber)*(1.0-smoothstep(.98,1.34,chamber));
+    relief*=.28+.72*pow(.5+.5*cos(angle*7.0-r*2.2+form.y*2.0),2.0);
   }else{
     // 连接：两座独立星云和一条逐渐建立的窄桥。
     float a=length((q-vec2(-.64,.15))*vec2(1,1.5));
@@ -91,18 +114,22 @@ vec2 pattern(float mode,vec2 q,float progress,vec3 accent,out vec3 spectral){
     float bridge=glow(q.y+.23*q.x,.045+.07*progress)*(1.0-smoothstep(.38,.9,abs(q.x)));
     field=glow(a-.25,.28)*.7+glow(b-.25,.28)*.7+bridge*.48*progress;
     detail=glow(a-.43,.025)*.4+glow(b-.43,.025)*.4+bridge*progress;
+    // 双星领地：独立环状壳层与连接面，连通后才生成桥面。
+    float shell=glow(a-.61,.17)+glow(b-.61,.17);
+    float deck=glow(q.y+.23*q.x,.19)*(1.0-smoothstep(.52,.86,abs(q.x)));
+    relief=shell*.58+deck*form.y*progress*.45;
   }
-  return vec2(field,detail);
+  return vec3(field,detail,relief*form.z*form.w);
 }
 void main(){
   vec2 uv=vUv*2.0-1.0;
   vec2 q=(uv-uFraming.xy)*vec2(max(1.0,uAspect),max(1.0,1.0/uAspect));
   q+=uLook*vec2(.10,-.08);
   vec3 spectral;
-  vec2 shape=pattern(uMode,q,uProgress,uAccent,spectral);
+  vec3 shape=pattern(uMode,q,uProgress,uForm,uAccent,spectral);
   if(uTransition>0.0){
     vec3 other;
-    vec2 target=pattern(uNextMode,q,1.0,uNextAccent,other);
+    vec3 target=pattern(uNextMode,q,1.0,uNextForm,uNextAccent,other);
     shape=mix(shape,target,uTransition);
     spectral=mix(spectral,other,uTransition);
   }
@@ -134,6 +161,8 @@ void main(){
   float fade=(1.0-smoothstep(.74,1.0,abs(uv.x)))*(1.0-smoothstep(.73,1.0,abs(uv.y)));
   vec3 color=vec3(.006,.010,.022);
   color+=spectral*field*(.025+.08*cloud)+tint*detail*.037;
+  // 场域实体色面保留中央主雕塑留白，避免遮盖主体及提高全屏亮度。
+  color+=mix(spectral,tint,.46)*shape.z*(.10+.13*farCloud)*surround;
   color+=accent*distantAir*.012*vignette+tint*(farStars*(1.0-uFraming.z*.30)+nearStars)*.22;
   color+=spectral*veil*.15+mix(spectral,tint,.36)*halation*.085;
   color+=mix(spectral,tint,.24)*depthVeil*.11+mix(tint,vec3(.88,.94,1.0),.34)*scatterBand*.065;

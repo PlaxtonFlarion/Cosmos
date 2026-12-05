@@ -5,7 +5,7 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
   test.setTimeout(210_000);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.addInitScript(()=>{
-    window.brandContexts=0;window.brandDraws=0;window.brandPointDraws=0;window.cinemaPointDraws=0;window.brandTrailDraws=0;window.deformationUniforms=[];window.depthUniforms=[];window.rigUniforms=[];window.machiningAttributes=0;window.framingUniforms=[];window.lifeUniforms=[];window.generationUniforms=[];window.packedAttributes=[];
+    window.brandContexts=0;window.brandDraws=0;window.brandPointDraws=0;window.cinemaPointDraws=0;window.brandTrailDraws=0;window.deformationUniforms=[];window.depthUniforms=[];window.rigUniforms=[];window.machiningAttributes=0;window.framingUniforms=[];window.lifeUniforms=[];window.generationUniforms=[];window.packedAttributes=[];window.worldForms=[];
     const names=new WeakMap();
     const locate=WebGL2RenderingContext.prototype.getUniformLocation;
     WebGL2RenderingContext.prototype.getUniformLocation=function(program,name){const location=locate.call(this,program,name);if(location&&this.canvas.classList.contains('brand-webgl'))names.set(location,name);return location;};
@@ -16,6 +16,7 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
       if(location&&names.get(location)==='uDepth')window.depthUniforms.push([x,y,z,w]);
       if(location&&names.get(location)==='uRig')window.rigUniforms.push([x,y,z,w]);
       if(location&&names.get(location)==='uFraming')window.framingUniforms.push([x,y,z,w]);
+      if(location&&names.get(location)==='uForm')window.worldForms.push([x,y,z,w]);
       if(location&&names.get(location)==='uLife')window.lifeUniforms.push([x,y,z,w]);
       return uniform4.call(this,location,x,y,z,w);
     };
@@ -60,7 +61,7 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
     await expect.poll(()=>page.evaluate(()=>window.brandPointDraws)).toBeGreaterThan(beforePoints);
     await host.screenshot({path:testInfo.outputPath(slug+'-origin-sculpture.png')});
     const beforeTrails=await page.evaluate(()=>window.brandTrailDraws);
-    await page.evaluate(()=>{window.deformationUniforms.length=0;window.depthUniforms.length=0;window.framingUniforms.length=0;window.lifeUniforms.length=0;window.generationUniforms.length=0;});
+    await page.evaluate(()=>{window.deformationUniforms.length=0;window.depthUniforms.length=0;window.framingUniforms.length=0;window.lifeUniforms.length=0;window.generationUniforms.length=0;window.worldForms.length=0;});
     await slider.fill(String(Number(await slider.getAttribute('max'))/2));
     await host.scrollIntoViewIfNeeded();
     await expect(host).toHaveAttribute('data-brand-phase','0.500');
@@ -71,6 +72,7 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
     await expect.poll(()=>page.evaluate(()=>window.rigUniforms.some(([x,y,z,fill])=>Math.abs(Math.hypot(x,y,z)-1)<.001&&fill>0))).toBe(true);
     await expect.poll(()=>page.evaluate(()=>window.framingUniforms.some(([x,y,aperture,foreground])=>Math.abs(x)<=.18&&Math.abs(y)>.005&&aperture>0&&foreground>0))).toBe(true);
     await expect.poll(()=>page.evaluate(()=>window.lifeUniforms.some(([phase,strength,bands,direction])=>phase>0&&strength>.1&&bands>=2&&Math.abs(direction)===1))).toBe(true);
+    await expect.poll(()=>page.evaluate(()=>window.worldForms.some(([scale,spread,depth,light])=>scale>.8&&spread>.2&&depth>.6&&light>.5))).toBe(true);
     await host.screenshot({path:testInfo.outputPath(slug+'-formation-sculpture.png')});
     const formedPointDraws=await page.evaluate(()=>window.cinemaPointDraws);
     await page.evaluate(()=>{window.deformationUniforms.length=0;window.lifeUniforms.length=0;window.generationUniforms.length=0;});
