@@ -45,14 +45,29 @@ const isOrder=slug==='appserver';
       <div class="engineering-graph">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
           <defs><marker id={arrow} markerWidth="3" markerHeight="3" refX="2.5" refY="1.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L3 1.5 L0 3Z" fill="#9bb5d8"/></marker></defs>
-          {isOrder && <g data-causal-orbits fill="none" stroke="currentColor" stroke-opacity=".17" vector-effect="non-scaling-stroke">
-          <ellipse cx="50" cy="50" rx="37" ry="33" stroke-width=".45"/><ellipse cx="50" cy="50" rx="30" ry="27" stroke-width=".35" stroke-dasharray="1 2"/><ellipse cx="50" cy="50" rx="18" ry="16" stroke-width=".4"/><circle cx="50" cy="50" r="4" stroke-width=".5"/>
-          <path d="M50 30V70 M30 50H70" stroke-width=".3" stroke-dasharray="1 2"/>
-        </g>}
-          {topology.edges.map(([from,to])=><path class="engineering-edge" data-engineering-edge={edgeKey(from,to)} d={topologyPath(topology.positions[from],topology.positions[to])} marker-end={'url(#'+arrow+')'} vector-effect="non-scaling-stroke"/>)}
+          {isOrder && <>
+            <defs><radialGradient id="causal-well"><stop stop-color="#9db9e8" stop-opacity=".19"/><stop offset="1" stop-color="#101b2a" stop-opacity="0"/></radialGradient></defs>
+            <g data-causal-orbits fill="none" stroke="currentColor">
+              <ellipse cx="50" cy="50" rx="41" ry="44" stroke-opacity=".12" stroke-width=".3"/>
+              <ellipse cx="50" cy="50" rx="30" ry="32" stroke-opacity=".25" stroke-width=".3" stroke-dasharray=".3 1.6"/>
+              <ellipse cx="50" cy="50" rx="22" ry="24" fill="url(#causal-well)" stroke-opacity=".22" stroke-width=".3"/>
+              {[0,1,2,3,4,5,6,7,8,9,10,11].map(i=><path d={`M${50+Math.cos(i*Math.PI/6)*39} ${50+Math.sin(i*Math.PI/6)*42} l${Math.cos(i*Math.PI/6)*2} ${Math.sin(i*Math.PI/6)*2}`} stroke-opacity=".5" stroke-width=".35"/>)}
+            </g>
+          </>}
+          {topology.edges.map(([from,to])=><>
+            <path class="engineering-edge" data-engineering-edge={edgeKey(from,to)} d={topologyPath(topology.positions[from],topology.positions[to])} marker-end={'url(#'+arrow+')'} vector-effect="non-scaling-stroke"/>
+            {isOrder && <path data-causal-pulse={edgeKey(from,to)} d={topologyPath(topology.positions[from],topology.positions[to])} pathLength="100" stroke="#f2f7ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 94" stroke-dashoffset="-94" fill="none" visibility="hidden" vector-effect="non-scaling-stroke"/>}
+          </>)}
+          {isOrder && <g pointer-events="none">
+            <ellipse cx="50" cy="50" rx="10" ry="10.5" fill="#0b1625" stroke="#adc5e8" stroke-width=".35"/>
+            <ellipse cx="50" cy="50" rx="12" ry="12.5" fill="none" stroke="#adc5e8" stroke-opacity=".5" stroke-width=".25" stroke-dasharray="1 2"/>
+            <text x="50" y="47" text-anchor="middle" fill="#aab5c9" font-size="2.7">EFFECTS</text>
+            <text data-causal-count x="50" y="55" text-anchor="middle" fill="#e9edf6" font-size="7">{initial.metrics[0].value}</text>
+          </g>}
         </svg>
         {lesson.nodes.map((name,i)=><button type="button" data-engineering-node={i} data-node-title={name} data-node-role={notes[i][0]} data-node-note={notes[i][1]} data-node-invariant={notes[i][2]} class:list={['engineering-graph-node',{'is-active':i===0}]} style={`left:${topology.positions[i][0]}%;top:${topology.positions[i][1]}%`} aria-pressed={i===0?'true':'false'} disabled><span class="engineering-node-index">{String(i+1).padStart(2,'0')}</span><span>{name}</span><strong data-engineering-state>{initial.nodes[i]}</strong></button>)}
       </div>
+      {isOrder && <p class="engineering-notice">轨道光点表示当前事件的演绎相位；中心数字为已提交效果次数，不是动画进度。图面回溯仅改变教学观察时刻，不撤销真实效果。</p>}
       <p class="engineering-route" data-engineering-route>等待初始事件；选中节点查看职责与观察边界。</p>
       <aside class="engineering-inspector" aria-label="节点检查器">
         <div><p class="eyebrow">NODE INSPECTOR</p><h3 data-inspector-title>{lesson.nodes[0]} · {notes[0][0]}</h3><p data-inspector-state>{initial.nodes[0]}</p></div>

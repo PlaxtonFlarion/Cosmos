@@ -6,7 +6,7 @@ type Edge = readonly [number,number];
 type Topology = { positions: readonly Point[]; edges: readonly Edge[] };
 /** 四个状态节点的教学拓扑各自独立，不代表真实产品部署架构。 */
 export const topologies = {
-  appserver: {positions:[[22,23],[78,23],[78,77],[22,77]],edges:[[0,1],[1,2],[2,3],[3,0],[0,2],[1,3]]},
+  appserver: {positions:[[50,17],[82,50],[50,83],[18,50]],edges:[[0,1],[1,2],[2,3],[3,0],[0,2],[1,3]]},
   memrix: {positions:[[22,23],[78,23],[22,77],[78,77]],edges:[[0,1],[1,2],[2,3],[3,1]]},
   framix: {positions:[[22,23],[22,77],[78,23],[78,77]],edges:[[0,1],[1,2],[1,3]]},
   fabric: {positions:[[22,23],[78,23],[78,77],[22,77]],edges:[[0,1],[1,2],[2,3]]},

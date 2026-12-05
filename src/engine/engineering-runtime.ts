@@ -22,6 +22,17 @@ export function mountEngineering(root:HTMLElement){
   const states=Array.from(root.querySelectorAll<HTMLElement>('[data-engineering-state]'));
   const nodes=Array.from(root.querySelectorAll<HTMLButtonElement>('[data-engineering-node]'));
   const edges=Array.from(root.querySelectorAll<SVGPathElement>('[data-engineering-edge]'));
+  const pulses=Array.from(root.querySelectorAll<SVGPathElement>('[data-causal-pulse]'));
+  const causalCount=root.querySelector('[data-causal-count]');
+  // 仅视觉相位连续变化；任务效果仍由原有离散事件模型决定。
+  function phase(value:number,animate=false){
+    for(const pulse of pulses){
+      pulse.getAnimations().forEach(animation=>animation.cancel());
+      const offset=String(-94*value);
+      pulse.setAttribute('stroke-dashoffset',offset);
+      if(animate&&pulse.getAttribute('visibility')==='visible')pulse.animate([{strokeDashoffset:'0'},{strokeDashoffset:'-94'}],{duration:520,fill:'none'});
+    }
+  }
   const route=root.querySelector<HTMLElement>('[data-engineering-route]');
   const routeStatus=root.querySelector<HTMLElement>('[data-engineering-route-status]');
   const compare=root.querySelector<HTMLInputElement>('[data-engineering-compare]');
@@ -91,6 +102,9 @@ export function mountEngineering(root:HTMLElement){
       edge.classList.toggle('is-active',active);
       edge.classList.toggle('needs-attention',active&&selected.flow.attention);
     });
+    for(const pulse of pulses)pulse.setAttribute('visibility',selected.flow.edges.includes(pulse.dataset.causalPulse??'')?'visible':'hidden');
+    put(causalCount,f.metrics[0].value);
+    phase(1,playing&&!motion.matches);
     put(routeStatus,step===0?'等待事件':selected.flow.attention?'需关注 / 分支':'当前数据流');
     put(route,selected.flow.edges.length?selected.flow.edges.map(key=>{
       const [from,to]=key.split('-').map(Number);
@@ -131,7 +145,7 @@ export function mountEngineering(root:HTMLElement){
   }
   function pause(){
     if(timer!==undefined)window.clearTimeout(timer);
-    timer=undefined;playing=false;put(playButton,'运行');playButton.setAttribute('aria-pressed','false');
+    timer=undefined;playing=false;phase(1);put(playButton,'运行');playButton.setAttribute('aria-pressed','false');
   }
   function seek(value:number){pause();step=Math.max(0,Math.min(engineeringSteps,Math.round(value)));render();}
   function tick(){
@@ -156,14 +170,17 @@ export function mountEngineering(root:HTMLElement){
     if(!surface)return;
     const rect=surface.getBoundingClientRect();
     if(!rect.width)return;
-    const target=Math.max(0,Math.min(engineeringSteps,Math.round(((event.clientX-rect.left)/rect.width*480-24)/440*engineeringSteps)));
+    const raw=Math.max(0,Math.min(engineeringSteps,((event.clientX-rect.left)/rect.width*480-24)/440*engineeringSteps));
+    const target=Math.round(raw);
     if(target!==step)seek(target);else pause();
+    if(!motion.matches)phase(Math.max(0,Math.min(1,raw-target+.5)));
   }
   surface?.addEventListener('pointerdown',event=>{
     if(event.button!==0||event.pointerType==='touch')return;
     surface.setPointerCapture(event.pointerId);scrub(event);
   },{signal});
   surface?.addEventListener('pointermove',event=>{if(surface.hasPointerCapture(event.pointerId))scrub(event);},{signal});
+  surface?.addEventListener('lostpointercapture',()=>phase(1),{signal});
   select.addEventListener('change',()=>{scenario=select.value as Scenario;seek(0);},{signal});
   function syncSandbox(activate:boolean){
     pause();
