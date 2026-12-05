@@ -18,6 +18,7 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
   const detail=panel.querySelector<HTMLAnchorElement>('[data-space-detail]');
   const gallery=panel.querySelector<HTMLAnchorElement>('[data-space-gallery]');
   const stage=viewport,surface=canvas;
+  const origin=stage.querySelector<HTMLElement>('.space-center');
   const points=nodes.map((node,i)=>atlasPoint(Number(node.dataset.x),Number(node.dataset.y),i));
   const colors=nodes.map(node=>node.dataset.color??'#d6e2f8');
   const ctx=surface.getContext('2d');
@@ -110,11 +111,13 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
       node.style.zIndex=String(Math.round(20+point.depth*4)+(i===selected?30:0));
       node.style.setProperty('--star-size',Math.max(16,Math.min(30,22*point.perspective)).toFixed(1)+'px');
     });
+    if(origin){const point=projectAtlas([0,0,0],camera,w,h);origin.style.left=point.x.toFixed(2)+'px';origin.style.top=point.y.toFixed(2)+'px';}
     stage.dataset.cameraYaw=camera.yaw.toFixed(3);
     stage.dataset.cameraPitch=camera.pitch.toFixed(3);
     stage.dataset.spaceSelected=nodes[selected].dataset.spaceNode??'';
     stage.dataset.cameraFlight=flight?'active':'idle';
     stage.dataset.spaceTour=touring?'active':'idle';
+    if(flight?.leg!==undefined)stage.dataset.spaceLeg=String(flight.leg);else delete stage.dataset.spaceLeg;
     if(ctx){
       if(resize){surface.width=Math.round(w*ratio);surface.height=Math.round(h*ratio);}
       ctx.setTransform(ratio,0,0,ratio,0,0);
@@ -153,7 +156,7 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
   nodes.forEach((node,i)=>node.addEventListener('click',()=>select(i),{signal}));
   picks.forEach((node,i)=>node.addEventListener('click',()=>select(i),{signal}));
   for(const button of root.querySelectorAll<HTMLButtonElement>('[data-space-enter]')){
-    button.addEventListener('click',()=>onEnter?.(selected),{signal});
+    button.addEventListener('click',()=>{stopFlight();stopDrag();onEnter?.(selected);},{signal});
   }
   root.querySelector('[data-space-reset]')?.addEventListener('click',reset,{signal});
   tourButton?.addEventListener('click',beginTour,{signal});
@@ -181,12 +184,16 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
   },{signal});
   const resize=new ResizeObserver(()=>{if(stage.getClientRects().length)changed();});
   resize.observe(stage);
+  const visibility=new IntersectionObserver(entries=>{
+    if(!entries[0]?.isIntersecting&&(flight||drag)){stopFlight();stopDrag();}
+  });
+  visibility.observe(stage);
   motion.addEventListener('change',()=>{
     if(motion.matches&&flight){camera=flight.to;stopFlight();}
     if(tourButton)tourButton.textContent=motion.matches?'下一星域':'连续航行';
     changed();
   },{signal});
-  signal.addEventListener('abort',()=>{resize.disconnect();stopDrag();flight=undefined;},{once:true});
+  signal.addEventListener('abort',()=>{resize.disconnect();visibility.disconnect();stopDrag();flight=undefined;},{once:true});
   select(0,false);camera=atlasHome();
   if(tourButton){tourButton.hidden=false;tourButton.textContent=motion.matches?'下一星域':'连续航行';}
   changed();

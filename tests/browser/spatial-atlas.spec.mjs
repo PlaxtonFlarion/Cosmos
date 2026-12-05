@@ -89,11 +89,33 @@ test('连续空间航行依次经过星域，手动接管和减少动效停止�
   await expect(stage).toHaveAttribute('data-space-tour','idle');
   await expect(stage).toHaveAttribute('data-camera-flight','idle');
   await expect(tour).toHaveAttribute('aria-pressed','false');
+  await atlas.locator('[data-space-pick="framix"]').click();
   await tour.click();
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(stage).toHaveAttribute('data-space-tour','idle');
   await expect(tour).toHaveText('下一星域');
+  const current=await stage.getAttribute('data-space-selected');
+  const order=['appserver','memrix','framix','fabric','mind','aether'];
   await tour.click();
-  await expect(stage).toHaveAttribute('data-space-selected','fabric');
+  await expect(stage).toHaveAttribute('data-space-selected',order[(order.indexOf(current)+1)%order.length]);
   await expect(stage).toHaveAttribute('data-camera-flight','idle');
+});
+
+test('完整航行抵达末站，重新开启后离屏取消，原生入口指向当前目标',async({page},info)=>{
+  test.skip(info.project.name!=='桌面 Chromium','连续航线生命周期');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/atlas/');
+  const atlas=page.locator('[data-spatial-atlas]'),stage=atlas.locator('[data-space-stage]'),tour=atlas.locator('[data-space-tour]');
+  await stage.evaluate(node=>node.scrollIntoView({block:'center'}));
+  await tour.click();
+  await expect(stage).toHaveAttribute('data-space-leg','0',{timeout:8000});
+  await expect(stage).toHaveAttribute('data-space-leg','4',{timeout:15000});
+  await expect(stage).toHaveAttribute('data-space-tour','idle',{timeout:8000});
+  await expect(stage).toHaveAttribute('data-space-selected','aether');
+  await expect(atlas.locator('[data-space-gallery]')).toHaveAttribute('href','/?gallery=aether#voyage-aether');
+  await tour.click();
+  await expect(stage).toHaveAttribute('data-space-tour','active');
+  await page.locator('#sector-aether').evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));
+  await expect(stage).toHaveAttribute('data-space-tour','idle');
+  await expect(tour).toHaveAttribute('aria-pressed','false');
 });
