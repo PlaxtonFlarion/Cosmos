@@ -220,19 +220,25 @@ attribute float aStrength;
 varying vec3 vPosition;
 varying vec3 vView;
 varying vec2 vField;
+varying vec4 vClip;
 void main(){
   vec4 view=modelViewMatrix*vec4(position,1.0);
   vPosition=position;vView=view.xyz;vField=vec2(aAcross,aStrength);
-  gl_Position=projectionMatrix*view;
+  vClip=projectionMatrix*view;
+  gl_Position=vClip;
 }
 `;
 export const structureFragment = `
 uniform vec3 uTint;
 uniform vec4 uRig;
 uniform vec4 uCinema;
+uniform vec4 uProtection;
+uniform vec4 uArchitecture;
+uniform float uProgress;
 varying vec3 vPosition;
 varying vec3 vView;
 varying vec2 vField;
+varying vec4 vClip;
 void main(){
   if(vField.y<.002)discard;
   vec3 normal=cross(dFdx(vView),dFdy(vView));
@@ -242,9 +248,19 @@ void main(){
   float edge=pow(abs(vField.x*2.0-1.0),8.0);
   float ridge=pow(1.0-abs(vField.x*2.0-1.0),12.0);
   float grazing=pow(clamp(1.0-abs(dot(normal,normalize(-vView))),0.0,1.0),3.0);
-  float clear=smoothstep(.72,1.45,length(vPosition.xy));
-  float alpha=vField.y*(.045+.12*light+.12*edge+.055*ridge)*(.12+.88*clear);
-  vec3 color=mix(uTint,vec3(.78,.88,1.0),clamp(edge*.42+ridge*.20+grazing*.22,0.0,.85))*(.32+.68*light)*uCinema.x;
+  // 透视校正后的屏幕坐标，保护区随偏轴取景及观察缩放同步移动。
+  vec2 screen=vClip.xy/max(.0001,vClip.w);
+  float radius=length((screen-uProtection.xy)/uProtection.zw);
+  float clear=smoothstep(.68,1.35,radius);
+  float protection=mix(1.0,.10+.90*clear,.40+.60*smoothstep(.27,.66,uProgress));
+  // 解析微表面加工纹，远景以导数衰减，避免高频细节闪烁。
+  float phase=dot(vPosition,vec3(.72,.48,.35))*uArchitecture.x;
+  float grain=.5+.5*cos(phase);
+  float fine=1.0-smoothstep(.35,2.4,fwidth(phase));
+  float finish=1.0-(1.0-grain)*uArchitecture.y*fine*.38;
+  float shine=pow(light,2.0+8.0*uArchitecture.z);
+  float alpha=vField.y*(.05+.12*light+.12*edge+.045*ridge)*protection*uArchitecture.w;
+  vec3 color=mix(uTint,vec3(.78,.88,1.0),clamp(edge*.34+ridge*.16+grazing*.22+shine*uArchitecture.z*.24,0.0,.85))*(.34+.66*light)*finish*uCinema.x;
   gl_FragColor=vec4(color,alpha);
   #include <colorspace_fragment>
 }

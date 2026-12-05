@@ -122,7 +122,7 @@ export function createBrandRenderer(): BrandRenderer {
           camera.setViewOffset(w,h,offsetX,offsetY,w,h);
         }
         sculpture?.focus(optics.focus,framing[2]);sculpture?.light(rig);
-        environment.pose(frame,camera.aspect,optics.distance,optics.focus,dpr,rig,transition,framing);
+        environment.pose(frame,camera.aspect,optics.distance,optics.focus,dpr,rig,transition,framing,camera.projectionMatrix.elements[0],camera.projectionMatrix.elements[5]);
         drawnQuality=quality.name;
         const gpuMs=timing.begin(performance.now());
         let cpuMs:number|null=null;

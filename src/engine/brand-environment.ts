@@ -1,6 +1,7 @@
 import { Mesh, PlaneGeometry, ShaderMaterial, Color, Vector2, Vector4, Group, Points, BufferGeometry, Float32BufferAttribute, DynamicDrawUsage, AdditiveBlending, DoubleSide } from 'three';
 import {worldForm,worldLandmarkCount,writeWorldLandmarks} from './genesis-world';
 import {structureVertices,structureTopology,writeWorldStructure} from './genesis-structure';
+import {worldProtection,architectureMaterial} from './genesis-composition';
 import { brandWorlds, cinemaLight, cinemaDepth, type LightRig } from './brand-world';
 import { worldVertex, worldFragment, cinemaDustVertex, cinemaDustFragment, structureVertex, structureFragment } from './shaders/brand-world';
 import type {CinemaFraming} from './brand-choreography';
@@ -41,14 +42,15 @@ export function createBrandEnvironment() {
   shellGeometry.setAttribute('position',shellPositions);shellGeometry.setAttribute('aStrength',shellStrength);
   shellGeometry.setAttribute('aAcross',new Float32BufferAttribute(topology.across,1));shellGeometry.setIndex(Array.from(topology.index));
   const shellMaterial=new ShaderMaterial({vertexShader:structureVertex,fragmentShader:structureFragment,side:DoubleSide,transparent:true,depthWrite:false,depthTest:true,
-    uniforms:{uTint:dustMaterial.uniforms.uTint,uRig:material.uniforms.uRig,uCinema:material.uniforms.uCinema}});
+    uniforms:{uTint:dustMaterial.uniforms.uTint,uRig:material.uniforms.uRig,uCinema:material.uniforms.uCinema,uProgress:material.uniforms.uProgress,
+      uProtection:{value:new Vector4()},uArchitecture:{value:new Vector4()}}});
   shellMaterial.forceSinglePass=true;
   const shell=new Mesh(shellGeometry,shellMaterial);shell.frustumCulled=false;shell.renderOrder=-5;field.add(shell);
   let key='';
   const nextTint=new Color();
   return {
     root,
-    pose(frame:BrandFrame,aspect:number,distance:number,focus:number,ratio:number,rig:LightRig,transition:number,framing:CinemaFraming){
+    pose(frame:BrandFrame,aspect:number,distance:number,focus:number,ratio:number,rig:LightRig,transition:number,framing:CinemaFraming,projectionX:number,projectionY:number){
       const u=material.uniforms;
       const next=frame.kind+':'+frame.color+'>'+String(frame.fusion?.kind)+':'+String(frame.fusion?.color);
       if(next!==key){
@@ -66,6 +68,8 @@ export function createBrandEnvironment() {
       const progress=frame.fusion?1:frame.progress;
       u.uProgress.value=progress;
       const targetKind=frame.fusion?.kind;
+      shellMaterial.uniforms.uProtection.value.set(...worldProtection(framing,distance,projectionX,projectionY,progress));
+      shellMaterial.uniforms.uArchitecture.value.set(...architectureMaterial(frame.kind,targetKind,transition));
       u.uForm.value.set(...worldForm(frame.kind,progress));
       u.uNextForm.value.set(...worldForm(targetKind??frame.kind,targetKind?1:progress));
       const geometryKey=frame.kind+':'+progress+'>'+targetKind+':'+transition;
