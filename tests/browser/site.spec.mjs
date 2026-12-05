@@ -205,3 +205,31 @@ test.describe('AppServer 静态引力叙事', () => {
     }
   });
 });
+
+
+test.describe('AppServer 五阶段静态视觉', () => {
+  test.use({ javaScriptEnabled: false, reducedMotion: 'reduce' });
+  test('五个不同的星尘与轨道画面随阶段展开，无需渲染器', async ({ page }) => {
+    await page.goto('/macrocosm/appserver/');
+    const region = page.getByRole('region', { name: '秩序如何诞生' });
+    const fields = region.locator('svg[data-gravity-field]');
+    await expect(fields).toHaveCount(5);
+    const ids = ['chaos', 'gravity', 'order', 'disorder', 'reconstruction'];
+    for (let index = 0; index < ids.length; index++) {
+      const field = fields.nth(index);
+      await expect(field).toHaveAttribute('data-gravity-field', ids[index]);
+      await expect(field).toHaveAttribute('aria-hidden', 'true');
+      await expect(field.locator('ellipse')).toHaveCount([0, 2, 4, 1, 3][index]);
+      if (index > 0) {
+        await expect(field).toBeHidden();
+        await region.locator('summary').nth(index).click();
+      }
+      await expect(field).toBeVisible();
+      await expect(field.locator('circle')).toHaveCount(74);
+      const bounds = await field.boundingBox();
+      expect(bounds).not.toBeNull();
+      expect(bounds.x).toBeGreaterThanOrEqual(0);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize().width + 1);
+    }
+  });
+});

@@ -1,4 +1,5 @@
 ---
+import GravityField from './GravityField.astro';
 import { gravityStages } from '../content/gravity-stages';
 ---
 <section class="section gravity-stages" aria-labelledby="gravity-stages-title"><p class="eyebrow">GRAVITY / FIVE MOVEMENTS</p><h2 id="gravity-stages-title">秩序如何诞生</h2><p class="lead">展开五个叙事片段，观察从混沌到重建的变化。这是艺术隐喻，而非物理模拟。</p><ol>
@@ -6,6 +7,7 @@ import { gravityStages } from '../content/gravity-stages';
       <li>
         <details open={index === 0}>
           <summary>{String(index + 1).padStart(2, '0')} · {stage.title}</summary>
+          <GravityField stage={stage.id}/>
           <p>{stage.description}</p>
         </details>
       </li>
