@@ -8,6 +8,11 @@ void main(){
 `;
 export const worldFragment = `
 uniform float uMode;
+uniform float uNextMode;
+uniform float uTransition;
+uniform vec3 uNextAccent;
+uniform vec3 uNextTint;
+uniform vec4 uRig;
 uniform float uProgress;
 uniform float uAspect;
 uniform vec2 uLook;
@@ -38,57 +43,73 @@ float star(vec2 p,float density){
 float glow(float d,float width){
   return exp(-abs(d)/width);
 }
-void main(){
-  vec2 uv=vUv*2.0-1.0;
-  vec2 q=uv*vec2(max(1.0,uAspect),max(1.0,1.0/uAspect));
-  q+=uLook*vec2(.10,-.08);
+vec2 pattern(float mode,vec2 q,float progress,vec3 accent,out vec3 spectral){
   float r=length(q);
   float angle=atan(q.y,q.x+0.0001);
   float field=0.0,detail=0.0;
-  vec3 spectral=uAccent;
-  if(uMode<.5){
+  spectral=accent;
+  if(mode<.5){
     // 引力：倾斜吸积盘与双螺旋尘带，中央留出暗核。
     vec2 disk=vec2(q.x+q.y*.28,q.y*2.0-q.x*.34);
     float rad=length(disk);
     float a=atan(disk.y,disk.x+.0001);
-    float arms=pow(.5+.5*cos(2.0*a-rad*8.5+uProgress*1.9),3.0);
+    float arms=pow(.5+.5*cos(2.0*a-rad*8.5+progress*1.9),3.0);
     field=glow(rad-.79,.22)*(.22+.78*arms)*smoothstep(.12,.45,rad);
     detail=glow(rad-1.09,.035)*(.18+.82*arms);
-  }else if(uMode<1.5){
+  }else if(mode<1.5){
     // 光：扇面光谱及斜向焦散条带，形成真正不同的光场布局。
     float x=q.x+1.35;
-    float spread=.09+max(0.0,x)*(.22+.12*uProgress);
+    float spread=.09+max(0.0,x)*(.22+.12*progress);
     float fan=1.0-smoothstep(spread*.2,spread,abs(q.y+.24*q.x));
-    float ray=sin((q.y+.24*q.x)*23.0/(.45+x*x*.18)+uProgress*2.4);
+    float ray=sin((q.y+.24*q.x)*23.0/(.45+x*x*.18)+progress*2.4);
     field=fan*(.48+.38*pow(.5+.5*ray,5.0))*glow(q.x,.94);
     detail=fan*pow(.5+.5*ray,12.0);
-    spectral=mix(uAccent,vec3(.27,.47,.92),smoothstep(-.3,.35,q.y+.22*q.x));
-  }else if(uMode<2.5){
+    spectral=mix(accent,vec3(.27,.47,.92),smoothstep(-.3,.35,q.y+.22*q.x));
+  }else if(mode<2.5){
     // 时间：多重斜置光学切片，间隔随进度收紧。
     vec2 s=vec2(q.x+.38*q.y,q.y-.15*q.x);
-    float slots=abs(fract((s.x+uProgress*.16)*(3.3+uProgress*1.2))-.5);
+    float slots=abs(fract((s.x+progress*.16)*(3.3+progress*1.2))-.5);
     field=glow(slots,.13)*exp(-s.y*s.y*2.3)*glow(s.x,1.0);
     detail=glow(slots,.025)*exp(-s.y*s.y*3.8);
-  }else if(uMode<3.5){
+  }else if(mode<3.5){
     // 空间：两组弯曲织纹互相穿越，渐进形成连续表面。
-    vec2 w=q+vec2(sin(q.y*3.8+uProgress*1.7),sin(q.x*3.2-uProgress*1.5))*.15;
+    vec2 w=q+vec2(sin(q.y*3.8+progress*1.7),sin(q.x*3.2-progress*1.5))*.15;
     float a=glow(abs(fract(w.x*4.4)-.5),.065);
     float b=glow(abs(fract(w.y*4.4)-.5),.065);
     field=(a+b)*.30*exp(-r*r*.9);
     detail=a*b*exp(-r*r*1.4);
-  }else if(uMode<4.5){
+  }else if(mode<4.5){
     // 意识：三个信号分支围绕中央留白，避免具象脑部图形。
-    float branch=pow(.5+.5*cos(angle*3.0+r*1.8-uProgress*.9),10.0);
+    float branch=pow(.5+.5*cos(angle*3.0+r*1.8-progress*.9),10.0);
     field=branch*glow(r-.78,.52)*smoothstep(.14,.48,r);
     detail=branch*glow(r-.95,.045);
   }else{
     // 连接：两座独立星云和一条逐渐建立的窄桥。
     float a=length((q-vec2(-.64,.15))*vec2(1,1.5));
     float b=length((q-vec2(.64,-.15))*vec2(1,1.5));
-    float bridge=glow(q.y+.23*q.x,.045+.07*uProgress)*(1.0-smoothstep(.38,.9,abs(q.x)));
-    field=glow(a-.25,.28)*.7+glow(b-.25,.28)*.7+bridge*.48*uProgress;
-    detail=glow(a-.43,.025)*.4+glow(b-.43,.025)*.4+bridge*uProgress;
+    float bridge=glow(q.y+.23*q.x,.045+.07*progress)*(1.0-smoothstep(.38,.9,abs(q.x)));
+    field=glow(a-.25,.28)*.7+glow(b-.25,.28)*.7+bridge*.48*progress;
+    detail=glow(a-.43,.025)*.4+glow(b-.43,.025)*.4+bridge*progress;
   }
+  return vec2(field,detail);
+}
+void main(){
+  vec2 uv=vUv*2.0-1.0;
+  vec2 q=uv*vec2(max(1.0,uAspect),max(1.0,1.0/uAspect));
+  q+=uLook*vec2(.10,-.08);
+  vec3 spectral;
+  vec2 shape=pattern(uMode,q,uProgress,uAccent,spectral);
+  if(uTransition>0.0){
+    vec3 other;
+    vec2 target=pattern(uNextMode,q,1.0,uNextAccent,other);
+    shape=mix(shape,target,uTransition);
+    spectral=mix(spectral,other,uTransition);
+  }
+  float field=shape.x,detail=shape.y;
+  vec3 tint=mix(uTint,uNextTint,uTransition);
+  vec3 accent=mix(uAccent,uNextAccent,uTransition);
+  // 同一主光方向投影到环境光幕，软光范围随补光强度改变。
+  float wash=exp(-dot(q-uRig.xy*.65,q-uRig.xy*.65)*1.8);
   // 逆投影的远近层坐标采用不同视差，保持中景品牌光场的构图。
   vec2 farQ=q*uDepth.x-uLook*vec2(.078,-.06);
   vec2 nearQ=q*uDepth.y+uLook*vec2(.13,-.10);
@@ -107,10 +128,11 @@ void main(){
   float vignette=1.0-smoothstep(.58,1.42,length(uv*vec2(.93,.98)));
   float fade=(1.0-smoothstep(.74,1.0,abs(uv.x)))*(1.0-smoothstep(.73,1.0,abs(uv.y)));
   vec3 color=vec3(.006,.010,.022);
-  color+=spectral*field*(.025+.08*cloud)+uTint*detail*.037;
-  color+=uAccent*cloud*.009*vignette+uTint*(farStars+nearStars)*.22;
-  color+=spectral*veil*.15+mix(spectral,uTint,.36)*halation*.085;
-  color+=mix(spectral,uTint,.24)*depthVeil*.11+mix(uTint,vec3(.88,.94,1.0),.34)*scatterBand*.065;
+  color+=spectral*field*(.025+.08*cloud)+tint*detail*.037;
+  color+=accent*cloud*.009*vignette+tint*(farStars+nearStars)*.22;
+  color+=spectral*veil*.15+mix(spectral,tint,.36)*halation*.085;
+  color+=mix(spectral,tint,.24)*depthVeil*.11+mix(tint,vec3(.88,.94,1.0),.34)*scatterBand*.065;
+  color+=mix(accent,tint,.35)*wash*(.025+.055*uRig.w);
   color*=uCinema.x;
   color=color/(1.0+color*.36);
   float alpha=fade*(.45+.48*vignette);

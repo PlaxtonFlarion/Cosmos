@@ -1,5 +1,5 @@
 import { Mesh, PlaneGeometry, ShaderMaterial, Color, Vector2, Vector4, Group, Points, BufferGeometry, Float32BufferAttribute, AdditiveBlending } from 'three';
-import { brandWorlds, cinemaLight, cinemaDepth } from './brand-world';
+import { brandWorlds, cinemaLight, cinemaDepth, type LightRig } from './brand-world';
 import { worldVertex, worldFragment, cinemaDustVertex, cinemaDustFragment } from './shaders/brand-world';
 import type { BrandFrame } from './brand-stage';
 
@@ -10,7 +10,7 @@ export function createBrandEnvironment() {
     vertexShader:worldVertex,fragmentShader:worldFragment,
     depthTest:false,depthWrite:false,toneMapped:false,
     uniforms:{
-      uMode:{value:0},uProgress:{value:0},uAspect:{value:1},
+      uMode:{value:0},uNextMode:{value:0},uTransition:{value:0},uNextAccent:{value:new Color()},uNextTint:{value:new Color()},uRig:{value:new Vector4()},uProgress:{value:0},uAspect:{value:1},
       uLook:{value:new Vector2()},uDepth:{value:new Vector4()},uTint:{value:new Color()},uAccent:{value:new Color()},uCinema:{value:new Vector4()},
     },
   });
@@ -30,29 +30,44 @@ export function createBrandEnvironment() {
   dustGeometry.setAttribute('position',new Float32BufferAttribute(positions,3));
   dustGeometry.setAttribute('aLight',new Float32BufferAttribute(lights,1));
   const dustMaterial=new ShaderMaterial({vertexShader:cinemaDustVertex,fragmentShader:cinemaDustFragment,transparent:true,depthTest:true,depthWrite:false,blending:AdditiveBlending,
-    uniforms:{uRatio:{value:1},uFocus:{value:5.8},uDistance:{value:5.8},uCinema:material.uniforms.uCinema,uTint:material.uniforms.uTint}});
+    uniforms:{uRatio:{value:1},uFocus:{value:5.8},uDistance:{value:5.8},uCinema:material.uniforms.uCinema,uTint:{value:new Color()}}});
   const dust=new Points(dustGeometry,dustMaterial);dust.frustumCulled=false;root.add(dust);
   let key='';
+  const nextTint=new Color();
   return {
     root,
-    pose(frame:BrandFrame,aspect:number,distance:number,focus:number,ratio:number){
+    pose(frame:BrandFrame,aspect:number,distance:number,focus:number,ratio:number,rig:LightRig,transition:number){
       const u=material.uniforms;
-      const next=frame.kind+':'+frame.color;
+      const next=frame.kind+':'+frame.color+'>'+String(frame.fusion?.kind)+':'+String(frame.fusion?.color);
       if(next!==key){
         const profile=brandWorlds[frame.kind];
         u.uMode.value=profile.mode;
         u.uTint.value.set(frame.color);
         u.uAccent.value.set(profile.accent);
+        const target=frame.fusion;
+        u.uNextMode.value=target?brandWorlds[target.kind].mode:profile.mode;
+        u.uNextTint.value.set(target?.color??frame.color);
+        u.uNextAccent.value.set(target?brandWorlds[target.kind].accent:profile.accent);
         key=next;
       }
       u.uAspect.value=aspect;
-      u.uProgress.value=frame.progress;
-      u.uCinema.value.set(...cinemaLight(frame.kind,frame.progress));
-      u.uDepth.value.set(...cinemaDepth(frame.kind,frame.progress,distance));
+      const progress=frame.fusion?1:frame.progress;
+      u.uProgress.value=progress;
+      u.uTransition.value=transition;
+      u.uRig.value.set(...rig);
+      const lighting=cinemaLight(frame.kind,progress),depth=cinemaDepth(frame.kind,progress,distance);
+      if(frame.fusion){
+        const nextLight=cinemaLight(frame.fusion.kind,1),nextDepth=cinemaDepth(frame.fusion.kind,1,distance);
+        for(let i=0;i<4;i++){lighting[i]+=(nextLight[i]-lighting[i])*transition;depth[i]+=(nextDepth[i]-depth[i])*transition;}
+      }
+      u.uCinema.value.set(...lighting);
+      u.uDepth.value.set(...depth);
+      nextTint.copy(u.uTint.value).lerp(u.uNextTint.value,transition);
+      dustMaterial.uniforms.uTint.value.copy(nextTint);
       dustMaterial.uniforms.uFocus.value=focus;
       dustMaterial.uniforms.uDistance.value=distance;
       dustMaterial.uniforms.uRatio.value=ratio;
-      dust.rotation.set(frame.y*.08,frame.x*.12,brandWorlds[frame.kind].mode*.16);
+      dust.rotation.set(frame.y*.08,frame.x*.12,(brandWorlds[frame.kind].mode+(u.uNextMode.value-brandWorlds[frame.kind].mode)*transition)*.16);
       dust.position.x=frame.x*.12;dust.position.y=-frame.y*.08;
       u.uLook.value.set(frame.x,frame.y);
     },

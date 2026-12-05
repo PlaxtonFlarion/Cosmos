@@ -5,7 +5,7 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
   test.setTimeout(210_000);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.addInitScript(()=>{
-    window.brandContexts=0;window.brandDraws=0;window.brandPointDraws=0;window.cinemaPointDraws=0;window.brandTrailDraws=0;window.deformationUniforms=[];window.depthUniforms=[];
+    window.brandContexts=0;window.brandDraws=0;window.brandPointDraws=0;window.cinemaPointDraws=0;window.brandTrailDraws=0;window.deformationUniforms=[];window.depthUniforms=[];window.rigUniforms=[];
     const names=new WeakMap();
     const locate=WebGL2RenderingContext.prototype.getUniformLocation;
     WebGL2RenderingContext.prototype.getUniformLocation=function(program,name){const location=locate.call(this,program,name);if(location&&this.canvas.classList.contains('brand-webgl'))names.set(location,name);return location;};
@@ -14,6 +14,7 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
     const uniform4=WebGL2RenderingContext.prototype.uniform4f;
     WebGL2RenderingContext.prototype.uniform4f=function(location,x,y,z,w){
       if(location&&names.get(location)==='uDepth')window.depthUniforms.push([x,y,z,w]);
+      if(location&&names.get(location)==='uRig')window.rigUniforms.push([x,y,z,w]);
       return uniform4.call(this,location,x,y,z,w);
     };
     const get=HTMLCanvasElement.prototype.getContext;
@@ -57,6 +58,7 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
     await expect.poll(()=>page.evaluate(()=>window.brandTrailDraws)).toBeGreaterThan(beforeTrails);
     await expect.poll(()=>page.evaluate(()=>window.deformationUniforms.some(v=>v>.1))).toBe(true);
     await expect.poll(()=>page.evaluate(()=>window.depthUniforms.some(([far,near,scatter,phase])=>far>1&&near<1&&scatter>0&&phase>.95))).toBe(true);
+    await expect.poll(()=>page.evaluate(()=>window.rigUniforms.some(([x,y,z,fill])=>Math.abs(Math.hypot(x,y,z)-1)<.001&&fill>0))).toBe(true);
     await host.screenshot({path:testInfo.outputPath(slug+'-formation-sculpture.png')});
     const formedPointDraws=await page.evaluate(()=>window.cinemaPointDraws);
     await page.evaluate(()=>window.deformationUniforms.length=0);

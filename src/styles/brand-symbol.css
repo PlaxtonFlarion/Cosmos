@@ -8,24 +8,21 @@
 .brand-body, .brand-articulation, .brand-counter, .brand-time-front { transform-box: view-box; transform-origin: 50% 50%; }
 .brand-symbol[data-brand-symbol="orbit"] .brand-articulation { transform: rotate(calc((var(--symbol-phase) - .5) * 42deg)); }
 .brand-symbol[data-brand-symbol="orbit"] .brand-counter { transform: rotate(calc((var(--symbol-phase) - .5) * -32deg)); }
-.brand-symbol[data-brand-symbol="light"] .brand-prism-rays { transform: rotate(calc((var(--symbol-phase) - .5) * 24deg)); opacity: calc(.55 + var(--symbol-phase) * .45); }
-.brand-symbol[data-brand-symbol="light"] .brand-prism { transform: rotate(calc((var(--symbol-phase) - .5) * -13deg)); }
-.brand-symbol[data-brand-symbol="time"] .brand-time-rear { transform: translate(calc((var(--symbol-phase) - .5) * 17px),calc((var(--symbol-phase) - .5) * -12px)); }
-.brand-symbol[data-brand-symbol="time"] .brand-time-front { transform: translate(calc((var(--symbol-phase) - .5) * -17px),calc((var(--symbol-phase) - .5) * 12px)); }
-.brand-symbol[data-brand-symbol="time"] .brand-time-trace { opacity: calc(.3 + var(--symbol-phase) * .7); }
-.brand-symbol[data-brand-symbol="space"] .brand-weave { transform: rotate(calc((var(--symbol-phase) - .5) * 29deg)) scale(calc(.9 + var(--symbol-phase) * .2)); }
-.brand-symbol[data-brand-symbol="space"] .brand-weave-front { transform: rotate(calc((var(--symbol-phase) - .5) * -22deg)); }
-.brand-symbol[data-brand-symbol="mind"] .brand-mind-branches { transform: rotate(calc((var(--symbol-phase) - .5) * 34deg)) scale(calc(1.1 - var(--symbol-phase) * .2)); }
-.brand-symbol[data-brand-symbol="mind"] .brand-mind-core { transform: scale(calc(.85 + var(--symbol-phase) * .3)); }
-.brand-symbol[data-brand-symbol="connection"] .brand-binary-left { transform: translateX(calc((var(--symbol-phase) - .5) * 14px)); }
-.brand-symbol[data-brand-symbol="connection"] .brand-binary-right { transform: translateX(calc((var(--symbol-phase) - .5) * -14px)); }
-.brand-symbol[data-brand-symbol="connection"] .brand-signal { stroke-dashoffset: calc(-42 * var(--symbol-phase)); }
+.brand-prism-rays { transform: rotate(calc((var(--symbol-phase) - .5) * 24deg)); opacity: calc(.55 + var(--symbol-phase) * .45); }
+.brand-prism { transform: rotate(calc((var(--symbol-phase) - .5) * -13deg)); }
+.brand-time-rear { transform: translate(calc((var(--symbol-phase) - .5) * 17px),calc((var(--symbol-phase) - .5) * -12px)); }
+.brand-time-front { transform: translate(calc((var(--symbol-phase) - .5) * -17px),calc((var(--symbol-phase) - .5) * 12px)); }
+.brand-time-trace { opacity: calc(.3 + var(--symbol-phase) * .7); }
+.brand-weave { transform: rotate(calc((var(--symbol-phase) - .5) * 29deg)) scale(calc(.9 + var(--symbol-phase) * .2)); }
+.brand-weave-front { transform: rotate(calc((var(--symbol-phase) - .5) * -22deg)); }
+.brand-mind-branches { transform: rotate(calc((var(--symbol-phase) - .5) * 34deg)) scale(calc(1.1 - var(--symbol-phase) * .2)); }
+.brand-mind-core { transform: scale(calc(.85 + var(--symbol-phase) * .3)); }
+.brand-binary-left { transform: translateX(calc((var(--symbol-phase) - .5) * 14px)); }
+.brand-binary-right { transform: translateX(calc((var(--symbol-phase) - .5) * -14px)); }
+.brand-signal { stroke-dashoffset: calc(-42 * var(--symbol-phase)); }
 @media (prefers-reduced-motion: no-preference) {
   /* 仅在静态目录的主动悬停/焦点时活动；旅程的姿态直接受输入控制，不叠加 CSS 延迟。 */
-  .chapter .brand-symbol { transition: --symbol-phase 180ms cubic-bezier(.2,.8,.2,1); }
-  .chapter:hover .brand-symbol, .chapter:focus-visible .brand-symbol { --symbol-phase: .86; }
-  .chapter .brand-body { transition: transform 160ms cubic-bezier(.2,.8,.2,1); }
-  .chapter:hover .brand-body, .chapter:focus-visible .brand-body { transform: scale(1.08) rotate(-5deg); }
+  .chapter .brand-symbol { transition: --symbol-phase 180ms ease-out; }
 }
 @media (prefers-reduced-motion: reduce) {
   .brand-symbol { --symbol-phase: .5 !important; }
@@ -46,7 +43,5 @@
   [data-motion-art][data-motion-ready] .scale-orbit{transform:rotate(calc(var(--motion-travel)*42deg + var(--motion-x)*12deg)) scaleX(calc(.88 + var(--motion-phase)*.12));}
   [data-motion-art][data-motion-ready] .scale-horizon{transform:translateY(calc(var(--motion-travel)*-12px)) rotate(calc(-12deg + var(--motion-travel)*16deg));}
   .chapter:focus-visible :is(.scale-mark,.chapter-art)[data-motion-art][data-motion-ready]>.brand-symbol,.scale-portal:focus-within :is(.scale-mark,.chapter-art)[data-motion-art][data-motion-ready]>.brand-symbol{--symbol-phase:.94;}
-  .chapter-index .chapter-index-enter span{display:inline-block;transition:transform 120ms ease-out;}
-  .chapter-index .chapter:hover .chapter-index-enter span,.chapter-index .chapter:focus-visible .chapter-index-enter span{transform:translate(3px,-3px);}
   .action:active{transform:scale(.98);}
 }
