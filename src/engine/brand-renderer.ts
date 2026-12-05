@@ -3,7 +3,8 @@ import { WebGLRenderer, Scene, PerspectiveCamera } from 'three';
 import { createBrandEnvironment } from './brand-environment';
 import { createBrandCache } from './brand-cache';
 import { createSculpture, type Sculpture } from './brand-sculptures';
-import { pixelRatio } from './render-policy';
+import { adaptiveQuality } from './render-policy';
+import {createGpuTiming} from './gpu-timing';
 import {cinemaRig,blendRig} from './brand-world';
 import { brandOptics } from './brand-choreography';
 import type { BrandFrame, BrandRenderer } from './brand-stage';
@@ -16,6 +17,7 @@ export function createBrandRenderer(): BrandRenderer {
   canvas.hidden = true;
   const renderer = new WebGLRenderer({ canvas, alpha:true, antialias:true, powerPreference:'low-power' });
   renderer.setClearColor(0x000000,0);
+  const quality=adaptiveQuality(),timing=createGpuTiming(renderer.getContext() as WebGL2RenderingContext);
   renderer.debug.checkShaderErrors = true;
   let failed = false;
   renderer.debug.onShaderError = () => { failed = true; };
@@ -37,7 +39,7 @@ export function createBrandRenderer(): BrandRenderer {
   let width = 0, height = 0, ratio = 0;
   let lost = false, disposed = false;
   function hide() {
-    if (active) { delete active.host.dataset.brandReady; delete active.host.dataset.brandPhase; delete active.host.dataset.brandWorld; delete active.host.dataset.brandFusion; }
+    if (active) { delete active.host.dataset.brandReady; delete active.host.dataset.brandPhase; delete active.host.dataset.brandWorld; delete active.host.dataset.brandFusion; delete active.host.dataset.brandQuality; }
     canvas.hidden = true;
   }
   function detachModel() {
@@ -49,6 +51,8 @@ export function createBrandRenderer(): BrandRenderer {
     model = '';
   }
   function clearModel() { detachModel(); cache.clear(); }
+  let drawnQuality=quality.name;
+  const qualityNamesForRatio=()=>drawnQuality;
   function draw(frame: BrandFrame) {
     if (lost || failed || disposed) return;
     try {
@@ -56,6 +60,7 @@ export function createBrandRenderer(): BrandRenderer {
       const sourceKey=frame.kind+':'+frame.color;
       const key=target?sourceKey+'>'+target.kind+':'+target.color:sourceKey;
       if(model!==key){
+        timing.reset();quality.reset();
         detachModel();
         if(target){
           pair=[cache.get(sourceKey),cache.get(target.kind+':'+target.color)];
@@ -70,12 +75,12 @@ export function createBrandRenderer(): BrandRenderer {
       }
       if (canvas.parentElement !== frame.host) frame.host.append(canvas);
       const w = Math.max(1,Math.round(frame.width)), h = Math.max(1,Math.round(frame.height));
-      const dpr = Math.min(1.5,pixelRatio(w,h,devicePixelRatio));
+      const dpr = quality.ratio(w,h,devicePixelRatio);
       if (w !== width || h !== height || dpr !== ratio) {
+        if(w!==width||h!==height){quality.reset();timing.reset();}
         renderer.setPixelRatio(dpr);
         renderer.setSize(w,h,false);
         camera.aspect = w/h;
-        // 横屏保持标识高度，窄屏按短边取景，避免模型被裁切。
         camera.updateProjectionMatrix();
         width=w; height=h; ratio=dpr;
       }
@@ -104,7 +109,12 @@ export function createBrandRenderer(): BrandRenderer {
         }
         sculpture?.focus(optics.focus);sculpture?.light(rig);
         environment.pose(frame,camera.aspect,optics.distance,optics.focus,dpr,rig,transition);
-        renderer.render(scene,camera);
+        drawnQuality=quality.name;
+        const gpuMs=timing.begin(performance.now());
+        let cpuMs:number|null=null;
+        try{renderer.render(scene,camera);}finally{cpuMs=timing.end(performance.now());}
+        const ms=gpuMs??cpuMs;
+        if(ms!==null&&quality.sample(ms)){timing.reset();}
         if (failed) throw new Error('标识 Shader 编译失败');
         last=signature;
       }
@@ -112,14 +122,17 @@ export function createBrandRenderer(): BrandRenderer {
       frame.host.dataset.brandReady='';
       frame.host.dataset.brandPhase = frame.progress.toFixed(3);
       frame.host.dataset.brandWorld = frame.kind;
+      frame.host.dataset.brandQuality=qualityNamesForRatio();
+      canvas.dataset.renderQuality=qualityNamesForRatio();
+      canvas.dataset.renderTiming=timing.source;
       if(target)frame.host.dataset.brandFusion=frame.kind+'-'+target.kind;
     } catch (error) {
       console.warn('三维标识绘制失败，保留矢量标识。',error);
       dispose();
     }
   }
-  const onLost = (event: Event) => {event.preventDefault(); lost=true; hide();};
-  const onRestored = () => {lost=false; last=''; width=0; if (active) draw(active);};
+  const onLost = (event: Event) => {event.preventDefault(); lost=true; timing.reset();quality.reset();hide();};
+  const onRestored = () => {lost=false; timing.reset();quality.reset();last=''; width=0; if (active) draw(active);};
   canvas.addEventListener('webglcontextlost',onLost);
   canvas.addEventListener('webglcontextrestored',onRestored);
   function dispose() {
@@ -131,6 +144,7 @@ export function createBrandRenderer(): BrandRenderer {
     if(fusion){scene.remove(fusion.root);fusion.dispose();}
     canvas.removeEventListener('webglcontextlost',onLost);
     canvas.removeEventListener('webglcontextrestored',onRestored);
+    timing.dispose();
     renderer.dispose();
     canvas.remove();
     active=null;
@@ -140,7 +154,7 @@ export function createBrandRenderer(): BrandRenderer {
       if (disposed) return;
       if (!frame || frame.host !== active?.host) { hide(); last=''; }
       active=frame;
-      if (!frame) { clearModel(); return; }
+      if (!frame) { timing.reset();quality.reset();clearModel(); return; }
       draw(frame);
     },
     dispose,

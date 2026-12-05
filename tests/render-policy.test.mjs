@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canDraw, canAnimate, pixelRatio, frameDelta, MAX_BUFFER_PIXELS } from '../src/engine/render-policy.ts';
+import { canDraw, canAnimate, pixelRatio, frameDelta, MAX_BUFFER_PIXELS, adaptiveQuality, qualityScales } from '../src/engine/render-policy.ts';
 
 const ready = { disposed:false, contextLost:false, inViewport:true, documentHidden:false, suspended:false, reducedMotion:false };
 test('正常场景可绘制及播放动画；减少动态效果时仅允许静态绘制', () => {
@@ -30,4 +30,27 @@ test('时钟处理首帧、时间倒退及长时间间隔', () => {
   assert.equal(frameDelta(100,10000),0.05);
   assert.equal(frameDelta(200,100),0);
   assert.equal(frameDelta(NaN,100),0);
+});
+
+test('画质滞回、连续慢帧降级、较长稳定快帧恢复，像素预算不突破',()=>{
+  const q=adaptiveQuality();
+  const feed=(n,ms)=>{let changes=0;for(let i=0;i<n;i++)if(q.sample(ms))changes++;return changes;};
+  assert.equal(q.name,'ultra');
+  assert.equal(feed(8,25),0);
+  assert.equal(feed(1,25),1);assert.equal(q.name,'balanced');
+  assert.equal(feed(20,25),0);
+  assert.equal(feed(1,25),1);assert.equal(q.name,'performance');
+  assert.equal(feed(38,5),0);
+  assert.equal(feed(1,5),1);assert.equal(q.name,'balanced');
+  q.reset();
+  assert.equal(feed(3,5),0);
+  for(let i=0;i<80;i++){q.sample(30);q.sample(5);}
+  assert.equal(q.name,'balanced');
+  assert.equal(q.sample(NaN),false);assert.equal(q.sample(-1),false);
+  for(const [w,h,d] of [[390,844,3],[1440,900,2],[5120,1440,2]]){
+    const ratio=q.ratio(w,h,d);
+    assert.ok(Math.abs(ratio-pixelRatio(w,h,d)*qualityScales[1])<1e-12);
+    assert.ok(w*h*ratio*ratio<=MAX_BUFFER_PIXELS);
+  }
+  assert.equal(feed(24,5),1);assert.equal(q.name,'ultra');
 });

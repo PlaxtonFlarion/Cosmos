@@ -34,3 +34,26 @@ export function frameDelta(previous: number | null, now: number): number {
   if (previous === null || !Number.isFinite(previous) || !Number.isFinite(now)) return 0;
   return Math.min(MAX_FRAME_DELTA_SECONDS, Math.max(0, (now - previous) / 1000));
 }
+
+/** 质量只改变绘制缓冲区，不改变模型、叙事或 CSS 尺寸。 */
+export const qualityScales=[1,.82,.64] as const;
+export const qualityNames=['ultra','balanced','performance'] as const;
+export function adaptiveQuality(){
+  let tier=0,slow=0,fast=0,warm=3,cooldown=0;
+  return {
+    get tier(){return tier;},
+    get name(){return qualityNames[tier];},
+    ratio(width:number,height:number,dpr:number){return pixelRatio(width,height,dpr)*qualityScales[tier];},
+    // 切换场景、后台恢复和尺寸变化清除旧证据，保留已经获得的画质等级。
+    reset(){slow=fast=0;warm=3;cooldown=0;},
+    sample(ms:number){
+      if(!Number.isFinite(ms)||ms<0)return false;
+      if(warm>0){warm--;return false;}
+      if(cooldown>0){cooldown--;return false;}
+      if(ms>18){slow++;fast=0;}else if(ms<9){fast++;slow=0;}else{slow=fast=0;}
+      const next=slow>=6?Math.min(2,tier+1):fast>=24?Math.max(0,tier-1):tier;
+      if(next===tier)return false;
+      tier=next;slow=fast=0;warm=3;cooldown=12;return true;
+    },
+  };
+}
