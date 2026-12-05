@@ -28,6 +28,7 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0, disposed = false, visible = false, lost = false, suspended = false, elapsed = 0;
   let previous: number | null = null;
+  let lastWidth = 0, lastHeight = 0, lastRatio = 0;
   const state = () => ({
     disposed, contextLost: lost, inViewport: visible,
     documentHidden: document.hidden, suspended, reducedMotion: motion.matches,
@@ -61,14 +62,18 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
   function resize(){
     if(disposed||lost)return;
     const w=Math.max(1,host!.clientWidth),h=Math.max(1,host!.clientHeight);
-    renderer.setPixelRatio(pixelRatio(w,h,devicePixelRatio));
+    const ratio=pixelRatio(w,h,devicePixelRatio);
+    // 重复的尺寸通知不应触发额外绘制，尤其在减少动态效果模式下。
+    if(w===lastWidth&&h===lastHeight&&ratio===lastRatio)return;
+    renderer.setPixelRatio(ratio);
     renderer.setSize(w,h,false);
+    lastWidth=w;lastHeight=h;lastRatio=ratio;
     renderer.getDrawingBufferSize(uniforms.uSize.value);draw();
   }
   const sizeObserver=new ResizeObserver(resize);sizeObserver.observe(host);
   const intersection=new IntersectionObserver(([entry])=>{visible=entry?.isIntersecting??false;reconcile();});intersection.observe(host);
   const contextLost=(event:Event)=>{event.preventDefault();lost=true;stop();canvas.hidden=true;};
-  const contextRestored=()=>{lost=false;resize();reconcile();};
+  const contextRestored=()=>{lost=false;lastWidth=0;resize();reconcile();};
   canvas.addEventListener('webglcontextlost',contextLost);canvas.addEventListener('webglcontextrestored',contextRestored);
   motion.addEventListener('change',reconcile);document.addEventListener('visibilitychange',reconcile);
   function onHide(event:PageTransitionEvent){if(event.persisted){suspended=true;stop();}else dispose();}
