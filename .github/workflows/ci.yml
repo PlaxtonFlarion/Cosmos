@@ -60,3 +60,41 @@ jobs:
           path: security-evidence/
           if-no-files-found: warn
           retention-days: 14
+
+  # 只在独立 CI 工作目录解析并验证候选锁文件，不提交、部署或降低现有安全门禁。
+  astro-security-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 生成精确版本升级候选
+        run: npm install --save-exact --package-lock-only --ignore-scripts --no-audit --no-fund astro@7.4.14
+      - run: npm ci --no-audit --no-fund
+      - run: node --experimental-strip-types --test tests/*.test.mjs
+      - run: npm run check
+      - run: npm run build
+      - run: node --experimental-strip-types scripts/check-dist.mjs
+      - run: npm run audit:licenses
+      - name: 候选生产依赖漏洞审计
+        run: npm audit --omit=dev --audit-level=high --json > security-evidence/npm-audit.json
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:browser
+      - run: npm run test:release
+      - name: 输出已验证候选锁文件
+        run: node scripts/export-migration-candidate.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cosmos-astro-security-candidate
+          path: |
+            package.json
+            package-lock.json
+            security-evidence/
+            release-evidence/
+          if-no-files-found: error
+          retention-days: 14

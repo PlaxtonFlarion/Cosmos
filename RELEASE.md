@@ -8,6 +8,8 @@ P5 以证据为准，未完成不得进入 P6 或宣称正式发布。不得修�
 
 7a83898（[CI 47499018077](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47499018077)）：55 项单测、109 项浏览器回归通过（3 项按视口策略跳过），发布专项 9 项通过；102 个页面/视口/浏览器组合通过；四项 Gzip 预算均通过（9.95 / 116.80 / 3.32 / 12.09 KiB）。[截图及计时证据](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47499018077/artifacts/15924022285) 已上传，保留期 14 天；尚未人工审阅截图。
 
+13451c1（[CI 47499805231](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47499805231)）：原有静态质量门禁通过（56 项单测、109 项浏览器通过），发布专项 9 项结构检查通过；axe-core 两视口各发现首页 `label-content-name-mismatch` 严重违规 1 项，12 个章节页各有 `aria-prohibited-attr` 待核查，所有 17 页的 `color-contrast` 均有待核查元素。已实际下载并解析 [无障碍证据](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47499805231/artifacts/15924191995) 与 [依赖报告](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47499805231/artifacts/15924465939)。npm audit 报告 1 critical、3 high、1 low（依赖条目而非独立漏洞数），涉及 Astro、sharp、zod、zod-to-ts、esbuild；建议 Astro 7.4.14 跨主版本升级。当前仍阻断发布。首页标签与章节位置改为可访问文本，待复测；新增只读 CI 候选迁移任务，生成精确锁文件并在全量门禁通过后导出，不自动写入 main。当前依赖版本暂不变，不降低安全阈值；取得候选证据后再单独提交升级。人工对比度仍待验收。
+
 ## 自动化验收
 
 - [ ] 最新 main 完整 CI 通过（包含新发布审计任务）。

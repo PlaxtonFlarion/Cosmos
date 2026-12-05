@@ -16,7 +16,7 @@ const chapterLabel = (universe: Universe) => mode === 'macrocosm' ? universe.tit
 <nav class="chapter-navigation" aria-label="章节导航">
   <div class="chapter-navigation-overview">
     <a href={`/${mode}/`}>全部章节</a>
-    <span aria-label={`第 ${index + 1} 章，共 ${universes.length} 章`}>{String(index + 1).padStart(2, '0')} / {String(universes.length).padStart(2, '0')}</span>
+    <span data-chapter-position>第 {index + 1} 章，共 {universes.length} 章</span>
   </div>
   <div class="chapter-navigation-links">
     {previous && <a class="previous" rel="prev" href={`/${mode}/${previous.slug}/`}><span>← 上一章</span><strong>{chapterLabel(previous)}</strong></a>}

@@ -112,7 +112,8 @@ test.describe('静态章节连续导航', () => {
         const nav = page.getByRole('navigation', { name: '章节导航' });
         await expect(page).toHaveURL(new RegExp('/' + mode + '/' + chapters[index] + '/$'));
         await expect(nav.getByRole('link', { name: '全部章节' })).toHaveAttribute('href', '/' + mode + '/');
-        await expect(nav.locator('span[aria-label]')).toHaveAttribute('aria-label', '第 ' + (index + 1) + ' 章，共 ' + chapters.length + ' 章');
+        await expect(nav.locator('[data-chapter-position]')).toHaveText('第 ' + (index + 1) + ' 章，共 ' + chapters.length + ' 章');
+        await expect(nav.locator('[data-chapter-position]')).not.toHaveAttribute('aria-label');
         if (index === 0) await expect(nav.locator('a[rel="prev"]')).toHaveCount(0);
         else await expect(nav.locator('a[rel="prev"]')).toHaveAttribute('href', '/' + mode + '/' + chapters[index - 1] + '/');
         if (index < chapters.length - 1) {
@@ -156,8 +157,9 @@ test.describe('Horizon 至第一章的静态叙事过渡', () => {
   test.use({ javaScriptEnabled: false });
   test('通过首屏入口及键盘开启第一章', async ({ page }) => {
     await page.goto('/');
-    const entrance = page.getByRole('link', { name: '继续旅程：引力的秩序' });
+    const entrance = page.getByRole('link', { name: '继续旅程 · CONTINUE ↓：引力的秩序' });
     await expect(entrance).toHaveAttribute('href', '#first-chapter');
+    await expect(entrance).toHaveAccessibleName('继续旅程 · CONTINUE ↓：引力的秩序');
     await entrance.focus();
     await expect(entrance).toBeFocused();
     await page.keyboard.press('Enter');
