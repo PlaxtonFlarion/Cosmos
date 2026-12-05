@@ -40,3 +40,23 @@ jobs:
           path: release-evidence/
           if-no-files-found: warn
           retention-days: 14
+
+  dependency-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run audit:licenses
+      - name: 生产依赖漏洞审计
+        run: npm audit --omit=dev --audit-level=high --json > security-evidence/npm-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cosmos-security-evidence
+          path: security-evidence/
+          if-no-files-found: warn
+          retention-days: 14

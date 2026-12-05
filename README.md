@@ -29,6 +29,8 @@ npm run build
 node --experimental-strip-types scripts/check-dist.mjs
 npx playwright install chromium firefox webkit
 npm run test:release
+npm run audit:licenses
+npm audit --omit=dev --audit-level=high
 ```
 
 静态构建产物位于 `dist/`。

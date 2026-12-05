@@ -9,7 +9,8 @@
     "preview": "astro preview",
     "check": "astro check",
     "test:browser": "playwright test",
-    "test:release": "playwright test --config playwright.release.config.mjs"
+    "test:release": "playwright test --config playwright.release.config.mjs",
+    "audit:licenses": "node scripts/dependency-inventory.mjs"
   },
   "engines": {
     "node": ">=22"
@@ -22,6 +23,7 @@
     "@astrojs/check": "^0.9.4",
     "@types/three": "^0.180.0",
     "typescript": "^5.9.3",
-    "@playwright/test": "1.56.1"
+    "@playwright/test": "1.56.1",
+    "axe-core": "4.14.0"
   }
 }
