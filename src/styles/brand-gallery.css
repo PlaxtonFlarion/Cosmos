@@ -54,3 +54,7 @@ html:has(.brand-gallery[open]) { overflow:hidden; scrollbar-gutter:stable; }
 
 .gallery-header-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
 @media(max-width:520px){.gallery-header { align-items:flex-start; }.gallery-header-actions{max-width:130px}.gallery-header-actions button{padding:6px 10px;font-size:12px}}
+
+/* 直接操控的边缘反馈；不缩放主画面、不造成布局变化。 */
+.gallery-stage[data-dragging]{border-color:var(--chapter);box-shadow:inset 0 0 36px color-mix(in srgb,var(--chapter) 12%,transparent)}
+.gallery-stage[data-gliding]{border-color:color-mix(in srgb,var(--chapter) 45%,var(--line))}

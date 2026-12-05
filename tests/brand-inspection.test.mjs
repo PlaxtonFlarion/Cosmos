@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {initialInspection,inspectRotate,inspectZoom,inspectDistance} from '../src/engine/brand-inspection.ts';
+import {initialInspection,inspectRotate,inspectZoom,inspectDistance,inspectionGlide,glideFrame,glideDuration} from '../src/engine/brand-inspection.ts';
 
 test('自由观察旋转完整一周，俯仰有限，无异常输入污染',()=>{
   const start=initialInspection();
@@ -24,4 +24,24 @@ test('双指间距比例和滚轮缩放可逆，严格限定观察距离',()=>{
   assert.equal(inspectZoom(v,10).zoom,1.8);
   assert.equal(inspectZoom(v,.01).zoom,.7);
   assert.equal(inspectZoom(v,0),v);
+});
+
+test('短时惯性有界、时间解析复现，异常或停顿释放不触发',()=>{
+  const v=initialInspection();
+  const glide=inspectionGlide(v,30,10,16,5,400,100);
+  assert.ok(glide);
+  assert.deepEqual(glideFrame(glide,100).view,v);
+  assert.equal(glideFrame(glide,100+glideDuration).active,false);
+  assert.deepEqual(glideFrame(glide,100+glideDuration),glideFrame(glide,100+2*glideDuration));
+  let last=0;
+  for(let i=0;i<=glideDuration;i++){
+    const f=glideFrame(glide,100+i);
+    assert.ok(f.view.yaw>=last-1e-12&&f.view.pitch<=1.15&&f.view.zoom===1);
+    last=f.view.yaw;
+  }
+  assert.ok(last<1.4);
+  assert.equal(inspectionGlide(v,30,10,16,81,400,100),null);
+  assert.equal(inspectionGlide(v,30,10,0,0,400,100),null);
+  assert.equal(inspectionGlide(v,0,0,16,0,400,100),null);
+  assert.equal(inspectionGlide(v,30,10,16,0,NaN,100),null);
 });

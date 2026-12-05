@@ -124,8 +124,9 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
       }
     };
     const takeOver = () => { follows = false; playing = false; playbackTime = null; syncButton(); };
+    const cancelGesture=()=>{const id=gesture?.id;gesture=undefined;dragTarget=undefined;if(visual){delete visual.dataset.dragging;if(id!==undefined&&visual.hasPointerCapture(id))visual.releasePointerCapture(id);}};
     const seek = (progress: number) => {
-      dragTarget = undefined; takeOver(); inputTarget = progress; schedule();
+      cancelGesture(); takeOver(); inputTarget = progress; schedule();
     };
     input.addEventListener('input', () => seek(input.valueAsNumber / max), { signal });
     for (const checkpoint of checkpoints) checkpoint.addEventListener('click', () => seek(Number(checkpoint.dataset.voyageSeek) / scene.segments), { signal });
@@ -144,9 +145,11 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
       const dy = event.clientY - gesture.y;
       if (!gesture.dragging) {
         if (!horizontalScrub(dx, dy)) return;
+        // 接管发生在阈值越过时，以当前画面为基准，避免演绎或滚动造成回跳。
+        gesture.initial=current;
         gesture.dragging = true;
+        try{visual.setPointerCapture(event.pointerId);}catch{cancelGesture();return;}
         takeOver();
-        visual.setPointerCapture(event.pointerId);
         visual.dataset.dragging = '';
       }
       dragTarget = dragProgress(gesture.initial, dx, gesture.width);
@@ -155,7 +158,7 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
     const endDrag = (event: PointerEvent) => {
       if (gesture?.id !== event.pointerId) return;
       if (gesture.dragging && event.type === 'pointerup') dragTarget = dragProgress(gesture.initial, event.clientX - gesture.x, gesture.width);
-      if (dragTarget !== undefined) { render(dragTarget); dragTarget = undefined; }
+      // 最后一帧也走原队列，避免事件回调中重复渲染；取消事件保留已采样位置。
       gesture = undefined;
       if (visual) delete visual.dataset.dragging;
       schedule();
@@ -168,13 +171,13 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
       schedule();
       if (!gesture?.dragging) endDrag(event);
     }, { signal });
-    button.addEventListener('click', () => { dragTarget = undefined; inputTarget = undefined; playing = false; playbackTime = null; follows = !follows; syncButton(); schedule(); }, { signal });
+    button.addEventListener('click', () => { cancelGesture(); inputTarget = undefined; playing = false; playbackTime = null; follows = !follows; syncButton(); schedule(); }, { signal });
     play?.addEventListener('click', () => {
       if (motion.matches) return;
       if (inputTarget !== undefined) { render(inputTarget); inputTarget = undefined; }
+      cancelGesture();
       playing = !playing;
       follows = false;
-      dragTarget = undefined;
       playbackTime = null;
       if (playing && current >= 1) render(0);
       playbackProgress = current;
@@ -184,8 +187,7 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
     const syncMotion = () => {
       follows = !motion.matches;
       playing = false; playbackTime = null;
-      dragTarget = undefined;
-      gesture = undefined;
+      cancelGesture();
       inputTarget = undefined;
       hover = null;
       if (visual) delete visual.dataset.dragging;
@@ -194,11 +196,12 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
       schedule();
     };
     motion.addEventListener('change', syncMotion, { signal });
+    window.addEventListener('blur',()=>{cancelGesture();hover=null;schedule();},{signal});
     syncButton();
     render(input.valueAsNumber / max);
     control.hidden = false;
     return [{ section: scene.section, follows: () => follows, render,
-      pause: () => { if (playing) { playing = false; playbackTime = null; syncButton(); } },
+      pause: () => { cancelGesture();if (playing) { playing = false; playbackTime = null; syncButton(); } },
       tick: (now: number) => {
         if (!playing || motion.matches) return false;
         const dt = playbackTime === null ? 0 : Math.min(50, Math.max(0, now - playbackTime));

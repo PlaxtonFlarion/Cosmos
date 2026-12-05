@@ -70,3 +70,23 @@ test('共享 GPU 画布进入展厅并恢复，拖动旋转不改变演化进度
   await expect(page.locator('#voyage-appserver [data-brand-view]')).toHaveAttribute('data-brand-ready','');
   await expect(page.locator('.brand-webgl')).toHaveCount(1);
 });
+
+test('观察手势被复位或时间轴输入接管后不再写入旧姿态',async({page},info)=>{
+  test.skip(info.project.name!=='桌面 Chromium','指针接管专项');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/#voyage-appserver');
+  await page.locator('#voyage-appserver [data-gallery-open]').click();
+  const dialog=page.getByRole('dialog'),stage=dialog.locator('[data-gallery-stage]');
+  const box=await stage.boundingBox();expect(box).not.toBeNull();
+  await page.mouse.move(box.x+box.width*.4,box.y+box.height*.4);
+  await page.mouse.down();
+  await page.mouse.move(box.x+box.width*.55,box.y+box.height*.45);
+  await expect(stage).toHaveAttribute('data-dragging','');
+  await stage.focus();
+  await page.keyboard.press('Home');
+  await expect(stage).toHaveAttribute('data-gallery-yaw','0.000');
+  await page.mouse.move(box.x+box.width*.7,box.y+box.height*.55);
+  await page.mouse.up();
+  await expect(stage).toHaveAttribute('data-gallery-yaw','0.000');
+  await expect(stage).not.toHaveAttribute('data-dragging','');
+});

@@ -1,7 +1,7 @@
 import { mountSpatialAtlas } from './spatial-atlas.ts';
 import { brandAct } from './brand-world.ts';
 import { isBrandKind, type BrandFrame } from './brand-stage.ts';
-import { initialInspection,inspectRotate,inspectZoom,inspectDistance } from './brand-inspection.ts';
+import { initialInspection,inspectRotate,inspectZoom,inspectDistance,inspectionGlide,glideFrame,type InspectionGlide } from './brand-inspection.ts';
 
 /** 原生模态展厅只接管共享画布，不创建渲染器或第二个动画循环。 */
 export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:AbortSignal,motion:MediaQueryList) {
@@ -29,9 +29,14 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
   let deepLinked=false;
   let trigger:HTMLButtonElement|undefined;
   const pointers=new Map<number,{x:number;y:number}>();
+  let glide:InspectionGlide|null=null;
+  let sample:{dx:number;dy:number;dt:number;at:number}|null=null;
+  let pointerTime=0,gestureSize=1;
+  function stopGlide(){glide=null;sample=null;delete host.dataset.gliding;}
   let lastAct=-1;
   let dirty=true;
   const clearPointers=()=>{
+    stopGlide();
     const ids=[...pointers.keys()];
     pointers.clear();
     for(const id of ids)if(host.hasPointerCapture(id))host.releasePointerCapture(id);
@@ -111,7 +116,7 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
   dialog.querySelector('[data-gallery-close]')?.addEventListener('click',()=>dialog.close(),{signal});
   dialog.querySelector('[data-gallery-prev]')?.addEventListener('click',()=>select(index-1),{signal});
   dialog.querySelector('[data-gallery-next]')?.addEventListener('click',()=>select(index+1),{signal});
-  dialog.querySelector('[data-gallery-reset]')?.addEventListener('click',()=>{view=initialInspection();changed();},{signal});
+  dialog.querySelector('[data-gallery-reset]')?.addEventListener('click',()=>{clearPointers();view=initialInspection();changed();},{signal});
   dialog.addEventListener('close',()=>{
     returnSymbol();
     if(deepLinked){const url=new URL(location.href);url.searchParams.delete('gallery');history.replaceState(history.state,'',url);deepLinked=false;}
@@ -121,11 +126,12 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
     trigger=undefined;
     schedule();
   },{signal});
-  phase.addEventListener('input',()=>{progress=phase.valueAsNumber/1000;changed();},{signal});
-  zoom.addEventListener('input',()=>{view=inspectZoom(view,zoom.valueAsNumber/100/view.zoom);changed();},{signal});
+  phase.addEventListener('input',()=>{clearPointers();progress=phase.valueAsNumber/1000;changed();},{signal});
+  zoom.addEventListener('input',()=>{clearPointers();view=inspectZoom(view,zoom.valueAsNumber/100/view.zoom);changed();},{signal});
   function step(key:string){
     const deltas:Record<string,[number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
     const d=deltas[key];
+    if(d||['+','=','-','Home'].includes(key))clearPointers();
     if(d)view=inspectRotate(view,d[0],d[1],24);
     else if(key==='+'||key==='=')view=inspectZoom(view,1.12);
     else if(key==='-')view=inspectZoom(view,1/1.12);
@@ -139,11 +145,14 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
   }
   host.addEventListener('pointerdown',event=>{
     if(event.button!==0||pointers.size>=2)return;
+    stopGlide();
+    gestureSize=Math.max(1,Math.min(host.clientWidth,host.clientHeight));
+    pointerTime=event.timeStamp;
     pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
     try { host.setPointerCapture(event.pointerId); } catch { pointers.delete(event.pointerId); return; }
     host.dataset.dragging='';
   },{signal});
-  host.addEventListener('pointermove',event=>{
+  function move(event:PointerEvent){
     const previous=pointers.get(event.pointerId);
     if(!previous)return;
     const next={x:event.clientX,y:event.clientY};
@@ -153,23 +162,44 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
         const before=inspectDistance(previous,other),after=inspectDistance(next,other);
         if(before>2&&after>2)view=inspectZoom(view,after/before);
       }
-    }else view=inspectRotate(view,next.x-previous.x,next.y-previous.y,Math.max(1,Math.min(host.clientWidth,host.clientHeight)));
+    }else{
+      const dx=next.x-previous.x,dy=next.y-previous.y;
+      view=inspectRotate(view,dx,dy,gestureSize);
+      if(dx||dy)sample={dx,dy,dt:event.timeStamp-pointerTime,at:event.timeStamp};
+    }
+    pointerTime=event.timeStamp;
     pointers.set(event.pointerId,next);
     changed();
-  },{signal});
-  const end=(event:PointerEvent)=>{pointers.delete(event.pointerId);if(!pointers.size)delete host.dataset.dragging;};
+  }
+  host.addEventListener('pointermove',move,{signal});
+  const end=(event:PointerEvent)=>{
+    if(!pointers.has(event.pointerId))return;
+    if(event.type==='pointerup'){
+      const old=pointers.get(event.pointerId)!;
+      if(old.x!==event.clientX||old.y!==event.clientY)move(event);
+      // 仅触屏/笔的主动旋转松手后启用惯性；鼠标精确停靠。
+      if(pointers.size===1&&event.pointerType!=='mouse'&&!motion.matches&&sample){
+        glide=inspectionGlide(view,sample.dx,sample.dy,sample.dt,event.timeStamp-sample.at,gestureSize,performance.now());
+        if(glide){host.dataset.gliding='';changed();}
+      }
+    }
+    pointers.delete(event.pointerId);sample=null;pointerTime=event.timeStamp;
+    if(!pointers.size)delete host.dataset.dragging;
+  };
   for(const type of ['pointerup','pointercancel','lostpointercapture'] as const)host.addEventListener(type,end,{signal});
   host.addEventListener('wheel',event=>{
     // 仅展厅的观察区域拦截滚轮；不拦截浏览器 Ctrl/Meta 缩放。
     if(event.ctrlKey||event.metaKey)return;
     event.preventDefault();
+    clearPointers();
     const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?host.clientHeight:1);
     view=inspectZoom(view,Math.exp(-Math.max(-250,Math.min(250,delta))*.002));
     changed();
   },{passive:false,signal});
   const resize=new ResizeObserver(()=>{if(dialog.open)schedule();});
   resize.observe(host);
-  motion.addEventListener('change',changed,{signal});
+  motion.addEventListener('change',()=>{clearPointers();changed();},{signal});
+  window.addEventListener('blur',()=>{clearPointers();changed();},{signal});
   signal.addEventListener('abort',()=>{resize.disconnect();clearPointers();returnSymbol();if(dialog.open)dialog.close();},{once:true});
   // 独立星图明确点击展厅链接后，原生 URL 保留星域定位；关闭展厅移除打开参数。
   const requested=new URL(location.href).searchParams.get('gallery');
@@ -181,6 +211,7 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
     get open(){return dialog.open;},
     frame(now:number):BrandFrame|null{
       if(mapOpen){if(spatial?.frame(now))schedule();return null;}
+      if(glide){const next=glideFrame(glide,now);view=next.view;dirty=true;if(next.active)schedule();else stopGlide();}
       update();
       if(motion.matches)return null;
       const panel=panels[index],kind=panel.dataset.galleryKind;
