@@ -17,7 +17,7 @@ test.describe('地平线与星图的原生双向探索', () => {
   });
 });
 
-test('共享徽记几何一致且减少动态效果时不启用过渡标识', async ({ page }) => {
+test('共享徽记几何一致且保持静态视觉锚点', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   let geometry;
   for (const route of ['/', '/atlas/']) {
@@ -28,11 +28,18 @@ test('共享徽记几何一致且减少动态效果时不启用过渡标识', as
     const paths = await mark.locator('path').evaluateAll(nodes => nodes.map(node => node.getAttribute('d')));
     if (geometry) expect(paths).toEqual(geometry);
     else geometry = paths;
-    if (await page.evaluate(() => CSS.supports('view-transition-name', 'horizon-origin'))) {
-      await expect(mark).toHaveCSS('view-transition-name', 'horizon-origin');
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await expect(mark).toHaveCSS('view-transition-name', 'none');
-      await page.emulateMedia({ reducedMotion: 'no-preference' });
-    }
+
+  }
+});
+
+test('正常动效偏好下可连续往返地平线与星图', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  for (let i = 0; i < 2; i++) {
+    await page.getByRole('link', { name: '从地平线进入星图 ↗' }).click();
+    await expect(page).toHaveURL(/\/atlas\/$/);
+    await page.getByRole('link', { name: '← 返回地平线' }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('heading', { name: 'HORIZON', exact: true })).toBeVisible();
   }
 });

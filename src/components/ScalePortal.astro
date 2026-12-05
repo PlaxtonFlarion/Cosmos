@@ -2,7 +2,6 @@
 import { chapterLinks } from '../content/chapter-links';
 import type { Universe } from '../content/universes';
 import Symbol from './Symbol.astro';
-import '../styles/scale-transition.css';
 
 interface Props { universe: Universe; mode: 'macrocosm' | 'microcosm' }
 const { universe, mode } = Astro.props;
@@ -10,7 +9,7 @@ const inward = mode === 'macrocosm';
 const links = chapterLinks(universe.slug);
 ---
 <nav class="scale-portal" data-scale-portal={universe.slug} aria-label="尺度跃迁">
-  <div class="scale-mark" style={`--scale-name:scale-${universe.slug}`} aria-hidden="true">
+  <div class="scale-mark" aria-hidden="true">
     <span class="scale-orbit"></span>
     <Symbol kind={universe.symbol}/>
   </div>

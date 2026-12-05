@@ -22,7 +22,7 @@ Aether 采用 `aether-stages.ts`、`connection-field.ts` 与 ConnectionField/Con
 
 Atlas 星图由内容层 `atlas-layout.ts` 基于现有产品注册表生成百分比坐标、稳定锚点、双尺度 URL 与阅读顺序连线；几何布局仅表示艺术旅程。`StarAtlas.astro` 使用装饰性 SVG 与真实 HTML 星域链接，原生片段导航及 `:target` 高亮提供可分享的选择状态，星域详情保留宏观、微观及返回星图链接。无需脚本、WebGL 或额外动画循环，复用原有 `/atlas/`，宏观总览增加入口。
 
-`chapter-links.ts` 统一星图与同章双尺度地址；`ScalePortal.astro` 在十二个宏微观详情页提供原生同章跃迁与精确星域返回入口。支持跨文档 CSS View Transitions 且未选择减少动效时，由 `scale-transition.css` 渐进启用短过渡，星域徽记使用 slug 隔离共享标识；不拦截链接，不引入客户端路由，不改变浏览器历史或场景生命周期。Horizon 和 Atlas 复用 `HorizonEmblem.astro` 的同一艺术徽记作为跨文档视觉锚点（`horizon-origin`），序章引力门户保留首章入口并增加星图直达，Atlas 提供返回地平线链接；其余总览页未主动加入跨文档动效，仍采用原生导航；不支持的浏览器与减少动效模式保持直接切换。
+`chapter-links.ts` 统一星图与同章双尺度地址；`ScalePortal.astro` 在十二个宏微观详情页提供原生同章跃迁与精确星域返回入口。Horizon 和 Atlas 复用 `HorizonEmblem.astro` 的同一艺术徽记作为静态视觉锚点，序章保留首章入口并增加星图直达，Atlas 提供返回地平线链接。a2be598 的浏览器 CI 在连续导航时出现点击拦截与超时，暂撤除跨文档 CSS View Transitions 的启用规则及共享过渡标识；保留原生 HTML 链接与已有场景生命周期。恢复跨文档动画前须在真实导航、正常与减少动效、桌面与移动端均证明不会阻断交互。
 
 ## 模块依赖约束
 

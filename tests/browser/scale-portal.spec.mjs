@@ -28,17 +28,37 @@ test.describe('尺度跃迁原生导航', () => {
   });
 });
 
-test('支持时共享星域过渡标识，减少动效时不启用', async ({ page }) => {
+// 旧版跨文档过渡会在连续导航中拦截点击；保持真实链接与默认动作。
+for (const reducedMotion of ['no-preference', 'reduce']) {
+  test('尺度门户连续点击不受过渡遮罩影响：' + reducedMotion, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto('/macrocosm/aether/');
+    const portal = page.getByRole('navigation', { name: '尺度跃迁' });
+    for (let i = 0; i < 3; i++) {
+      await expect(portal).toBeVisible();
+      await portal.getByRole('link', { name: '尺度跃迁 · 进入微观宇宙 ↘' }).click();
+      await expect(page).toHaveURL(/\/microcosm\/aether\/$/);
+      await portal.getByRole('link', { name: '返回宏观宇宙 ↗' }).click();
+      await expect(page).toHaveURL(/\/macrocosm\/aether\/$/);
+    }
+  });
+}
+
+test('参与叙事导航的页面不启用跨文档动画规则', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  for (const mode of ['macrocosm', 'microcosm']) {
-    await page.goto('/' + mode + '/aether/');
-    const mark = page.locator('.scale-mark');
-    const supported = await page.evaluate(() => CSS.supports('view-transition-name', 'scale-aether'));
-    if (supported) {
-      await expect(mark).toHaveCSS('view-transition-name', 'scale-aether');
-      await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const route of ['/', '/atlas/', '/macrocosm/aether/', '/microcosm/aether/']) {
+    await page.goto(route);
+    const rules = await page.evaluate(() => {
+      const collect = list => Array.from(list).flatMap(rule => [
+        rule.cssText, ...(rule.cssRules ? collect(rule.cssRules) : []),
+      ]);
+      return Array.from(document.styleSheets).flatMap(sheet => collect(sheet.cssRules))
+        .filter(text => /@view-transition\s*\{[^}]*navigation\s*:\s*auto\b/i.test(text));
+    });
+    expect(rules, route).toEqual([]);
+    if (await page.evaluate(() => CSS.supports('view-transition-name', 'example'))) {
+      const mark = page.locator(route === '/' || route === '/atlas/' ? '[data-horizon-mark]' : '.scale-mark');
       await expect(mark).toHaveCSS('view-transition-name', 'none');
-      await page.emulateMedia({ reducedMotion: 'no-preference' });
     }
   }
 });
