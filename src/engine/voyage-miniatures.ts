@@ -19,15 +19,20 @@ const range=(n:number)=>Array.from({length:n},(_,i)=>i);
 /** 各镜头的光轴角度、扫光位置和曝光峰值。与几何共用相位，倒放不累积误差。 */
 export function miniatureOptics(kind:BrandKind,raw:number){
   const p=clamp(raw),s=ease(p),pulse=Math.sin(Math.PI*p)**2;
-  const [angle,travel,exposure]=({
-    orbit:[-36+72*s,38*(s-.5),.72+.28*pulse],
-    light:[-24+30*s,80*(s-.5),.60+.40*ease(p*1.7)],
-    time:[-18-24*Math.sin(p*tau),52*(ease(p/.67)-ease((p-.67)/.33)-.5),.68+.32*pulse],
-    space:[22-44*s,36*Math.sin(p*tau),.76+.24*pulse],
-    mind:[-45+70*ease((p-.55)/.45),54*(s-.5),.60+.40*ease((p-.44)/.56)],
-    connection:[16*Math.cos(p*Math.PI),34*Math.sin(p*tau),.72+.28*ease(p)],
-  })[kind];
+  let angle:number,travel:number,exposure:number;
+  switch(kind){
+    case 'orbit':angle=-36+72*s;travel=38*(s-.5);exposure=.72+.28*pulse;break;
+    case 'light':angle=-24+30*s;travel=80*(s-.5);exposure=.60+.40*ease(p*1.7);break;
+    case 'time':angle=-18-24*Math.sin(p*tau)+8*s;travel=52*(ease(p/.67)-ease((p-.67)/.33)-.5);exposure=.68+.32*pulse;break;
+    case 'space':angle=22-44*s;travel=36*Math.sin(p*tau);exposure=.76+.24*pulse;break;
+    case 'mind':angle=-45+70*ease((p-.55)/.45);travel=54*(s-.5);exposure=.60+.40*ease((p-.44)/.56);break;
+    case 'connection':angle=16*Math.cos(p*Math.PI);travel=34*Math.sin(p*tau);exposure=.72+.28*s;break;
+  }
   return {angle:Math.round(angle*10)/10,travel:Math.round(travel*10)/10,exposure:Math.round(exposure*1000)/1000};
+}
+/** 静态首屏与实时更新使用同一光轴变换契约。 */
+export function miniatureLightTransform({angle,travel}:ReturnType<typeof miniatureOptics>,index:number){
+  return `translate(${travel*(index===1?-.5:1)} 0) rotate(${index===1?-angle:angle} 160 100)`;
 }
 export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<Layer,string>{
   // 首屏保留完整材质层，以较少采样点输出静态矢量；交互帧恢复正常细分。

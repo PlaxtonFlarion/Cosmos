@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {brandKinds} from '../src/engine/brand-timeline.ts';
-import {miniatureFrame,miniatureLayers,miniatureTitles,miniatureOptics} from '../src/engine/voyage-miniatures.ts';
+import {miniatureFrame,miniatureLayers,miniatureTitles,miniatureOptics,miniatureLightTransform} from '../src/engine/voyage-miniatures.ts';
 test('六种独立微场景、完整相位、确定性往返、固定图层与有限路径',()=>{
   assert.equal(new Set(Object.values(miniatureTitles)).size,6);
   assert.equal(new Set(brandKinds.map(k=>miniatureFrame(k,.5).structure)).size,6);
@@ -37,13 +37,16 @@ test('六章光学相位独立、连续有界且往返确定',()=>{
   assert.equal(new Set(brandKinds.map(k=>JSON.stringify(miniatureOptics(k,.53)))).size,6);
   for(const kind of brandKinds){
     let previous=miniatureOptics(kind,0);
+    assert.notEqual(miniatureLightTransform(previous,0),miniatureLightTransform(miniatureOptics(kind,1),0));
     for(let i=0;i<=1000;i++){
       const p=i/1000,f=miniatureOptics(kind,p);
       assert.ok(Number.isFinite(f.angle)&&Math.abs(f.angle)<=45);
       assert.ok(Number.isFinite(f.travel)&&Math.abs(f.travel)<=40);
       assert.ok(f.exposure>=.6&&f.exposure<=1);
       assert.ok(Math.abs(f.angle-previous.angle)<1&&Math.abs(f.travel-previous.travel)<1&&Math.abs(f.exposure-previous.exposure)<.01);
-      assert.deepEqual(f,miniatureOptics(kind,p));previous=f;
+      assert.deepEqual(f,miniatureOptics(kind,p));
+      for(const index of [0,1,2])assert.ok(!/NaN|Infinity|undefined/.test(miniatureLightTransform(f,index)));
+      previous=f;
     }
     assert.deepEqual(miniatureOptics(kind,NaN),miniatureOptics(kind,0));
   }
