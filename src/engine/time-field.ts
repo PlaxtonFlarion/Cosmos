@@ -1,3 +1,5 @@
+import { narrativeProgress } from './narrative-progress.ts';
+
 /** 时间切片是艺术隐喻，固定几何不代表真实物理时间。 */
 export const timePresets = {
   slicing: { cursor: 0, trace: 0.12, slices: [1, .35, .24, .18, .14, .12] },
@@ -24,14 +26,9 @@ const frames = timeFieldStages.map(timeField);
 
 /** 按关键帧插值，回溯阶段让光点沿时间切片反向移动。 */
 export function timeFieldAt(progress: number) {
-  const value = Number.isNaN(progress) ? 0 : Math.max(0, Math.min(1, progress));
-  const position = value * (frames.length - 1);
-  const index = Math.min(Math.floor(position), frames.length - 2);
-  const fraction = position - index;
-  const blend = fraction * fraction * (3 - 2 * fraction);
+  const { index, stageIndex, mix } = narrativeProgress(progress, frames.length);
   const a = frames[index];
   const b = frames[index + 1];
-  const mix = (from: number, to: number) => from + (to - from) * blend;
   // 光点按折线的切片顺序插值，跨越多个切片时不抄近路。
   const cursorIndex = mix(timePresets[a.stage].cursor, timePresets[b.stage].cursor);
   const left = Math.min(Math.floor(cursorIndex), timeSlices.length - 2);
@@ -39,7 +36,7 @@ export function timeFieldAt(progress: number) {
   const start = timeSlices[left];
   const end = timeSlices[left + 1];
   return {
-    stage: timeFieldStages[Math.round(position)],
+    stage: timeFieldStages[stageIndex],
     slices: a.slices.map((point, i) => ({ ...point, opacity: mix(point.opacity, b.slices[i].opacity) })),
     cursor: { x: start.x + (end.x - start.x) * local, y: start.y + (end.y - start.y) * local },
     trace: mix(a.trace, b.trace),

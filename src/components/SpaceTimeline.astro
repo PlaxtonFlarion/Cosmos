@@ -1,0 +1,44 @@
+---
+import SpaceField from './SpaceField.astro';
+import { fabricStages } from '../content/fabric-stages';
+---
+<section class="space-timeline narrative-timeline" data-space-timeline hidden aria-labelledby="space-timeline-title">
+  <h3 id="space-timeline-title">空间织物轴</h3>
+  <p class="lead">拖动进度，观察空间的折叠、汇聚、交织与成形。也可主动播放，离开画面时停止。</p>
+  <SpaceField stage="folding" timeline/>
+  <label for="space-progress">叙事进度</label>
+  <input id="space-progress" type="range" min="0" max="300" step="1" value="0" aria-valuetext="折叠 · 0%"/>
+  <div class="stage-markers" aria-hidden="true">
+    {fabricStages.map(stage => <span>{stage.title}</span>)}
+  </div>
+  <div class="timeline-controls">
+    <p class="timeline-status"><span data-stage-label>折叠</span> · <span data-progress-label>0%</span></p>
+    <button type="button" class="action" data-play disabled>播放</button>
+  </div>
+</section>
+<script>
+  import { mountNarrativeTimeline, setSceneAttribute as set } from '../engine/narrative-timeline';
+  import { spaceEdges, spaceFieldAt } from '../engine/space-field';
+  import { fabricStages } from '../content/fabric-stages';
+  const root = document.querySelector<HTMLElement>('[data-space-timeline]');
+  if (root) {
+    const svg = root.querySelector<SVGSVGElement>('[data-space-timeline-field]');
+    const nodes = svg?.querySelectorAll<SVGCircleElement>('[data-space-node]');
+    const edges = svg?.querySelectorAll<SVGLineElement>('[data-space-edge]');
+    const weave = svg?.querySelector<SVGGElement>('[data-space-weave]');
+    if (nodes?.length === 20 && edges?.length === spaceEdges.length && weave) {
+      mountNarrativeTimeline(root, 3, progress => {
+        const frame = spaceFieldAt(progress);
+        frame.nodes.forEach((node, i) => { set(nodes[i], 'cx', node.x); set(nodes[i], 'cy', node.y); });
+        spaceEdges.forEach((edge, i) => {
+          const a = frame.nodes[edge.from];
+          const b = frame.nodes[edge.to];
+          set(edges[i], 'x1', a.x); set(edges[i], 'y1', a.y);
+          set(edges[i], 'x2', b.x); set(edges[i], 'y2', b.y);
+        });
+        set(weave, 'opacity', frame.weave);
+        return fabricStages.find(stage => stage.id === frame.stage)?.title ?? '';
+      });
+    }
+  }
+</script>

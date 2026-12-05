@@ -1,0 +1,22 @@
+---
+import SpaceTimeline from './SpaceTimeline.astro';
+import SpaceField from './SpaceField.astro';
+import { fabricStages } from '../content/fabric-stages';
+---
+<section class="section space-stages narrative-stages" aria-labelledby="space-stages-title">
+  <p class="eyebrow">SPACE / FOUR MOVEMENTS</p>
+  <h2 id="space-stages-title">空间如何交织成形</h2>
+  <p class="lead">展开四个片段，观察空间结构如何变化。这是艺术隐喻，而非真实计算拓扑。</p>
+  <SpaceTimeline/>
+  <ol>
+    {fabricStages.map((stage, index) => (
+      <li>
+        <details open={index === 0}>
+          <summary>{String(index + 1).padStart(2, '0')} · {stage.title}</summary>
+          <SpaceField stage={stage.id}/>
+          <p>{stage.description}</p>
+        </details>
+      </li>
+    ))}
+  </ol>
+</section>

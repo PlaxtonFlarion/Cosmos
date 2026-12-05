@@ -1,3 +1,5 @@
+import { narrativeProgress } from './narrative-progress.ts';
+
 /** 五个艺术状态共享固定画布与粒子身份，不模拟真实物理。 */
 export const gravityFieldPresets = {
   chaos: { spread: 1, order: 0.08, tilt: -0.24, rings: 0, core: 3, aura: 0.24 },
@@ -39,16 +41,11 @@ const orbitCount = Math.max(...keyframes.map(frame => frame.orbits.length));
 
 /** 进度映射不依赖时间或浏览器；固定粒子与轨道槽位允许直接更新 SVG。 */
 export function gravityFieldAt(progress: number) {
-  const clamped = Number.isNaN(progress) ? 0 : Math.max(0, Math.min(1, progress));
-  const position = clamped * (keyframes.length - 1);
-  const index = Math.min(Math.floor(position), keyframes.length - 2);
-  const fraction = position - index;
-  const blend = fraction * fraction * (3 - 2 * fraction);
+  const { index, stageIndex, mix } = narrativeProgress(progress, keyframes.length);
   const a = keyframes[index];
   const b = keyframes[index + 1];
-  const mix = (from: number, to: number) => from + (to - from) * blend;
   return {
-    stage: gravityFieldStages[Math.round(position)],
+    stage: gravityFieldStages[stageIndex],
     particles: a.particles.map((p, i) => ({
       x: mix(p.x, b.particles[i].x), y: mix(p.y, b.particles[i].y),
       r: p.r, opacity: p.opacity,

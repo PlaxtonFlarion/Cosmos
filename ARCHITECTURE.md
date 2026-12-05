@@ -12,7 +12,9 @@ AppServer 五阶段叙事采用独立的内容模块 `src/content/gravity-stages
 
 Memrix 采用独立的 `light-stages.ts`、纯数学 `light-field.ts` 与 `LightStages` / `LightField` 组件，通过发光、传播、衰减、观测四个关键画面表现定向波前和接收端。复用静态 HTML 与 SVG 的技术路径而非引力几何；无脚本阅读及键盘展开优先。`lightFieldAt` 以固定五个波前槽位插值；`LightTimeline` 与 `GravityTimeline` 共同调用 `narrative-timeline.ts`，统一帧调度、滑块、主动播放、可见性及动效偏好；场景绘制回调仅返回阶段标题。Memrix 的滑块使用 300 刻度以精确表达三个等分区间，界面显示归一化百分比。Horizon WebGL 生命周期暂不合并。
 
-Framix 采用 `time-stages.ts`、纯数学 `time-field.ts` 及独立 TimeField/TimeTimeline/TimeStages 组件，固定六个切片，光点沿折线轨迹连续插值，回溯阶段反向移动。复用已有时间轴运行时及 300 刻度；静态画面不依赖客户端脚本。三章共用 `src/styles/narrative.css`，由宏观详情路由引入，保留原场景选择器与可访问名称；各 SVG 场景画面样式独立。
+Framix 采用 `time-stages.ts`、纯数学 `time-field.ts` 及独立 TimeField/TimeTimeline/TimeStages 组件，固定六个切片，光点沿折线轨迹连续插值，回溯阶段反向移动。复用已有时间轴运行时及 300 刻度；静态画面不依赖客户端脚本。各叙事章节共用 `src/styles/narrative.css`，由宏观详情路由引入，保留原场景选择器与可访问名称；各 SVG 场景画面样式独立。
+
+Fabric 采用 `fabric-stages.ts`、`space-field.ts` 与 SpaceField/SpaceTimeline/SpaceStages，固定 20 个节点与 31 条边，通过折叠、汇聚、交织、成形表现抽象空间结构。四章共享纯数学 `narrative-progress.ts`，统一关键帧定位、边界钳制与平滑插值，不共享场景几何；Fabric 继续复用已有播放、生命周期及样式契约。
 
 ## 模块依赖约束
 

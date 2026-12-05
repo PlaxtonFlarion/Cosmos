@@ -1,3 +1,5 @@
+import { narrativeProgress } from './narrative-progress.ts';
+
 /** 光的传播与留痕是艺术隐喻，不表示实际测量值。 */
 export const lightPresets = {
   emission: { reach: 0.22, energy: 0.95, traces: 1 },
@@ -31,16 +33,11 @@ const slots = Math.max(...frames.map(frame => frame.wavefronts.length));
 
 /** 固定波前槽位与渐隐插值保证拖动和反向播放一致。 */
 export function lightFieldAt(progress: number) {
-  const value = Number.isNaN(progress) ? 0 : Math.max(0, Math.min(1, progress));
-  const position = value * (frames.length - 1);
-  const index = Math.min(Math.floor(position), frames.length - 2);
-  const fraction = position - index;
-  const blend = fraction * fraction * (3 - 2 * fraction);
+  const { index, stageIndex, mix } = narrativeProgress(progress, frames.length);
   const a = frames[index];
   const b = frames[index + 1];
-  const mix = (from: number, to: number) => from + (to - from) * blend;
   return {
-    stage: lightFieldStages[Math.round(position)],
+    stage: lightFieldStages[stageIndex],
     energy: mix(a.energy, b.energy),
     beamEnd: mix(a.beamEnd, b.beamEnd),
     detectorOpacity: mix(a.detectorOpacity, b.detectorOpacity),
