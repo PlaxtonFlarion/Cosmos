@@ -11,22 +11,9 @@ import ChapterGrid from '../components/ChapterGrid.astro';
 <section class="section"><div class="section-title"><div><p class="eyebrow">Six Chapters</p><h2>宇宙六章</h2></div><a class="text-link" href="/atlas/">探索星图 ↗</a></div><ChapterGrid/></section>
 <section class="section"><p class="eyebrow">Dual Universe</p><h2>两个尺度，同一个世界。</h2><div class="two-worlds"><a class="world" href="/macrocosm/"><span class="eyebrow">MACROCOSM</span><h3>向外仰望</h3><p>六种宇宙现象，六个独立的故事。探索软件背后的设计哲学。</p><span>探索故事 ↗</span></a><a class="world" href="/microcosm/"><span class="eyebrow">MICROCOSM</span><h3>向内深究</h3><p>从架构、机制到实践。理解软件真实的结构与边界。</p><span>探索技术 ↗</span></a></div></section>
 <script>
+  import { bootstrapHorizon } from '../engine/horizon-bootstrap';
   const canvas = document.querySelector<HTMLCanvasElement>('#horizon-sky');
-  const host = canvas?.parentElement;
-
-  // 首屏正文和静态背景不依赖 Three.js；进入视口后才加载渲染模块。
-  if (canvas && host && typeof IntersectionObserver === 'function' && typeof ResizeObserver === 'function') {
-    const observer = new IntersectionObserver(entries => {
-      if (!entries.some(entry => entry.isIntersecting)) return;
-      observer.disconnect();
-      void import('../engine/horizon')
-        .then(({ mountHorizon }) => mountHorizon(canvas))
-        .catch(error => {
-          canvas.hidden = true;
-          console.warn('Horizon 加载失败，保留静态背景。', error);
-        });
-    });
-    observer.observe(host);
-  }
+  // 首屏静态内容不依赖渲染器；加载与挂载均由可见性和生命周期控制。
+  if (canvas) bootstrapHorizon(canvas, () => import('../engine/horizon'));
 </script>
 </Base>

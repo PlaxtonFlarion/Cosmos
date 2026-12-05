@@ -69,3 +69,48 @@ test('Shader 编译失败时隐藏画布并保留可阅读的静态内容', asyn
   await expect(page.getByRole('heading', { name: 'COSMOS', exact: true })).toBeVisible();
   await expect(page.locator('a.action[href="/macrocosm/"]')).toBeVisible();
 });
+
+for (const persisted of [false, true]) {
+  test('动态导入期间 pagehide：' + (persisted ? '恢复后挂载' : '离开后不挂载'), async ({ page }) => {
+    // 暂停真实模块请求，在导入未完成时注入生命周期事件。
+    // 这是受控浏览器事件测试，不代表浏览器实际命中 BFCache。
+    let release;
+    const blocked = new Promise(resolve => { release = resolve; });
+    let markRequested;
+    const requested = new Promise(resolve => { markRequested = resolve; });
+    await page.route(/\/_astro\/horizon\.[^/]+\.js$/, async route => {
+      markRequested(route.request().url());
+      await blocked;
+      await route.continue();
+    });
+    await page.addInitScript(() => {
+      window.horizonContextAttempts = 0;
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+        if (this.id === 'horizon-sky' && /^webgl/.test(kind)) window.horizonContextAttempts++;
+        return original.call(this, kind, ...args);
+      };
+    });
+    try {
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      const url = await requested;
+      await page.evaluate(persisted => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted })), persisted);
+      release();
+      // 同一模块的导入完成后再断言，避免仅检查尚未下载的瞬间。
+      await page.evaluate(async url => { await import(url); }, url);
+      await expect(page.locator('#horizon-sky')).toBeHidden();
+      expect(await page.evaluate(() => window.horizonContextAttempts)).toBe(0);
+      await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+      if (persisted) {
+        await expect(page.locator('#horizon-sky')).toBeVisible();
+        await expect.poll(() => page.evaluate(() => window.horizonContextAttempts)).toBeGreaterThan(0);
+      } else {
+        await expect(page.locator('#horizon-sky')).toBeHidden();
+        expect(await page.evaluate(() => window.horizonContextAttempts)).toBe(0);
+      }
+      await expect(page.locator('main h1')).toBeVisible();
+    } finally {
+      release();
+    }
+  });
+}

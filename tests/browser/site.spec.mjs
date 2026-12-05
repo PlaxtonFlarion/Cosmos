@@ -40,9 +40,9 @@ test('进入视口前不下载或初始化 WebGL，初始化失败仍保留静�
     window.horizonContextAttempts = 0;
     window.IntersectionObserver = class {
       constructor(callback) {
-        window.enterHorizon = () => callback([{ isIntersecting: true }]);
+        window.enterHorizon = () => callback([{ target: this.target, isIntersecting: true }]);
       }
-      observe() {}
+      observe(target) { this.target = target; }
       disconnect() {}
     };
     const original = HTMLCanvasElement.prototype.getContext;
