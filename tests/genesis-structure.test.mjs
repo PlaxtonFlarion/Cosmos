@@ -60,3 +60,21 @@ test('闭环接合、开放路径不伪造闭环，双星桥随叙事建立',()=
   for(const p of [0,.1,.3]){writeWorldStructure(pos,alpha,'connection',p);assert.equal(alpha[51*structureStride],0);}
   writeWorldStructure(pos,alpha,'connection',1);assert.equal(alpha[51*structureStride],1);
 });
+
+test('六章 1001 相位连续取样，已显示三角面不退化且脊线不突变',()=>{
+  const {index}=structureTopology(),[pos,alpha]=make();
+  for(const kind of brandKinds){
+    let previous;
+    for(let i=0;i<=1000;i++){
+      writeWorldStructure(pos,alpha,kind,i/1000);
+      if(previous)assert.ok(pos.every((v,j)=>Math.abs(v-previous[j])<.004));
+      previous=pos.slice();
+      for(let j=0;j<index.length;j+=3){
+        if(alpha[index[j]]<.002)continue;
+        const a=index[j]*3,b=index[j+1]*3,c=index[j+2]*3;
+        const u=[0,1,2].map(k=>pos[b+k]-pos[a+k]),v=[0,1,2].map(k=>pos[c+k]-pos[a+k]);
+        assert.ok(Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])>.004);
+      }
+    }
+  }
+});
