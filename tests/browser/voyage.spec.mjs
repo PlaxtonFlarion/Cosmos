@@ -158,3 +158,17 @@ test('六个首页艺术微场景保持独立、可逆及九层固定节点',asy
   }
   expect(new Set(signatures).size).toBe(6);
 });
+
+test('减少动效时首页微电影仍完整位于画幅内',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/#voyage-appserver');
+  for(const u of universes){
+    const chapter=page.locator('#voyage-'+u.slug);
+    const visual=await chapter.locator('[data-voyage-visual]').boundingBox();
+    const scene=await chapter.locator('[data-miniature-film]').boundingBox();
+    expect(scene.x).toBeGreaterThanOrEqual(visual.x-1);
+    expect(scene.y).toBeGreaterThanOrEqual(visual.y-1);
+    expect(scene.x+scene.width).toBeLessThanOrEqual(visual.x+visual.width+1);
+    expect(scene.y+scene.height).toBeLessThanOrEqual(visual.y+visual.height+1);
+  }
+});

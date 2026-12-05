@@ -75,7 +75,7 @@
   .voyage-visual { width: 100%; min-height: 280px; }
   .voyage-chapter { grid-template-columns: minmax(0,1fr); }
 }
-@media (prefers-reduced-motion: reduce) { .voyage-nebula, .voyage-scene, .voyage-mark .brand-symbol { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .voyage-nebula, .voyage-mark .brand-symbol { transform: none; } }
 
 .voyage-buttons { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
 
