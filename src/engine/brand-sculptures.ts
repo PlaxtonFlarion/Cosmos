@@ -1,3 +1,4 @@
+import {fusionCount,fusionFace} from './brand-fusion-model';
 import type { InspectionView } from './brand-inspection';
 import { Group, Mesh, BufferGeometry, Float32BufferAttribute, ShaderMaterial, DoubleSide, Color, Points, AdditiveBlending, DynamicDrawUsage, Vector3, Vector4, LineSegments } from 'three';
 import type { MeshData } from './brand-geometry';
@@ -11,7 +12,7 @@ import { surfaceSampler, surfaceBirth, writeMorphParticle } from './brand-morph'
 import { trailCount,trailVertices,trailWeights,trailOpacity,writeMorphTrail } from './brand-trails';
 import { brandVertex, brandFragment, dustVertex, dustFragment, trailVertex, trailFragment } from './shaders/brand';
 
-export type Sculpture = { root: Group; pose: (progress: number, x: number, y: number, ratio: number, inspection?: InspectionView) => ReturnType<typeof brandShot>; focus: (distance:number)=>void; dispose: () => void };
+export type Sculpture = { root: Group; pose: (progress: number, x: number, y: number, ratio: number, inspection?: InspectionView) => ReturnType<typeof brandShot>; focus: (distance:number)=>void; reveal:(value:number)=>void; triangles:(out:Float32Array)=>void; dispose: () => void };
 
 /** 六种独立雕塑；按共享渲染器的有限缓存生成与释放。 */
 export function createSculpture(kind: BrandKind, color: string): Sculpture {
@@ -181,6 +182,19 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
       dustMaterial.uniforms.uRatio.value=ratio;
       root.rotation.set(shot.pitch-y*.34+(inspection?.pitch??0), shot.yaw+x*.54+(inspection?.yaw??0), shot.roll);
       return shot;
+    },
+    reveal(value){for(const surface of [metal,dark,crystal])surface.uniforms.uFormation.value=value;},
+    triangles(out){
+      root.updateMatrixWorld(true);
+      for(let i=0;i<fusionCount;i++){
+        const part=parts[i%parts.length],index=part.geometry.getIndex()!,positions=part.geometry.getAttribute('position');
+        const face=fusionFace(i,parts.length,index.count/3);
+        for(let j=0;j<3;j++){
+          const vertex=index.getX(face*3+j);
+          target.set(positions.getX(vertex),positions.getY(vertex),positions.getZ(vertex)).applyMatrix4(part.matrixWorld);
+          target.toArray(out,i*9+j*3);
+        }
+      }
     },
     focus(distance){for(const surface of [metal,dark,crystal])surface.uniforms.uFocus.value=distance;},
     dispose() {

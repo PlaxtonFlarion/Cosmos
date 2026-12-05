@@ -88,7 +88,7 @@ const scenes = {
           </div>
         </div>
       </div>
-    </article>{cut&&next&&cut.to===next.slug&&<aside class="voyage-cut" data-voyage-cut={cut.from+'-'+cut.to} style={`--from:${u.color};--to:${next.color}`} aria-label={u.name+' 至 '+next.name+' 的章节衔接'}>
+    </article>{cut&&next&&cut.to===next.slug&&<aside class="voyage-cut" data-voyage-cut={cut.from+'-'+cut.to} data-fusion-from={u.symbol} data-fusion-to={next.symbol} data-fusion-color={u.color} data-fusion-target={next.color} style={`--from:${u.color};--to:${next.color}`} aria-label={u.name+' 至 '+next.name+' 的章节衔接'}>
       <svg viewBox="0 0 800 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
         <defs><linearGradient id={'continuum-'+cut.from} x1="0%" x2="100%" y1="0%" y2="0%"><stop offset="0%" stop-color={u.color}/><stop offset="48%" class="continuum-stop" stop-color={u.color}/><stop offset="100%" stop-color={next.color}/></linearGradient></defs>
         <g class="cut-static"><path class="cut-out" d={cut.out}/><path class="cut-in" d={cut.into}/></g>

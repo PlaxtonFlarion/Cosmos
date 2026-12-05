@@ -268,6 +268,13 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
         if (visible > best) { best = visible; nextBrand = item.brandFrame(mark); }
       }
     }
+    if(!motion.matches)for(const {cut,rect} of cutsInView){
+      const node=cut.node,kind=node.dataset.fusionFrom,to=node.dataset.fusionTo;
+      const visible=Math.max(0,Math.min(height,rect.bottom)-Math.max(0,rect.top));
+      if(visible<=best||rect.width<=0||!isBrandKind(kind)||!isBrandKind(to))continue;
+      best=visible;
+      nextBrand={host:node,kind,color:node.dataset.fusionColor??'#d6e2f8',width:rect.width,height:rect.height,progress:continuumProgress(rect.top,rect.height,height),x:0,y:0,fusion:{kind:to,color:node.dataset.fusionTarget??'#d6e2f8'}};
+    }
     brand?.show(nextBrand);
     if (animating) schedule();
     if (nearest !== active) {

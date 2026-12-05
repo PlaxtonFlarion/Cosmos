@@ -103,3 +103,6 @@
 .voyage-narrative .art-signature{margin-top:clamp(24px,4vw,48px)}
 .voyage-copy h3{text-wrap:balance}
 .voyage-headline{max-width:24em}
+
+.voyage-cut>.brand-webgl{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.voyage-cut[data-brand-fusion] svg{opacity:.22}

@@ -1,3 +1,4 @@
+import { createBrandFusion } from './brand-fusion';
 import { WebGLRenderer, Scene, PerspectiveCamera } from 'three';
 import { createBrandEnvironment } from './brand-environment';
 import { createBrandCache } from './brand-cache';
@@ -27,30 +28,44 @@ export function createBrandRenderer(): BrandRenderer {
   const camera = new PerspectiveCamera(34,1,.1,30);
   camera.position.set(0,0,5.8);
   let sculpture: Sculpture | undefined;
+  let pair: [Sculpture,Sculpture]|undefined;
+  let fusion:ReturnType<typeof createBrandFusion>|undefined;
   let active: BrandFrame | null = null;
   let model = '';
   let last = '';
   let width = 0, height = 0, ratio = 0;
   let lost = false, disposed = false;
   function hide() {
-    if (active) { delete active.host.dataset.brandReady; delete active.host.dataset.brandPhase; delete active.host.dataset.brandWorld; }
+    if (active) { delete active.host.dataset.brandReady; delete active.host.dataset.brandPhase; delete active.host.dataset.brandWorld; delete active.host.dataset.brandFusion; }
     canvas.hidden = true;
   }
   function detachModel() {
     if (sculpture) scene.remove(sculpture.root);
     sculpture = undefined;
+    if(pair){for(const item of pair)scene.remove(item.root);pair=undefined;}
+    if(fusion)fusion.root.visible=false;
+    environment.root.visible=true;
     model = '';
   }
   function clearModel() { detachModel(); cache.clear(); }
   function draw(frame: BrandFrame) {
     if (lost || failed || disposed) return;
     try {
-      const key = frame.kind + ':' + frame.color;
-      if (model !== key) {
+      const target=frame.fusion;
+      const sourceKey=frame.kind+':'+frame.color;
+      const key=target?sourceKey+'>'+target.kind+':'+target.color:sourceKey;
+      if(model!==key){
         detachModel();
-        sculpture = cache.get(key);
-        scene.add(sculpture.root);
-        model = key;
+        if(target){
+          pair=[cache.get(sourceKey),cache.get(target.kind+':'+target.color)];
+          if(!fusion){fusion=createBrandFusion();scene.add(fusion.root);}
+          pair.forEach(item=>{item.pose(1,0,0,1);item.root.visible=true;scene.add(item.root);});
+          pair[0].triangles(fusion.from);pair[1].triangles(fusion.to);fusion.prepare(frame.color,target.color);
+          environment.root.visible=false;
+        }else{
+          sculpture=cache.get(sourceKey);sculpture.root.visible=true;scene.add(sculpture.root);
+        }
+        model=key;
       }
       if (canvas.parentElement !== frame.host) frame.host.append(canvas);
       const w = Math.max(1,Math.round(frame.width)), h = Math.max(1,Math.round(frame.height));
@@ -65,8 +80,16 @@ export function createBrandRenderer(): BrandRenderer {
       }
       const signature = [key,w,h,dpr,frame.progress,frame.x,frame.y,frame.inspection?.yaw,frame.inspection?.pitch,frame.inspection?.zoom].join(':');
       if (signature !== last) {
-        sculpture?.pose(frame.progress,frame.x,frame.y,dpr,frame.inspection);
-        const optics=brandOptics(frame.kind,frame.progress,camera.aspect,Boolean(frame.inspection));
+        const shot=sculpture?.pose(frame.progress,frame.x,frame.y,dpr,frame.inspection);
+        if(shot)sculpture?.reveal(shot.solid);
+        let optics=brandOptics(frame.kind,target?1:frame.progress,camera.aspect,Boolean(frame.inspection));
+        if(target&&pair&&fusion){
+          const p=fusion.pose(frame.progress),end=brandOptics(target.kind,1,camera.aspect);
+          optics={fov:optics.fov+(end.fov-optics.fov)*p.mix,distance:optics.distance+(end.distance-optics.distance)*p.mix,focus:optics.focus+(end.focus-optics.focus)*p.mix,filmOffset:0};
+          pair[0].root.visible=p.source>.001;pair[1].root.visible=p.target>.001;
+          pair[0].reveal(p.source);pair[1].reveal(p.target);
+          pair.forEach(item=>item.focus(optics.focus));
+        }
         camera.position.z=optics.distance;
         const zoom=frame.inspection?.zoom??1;
         // 单次更新投影；宽高比仍在尺寸变化时独立更新。
@@ -75,7 +98,7 @@ export function createBrandRenderer(): BrandRenderer {
           camera.updateProjectionMatrix();
         }
         sculpture?.focus(optics.focus);
-        environment.pose(frame,camera.aspect,optics.distance,optics.focus,dpr);
+        if(!target)environment.pose(frame,camera.aspect,optics.distance,optics.focus,dpr);
         renderer.render(scene,camera);
         if (failed) throw new Error('标识 Shader 编译失败');
         last=signature;
@@ -84,6 +107,7 @@ export function createBrandRenderer(): BrandRenderer {
       frame.host.dataset.brandReady='';
       frame.host.dataset.brandPhase = frame.progress.toFixed(3);
       frame.host.dataset.brandWorld = frame.kind;
+      if(target)frame.host.dataset.brandFusion=frame.kind+'-'+target.kind;
     } catch (error) {
       console.warn('三维标识绘制失败，保留矢量标识。',error);
       dispose();
@@ -99,6 +123,7 @@ export function createBrandRenderer(): BrandRenderer {
     clearModel();
     scene.remove(environment.root);
     environment.dispose();
+    if(fusion){scene.remove(fusion.root);fusion.dispose();}
     canvas.removeEventListener('webglcontextlost',onLost);
     canvas.removeEventListener('webglcontextrestored',onRestored);
     renderer.dispose();

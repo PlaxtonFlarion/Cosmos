@@ -6,6 +6,7 @@ export type BrandFrame = {
   host: HTMLElement; kind: BrandKind; color: string;
   width: number; height: number; progress: number; x: number; y: number;
   inspection?: InspectionView;
+  fusion?:{kind:BrandKind;color:string};
 };
 export type BrandRenderer = { show: (frame: BrandFrame | null) => void; dispose: () => void };
 export function isBrandKind(value: string | undefined): value is BrandKind {
