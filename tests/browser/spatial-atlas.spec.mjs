@@ -143,3 +143,20 @@ test('展厅星图缩放与航行接管保持星域选择，双指释放不产�
   await dialog.getByRole('button',{name:'返回雕塑'}).click();
   await expect(dialog.locator('[data-gallery-phase]')).toHaveValue('660');
 });
+
+test('微观返回所属星域后，星图与静态详情保留同一相位且不串章',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/microcosm/mind/?phase=660');
+  await page.locator('[data-scale-portal] a[href*="/atlas/"]').click();
+  await expect(page).toHaveURL(/\/atlas\/\?phase=660#sector-mind$/);
+  const atlas=page.locator('[data-spatial-atlas]');
+  await expect(atlas.locator('[data-space-stage]')).toHaveAttribute('data-space-selected','mind');
+  await expect(atlas.locator('[data-space-gallery]')).toHaveAttribute('href','/?gallery=mind&phase=660#voyage-mind');
+  await expect(page.locator('#sector-mind [href*="gallery="]')).toHaveAttribute('href','/?gallery=mind&phase=660#voyage-mind');
+  await expect(page.locator('#sector-fabric [href*="gallery="]')).toHaveAttribute('href','/?gallery=fabric#voyage-fabric');
+  await atlas.locator('[data-space-pick="fabric"]').click();
+  await expect(atlas.locator('[data-space-gallery]')).toHaveAttribute('href','/?gallery=fabric#voyage-fabric');
+  await atlas.locator('[data-space-pick="mind"]').click();
+  await atlas.locator('[data-space-gallery]').click();
+  await expect(page.getByRole('dialog').locator('[data-gallery-phase]')).toHaveValue('660');
+});

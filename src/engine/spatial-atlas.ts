@@ -2,9 +2,10 @@ import { atlasHome,atlasTurn,atlasZoom,atlasPoint,atlasFocus,atlasFlight,atlasRo
 
 import {mountObservationGesture} from './observation-gesture.ts';
 import {wheelFactor} from './gesture-motion.ts';
+import {atlasHandoff,phaseHref} from './scale-journey.ts';
 
 /** 同一投影模型用于独立星图与展厅；Canvas 只绘制光场，星域仍是可操作的原生按钮。 */
-export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:AbortSignal,motion:MediaQueryList,onEnter?:(index:number)=>void){
+export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:AbortSignal,motion:MediaQueryList,options?:{enter?:(index:number)=>void;phase?:(index:number)=>number|undefined;selected?:(index:number)=>void}){
   const viewport=root.querySelector<HTMLElement>('[data-space-stage]');
   const canvas=root.querySelector<HTMLCanvasElement>('[data-space-canvas]');
   const nodes=Array.from(root.querySelectorAll<HTMLButtonElement>('[data-space-node]'));
@@ -40,6 +41,7 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
   let lastWidth=0,lastHeight=0,lastRatio=0;
   const changed=()=>{dirty=true;schedule();};
   const inGallery=!!root.closest('.brand-gallery');
+  const incoming=inGallery?undefined:atlasHandoff(nodes.map(node=>node.dataset.spaceNode??''),location.hash,new URLSearchParams(location.search).get('phase'));
   const gesture=mountObservationGesture(stage,signal,motion,{
     get:()=>camera,set:next=>{camera=next;changed();},rotate:atlasTurn,
     zoom:inGallery?atlasZoom:undefined,takeover:stopFlight,
@@ -63,10 +65,12 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
     if(name)name.textContent='DESTINATION / '+(node.dataset.name??'');
     if(title)title.textContent=node.dataset.title??'';
     if(line)line.textContent=node.dataset.line??'';
-    if(macro&&node.dataset.macro)macro.href=node.dataset.macro;
-    if(micro&&node.dataset.micro)micro.href=node.dataset.micro;
+    const phase=options?.phase?.(index)??(incoming?.index===index?incoming.phase:undefined);
+    if(macro&&node.dataset.macro)macro.href=phaseHref(node.dataset.macro,phase);
+    if(micro&&node.dataset.micro)micro.href=phaseHref(node.dataset.micro,phase);
     if(detail&&node.dataset.anchor)detail.href='#'+node.dataset.anchor;
-    if(gallery)gallery.href='/?gallery='+encodeURIComponent(slug)+'#voyage-'+slug;
+    if(gallery)gallery.href=phaseHref('/?gallery='+encodeURIComponent(slug)+'#voyage-'+slug,phase);
+    options?.selected?.(index);
     const target=atlasFocus(points[index]);
     if(animate&&!motion.matches)flight={from:camera,to:target,start:null,leg:index===previous+1?previous:undefined};
     else {flight=undefined;camera=target;}
@@ -161,7 +165,7 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
   nodes.forEach((node,i)=>node.addEventListener('click',()=>select(i),{signal}));
   picks.forEach((node,i)=>node.addEventListener('click',()=>select(i),{signal}));
   for(const button of root.querySelectorAll<HTMLButtonElement>('[data-space-enter]')){
-    button.addEventListener('click',()=>{stopFlight();stopDrag();onEnter?.(selected);},{signal});
+    button.addEventListener('click',()=>{stopFlight();stopDrag();options?.enter?.(selected);},{signal});
   }
   root.querySelector('[data-space-reset]')?.addEventListener('click',reset,{signal});
   tourButton?.addEventListener('click',beginTour,{signal});
@@ -193,7 +197,7 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
     changed();
   },{signal});
   signal.addEventListener('abort',()=>{resize.disconnect();visibility.disconnect();stopDrag();flight=undefined;},{once:true});
-  select(0,false);camera=atlasHome();
+  select(incoming?.index??0,false);if(!incoming)camera=atlasHome();
   if(tourButton){tourButton.hidden=false;tourButton.textContent=motion.matches?'下一星域':'连续航行';}
   changed();
   return {select,frame,reset,suspend(){stopFlight();stopDrag();dirty=true;}};

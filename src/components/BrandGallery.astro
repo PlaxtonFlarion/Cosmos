@@ -24,7 +24,7 @@ import '../styles/brand-gallery.css';
           {universes.map(u=><div class="gallery-fallback" data-gallery-mark={u.slug} hidden></div>)}
           <span class="gallery-axis" aria-hidden="true">X / Y / Z</span>
         </div>
-        <p id="gallery-hint">拖动旋转 · 滚轮或双指缩放 · 方向键调整角度 · Home 复位。无 WebGL 或减少动效时使用矢量预览。</p>
+        <p id="gallery-hint">拖动旋转 · 滚轮或双指缩放 · 方向键调整角度 · Home 复位。切换星域保留本次观察；无 WebGL 或减少动效时使用矢量预览。</p>
       </div>
       <div class="gallery-console">
         {universes.map(u=><section data-gallery-panel={u.slug} data-gallery-kind={u.symbol} data-gallery-color={u.color} data-gallery-title={u.name+' · '+u.title} data-gallery-stops={engineeringStops[u.slug].join(',')} hidden>
@@ -33,7 +33,7 @@ import '../styles/brand-gallery.css';
           <div class="gallery-captions" aria-label="当前分镜">{brandFilm[u.slug].map((cue,i)=><p data-gallery-cue={i} hidden>{cue}</p>)}</div>
           <p class="gallery-description">{chapterStories[u.slug].bridge}</p>
           <ArtSignature universe={u} mode="gallery"/>
-          <div class="gallery-links"><a data-scale-phase href={'/macrocosm/'+u.slug+'/'}>完整故事 ↗</a><a data-gallery-engineering href={'/microcosm/'+u.slug+'/#mechanisms'}>{engineeringLessons[u.slug].title} ↘</a></div><p class="gallery-description">分镜对应离线教学观察点，非实际运行状态。</p>
+          <div class="gallery-links"><a data-scale-phase href={'/macrocosm/'+u.slug+'/'}>完整故事 ↗</a><a data-gallery-engineering href={'/microcosm/'+u.slug+'/#mechanisms'}>{engineeringLessons[u.slug].title} ↘</a></div><p class="gallery-description">分镜连接离线教学观察点，非实际运行状态。</p>
         </section>)}
         <div class="gallery-controls">
           <label for="gallery-phase">形态演化 <span data-gallery-percent>100%</span></label>

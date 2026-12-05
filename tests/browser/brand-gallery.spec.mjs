@@ -142,3 +142,34 @@ test('窄屏展厅字幕切换保持高度、可见控件不溢出',async({page}
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 });
+
+test('展厅会话六章各自保存观察状态，星图目标链接继承所属星域相位',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/?gallery=appserver&phase=660#voyage-appserver');
+  const dialog=page.getByRole('dialog'),stage=dialog.locator('[data-gallery-stage]'),phase=dialog.locator('[data-gallery-phase]');
+  await dialog.getByRole('button',{name:'向右旋转'}).click();
+  await dialog.locator('[data-gallery-zoom]').fill('145');
+  await expect(stage).toHaveAttribute('data-gallery-zoom','1.450');
+  const yaw=await stage.getAttribute('data-gallery-yaw');
+  await dialog.locator('[data-gallery-select="memrix"]').click();
+  await expect(phase).toHaveValue('1000');
+  await phase.fill('270');
+  await dialog.getByRole('button',{name:'星域航行'}).click();
+  const atlas=dialog.locator('[data-spatial-atlas]');
+  await atlas.locator('[data-space-pick="appserver"]').click();
+  await expect(dialog.locator('[data-gallery-select="appserver"]')).toHaveAttribute('aria-pressed','true');
+  await expect(atlas.locator('[data-space-macro]')).toHaveAttribute('href','/macrocosm/appserver/?phase=660');
+  await atlas.locator('[data-space-pick="fabric"]').click();
+  await expect(atlas.locator('[data-space-macro]')).toHaveAttribute('href','/macrocosm/fabric/');
+  await atlas.locator('[data-space-pick="appserver"]').click();
+  await atlas.locator('[data-space-enter]').click();
+  await expect(phase).toHaveValue('660');
+  await expect(stage).toHaveAttribute('data-gallery-yaw',yaw);
+  await expect(stage).toHaveAttribute('data-gallery-zoom','1.450');
+  await dialog.locator('[data-gallery-select="memrix"]').click();
+  await expect(phase).toHaveValue('270');
+  await expect(stage).toHaveAttribute('data-gallery-yaw','0.000');
+  await dialog.getByRole('button',{name:/关闭展厅/}).click();
+  await page.locator('#voyage-memrix [data-gallery-open]').click();
+  await expect(stage).toHaveAttribute('data-gallery-zoom','1.000');
+});

@@ -26,6 +26,10 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
   const body=dialog.querySelector<HTMLElement>('[data-gallery-body]');
   const toggle=dialog.querySelector<HTMLButtonElement>('[data-gallery-map-toggle]');
   let index=0,progress=1,view=initialInspection();
+  // 仅当前模态会话有效，不写入 URL 或浏览器持久存储。
+  const observations=new Map<number,{progress:number;view:ReturnType<typeof initialInspection>}>();
+  function remember(){observations.set(index,{progress,view:{...view}});}
+  function syncSelection(i:number){selectors.forEach((button,n)=>button.setAttribute('aria-pressed',String(n===i)));}
   let mapOpen=false;
   // 同一 SVG 节点在首页和模态展厅之间借用，禁止复制渐变 ID。
   let borrowed:{node:SVGElement;parent:HTMLElement}|undefined;
@@ -40,25 +44,31 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
   function returnSymbol(){
     if(borrowed){borrowed.parent.append(borrowed.node);borrowed=undefined;}
   }
-  function select(i:number,initial=1){
+  function select(i:number,initial?:number){
+    clearPointers();
+    if(initial===undefined)remember();else observations.clear();
     returnSymbol();
     index=(i+panels.length)%panels.length;
-    clearPointers();
-    progress=initial;view=initialInspection();lastAct=-1;
+    const saved=observations.get(index);
+    progress=initial??saved?.progress??1;view=saved?{...saved.view}:initialInspection();lastAct=-1;
     panels.forEach((panel,n)=>{panel.hidden=n!==index;});
     marks.forEach((mark,n)=>{mark.hidden=n!==index;});
     const slug=panels[index].dataset.galleryPanel;
     const original=Array.from(root.querySelectorAll<HTMLElement>('[data-voyage-chapter]')).find(chapter=>chapter.dataset.voyageChapter===slug)?.querySelector<HTMLElement>('[data-brand-view]');
     const symbol=original?.querySelector<SVGElement>(':scope > .brand-symbol');
     if(original&&symbol){borrowed={node:symbol,parent:original};marks[index].append(symbol);}
-    selectors.forEach((button,n)=>button.setAttribute('aria-pressed',String(n===index)));
+    syncSelection(index);
     title.textContent=panels[index].dataset.galleryTitle??'宇宙展厅';
     dialog.style.setProperty('--chapter',panels[index].dataset.galleryColor??'#d6e2f8');
     // 离散章节选择同步提交内容与链接，连续手势仍交给原帧队列。
     changed();update();
   }
   const mapRoot=map?.querySelector<HTMLElement>('[data-spatial-atlas]');
-  const spatial=mapRoot?mountSpatialAtlas(mapRoot,schedule,signal,motion,i=>{select(i);setMap(false);host.focus({preventScroll:true});}):undefined;
+  const spatial=mapRoot?mountSpatialAtlas(mapRoot,schedule,signal,motion,{
+    enter:i=>{select(i);setMap(false);host.focus({preventScroll:true});},
+    phase:i=>i===index?progress:observations.get(i)?.progress,
+    selected:i=>{if(mapOpen)syncSelection(i);},
+  }):undefined;
   function setMap(open:boolean){
     if(!spatial||!map||!body||!toggle)return;
     mapOpen=open;
@@ -66,8 +76,8 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
     map.hidden=!open;body.hidden=open;
     toggle.setAttribute('aria-pressed',String(open));
     toggle.textContent=open?'返回雕塑':'星域航行';
-    if(open){spatial.select(index,false);spatial.reset();mapRoot?.querySelector<HTMLElement>('[data-space-stage]')?.focus({preventScroll:true});}
-    else spatial.suspend();
+    if(open){remember();spatial.select(index,false);spatial.reset();mapRoot?.querySelector<HTMLElement>('[data-space-stage]')?.focus({preventScroll:true});}
+    else {spatial.suspend();syncSelection(index);}
     schedule();
   }
   if(spatial&&toggle){toggle.hidden=false;toggle.addEventListener('click',()=>setMap(!mapOpen),{signal});}
@@ -126,7 +136,7 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
     returnSymbol();
     if(deepLinked){const url=new URL(location.href);url.searchParams.delete('gallery');url.searchParams.delete('phase');history.replaceState(history.state,'',url);deepLinked=false;}
     clearPointers();
-    setMap(false);
+    setMap(false);observations.clear();
     if(trigger?.isConnected)trigger.focus({preventScroll:true});
     trigger=undefined;
     schedule();
