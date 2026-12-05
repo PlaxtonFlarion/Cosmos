@@ -1,0 +1,7 @@
+---
+import Base from '../../layouts/Base.astro';
+import { universes } from '../../content/universes';
+export function getStaticPaths(){return universes.map(u=>({params:{slug:u.slug},props:{u}}));}
+const {u}=Astro.props;
+---
+<Base title={u.name+' 技术导航 · Cosmos'} active="micro"><article class="detail" style={`--chapter:${u.color}`}><section class="page-head"><a class="text-link" href="/microcosm/">← 微观宇宙</a><p class="eyebrow">MICROCOSM / {u.theme}</p><h1>{u.name}</h1><p class="lead">{u.use}</p><div class="concepts">{u.concepts.map(c=><div>{c}</div>)}</div><p class="notice">技术导航预览：以上为概念索引，不代表完整功能清单。经审核的架构文档、教程和 API 参考尚待接入。</p><div class="actions" style="justify-content:flex-start"><a class="action" href={`/macrocosm/${u.slug}/`}>返回宏观宇宙 ↗</a>{u.slug==='mind'&&<a class="action" href="https://github.com/AxionixLabs/ProxyMind">ProxyMind 公开源码 ↗</a>}</div></section></article></Base>
