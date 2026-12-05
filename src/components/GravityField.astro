@@ -1,21 +1,22 @@
 ---
-import { gravityField, type GravityFieldStage } from '../engine/gravity-field';
+import { gravityField, gravityFieldAt, type GravityFieldStage } from '../engine/gravity-field';
 
 interface Props {
   stage: GravityFieldStage;
+  timeline?: boolean;
 }
-const { stage } = Astro.props;
-const field = gravityField(stage);
+const { stage, timeline = false } = Astro.props;
+const field = timeline ? gravityFieldAt(0) : { ...gravityField(stage), orbits: gravityField(stage).orbits.map(orbit => ({ ...orbit, opacity: 1 })) };
 ---
-<svg class="gravity-field" viewBox="0 0 480 240" aria-hidden="true" focusable="false" data-gravity-field={stage}>
-  <g fill="none" stroke="currentColor" opacity=".32" stroke-width=".7" transform={`rotate(${field.tiltDegrees} 240 120)`}>
-    {field.orbits.map(orbit => <ellipse cx="240" cy="120" rx={orbit.rx} ry={orbit.ry}/>)}
+<svg class="gravity-field" viewBox="0 0 480 240" aria-hidden="true" focusable="false" data-gravity-field={timeline ? undefined : stage} data-timeline-field={timeline ? '' : undefined}>
+  <g data-orbits fill="none" stroke="currentColor" opacity=".32" stroke-width=".7" transform={`rotate(${field.tiltDegrees} 240 120)`}>
+    {field.orbits.map(orbit => <ellipse cx="240" cy="120" rx={orbit.rx} ry={orbit.ry} opacity={orbit.opacity}/>)}
   </g>
-  <g fill="currentColor">
+  <g data-particles fill="currentColor">
     {field.particles.map(particle => <circle cx={particle.x.toFixed(2)} cy={particle.y.toFixed(2)} r={particle.r.toFixed(2)} opacity={particle.opacity.toFixed(2)}/>)}
   </g>
-  <circle cx="240" cy="120" r={field.core * 2.5} fill="none" stroke="#e8cba0" opacity=".2"/>
-  <circle cx="240" cy="120" r={field.core} fill="#e8cba0" opacity=".9"/>
+  <circle cx="240" cy="120" data-halo r={field.core * 2.5} fill="none" stroke="#e8cba0" opacity=".2"/>
+  <circle cx="240" cy="120" data-core r={field.core} fill="#e8cba0" opacity=".9"/>
 </svg>
 
 <style>

@@ -32,3 +32,37 @@ export function gravityField(stage: GravityFieldStage) {
   }));
   return { particles, orbits, core: preset.core, tiltDegrees: preset.tilt * 180 / Math.PI };
 }
+
+export const gravityFieldStages = Object.keys(gravityFieldPresets) as GravityFieldStage[];
+const keyframes = gravityFieldStages.map(gravityField);
+const orbitCount = Math.max(...keyframes.map(frame => frame.orbits.length));
+
+/** 进度映射不依赖时间或浏览器；固定粒子与轨道槽位允许直接更新 SVG。 */
+export function gravityFieldAt(progress: number) {
+  const clamped = Number.isNaN(progress) ? 0 : Math.max(0, Math.min(1, progress));
+  const position = clamped * (keyframes.length - 1);
+  const index = Math.min(Math.floor(position), keyframes.length - 2);
+  const fraction = position - index;
+  const blend = fraction * fraction * (3 - 2 * fraction);
+  const a = keyframes[index];
+  const b = keyframes[index + 1];
+  const mix = (from: number, to: number) => from + (to - from) * blend;
+  return {
+    stage: gravityFieldStages[Math.round(position)],
+    particles: a.particles.map((p, i) => ({
+      x: mix(p.x, b.particles[i].x), y: mix(p.y, b.particles[i].y),
+      r: p.r, opacity: p.opacity,
+    })),
+    orbits: Array.from({ length: orbitCount }, (_, i) => {
+      const left = a.orbits[i];
+      const right = b.orbits[i];
+      return {
+        rx: mix(left?.rx ?? right?.rx ?? 0, right?.rx ?? left?.rx ?? 0),
+        ry: mix(left?.ry ?? right?.ry ?? 0, right?.ry ?? left?.ry ?? 0),
+        opacity: mix(left ? 1 : 0, right ? 1 : 0),
+      };
+    }),
+    core: mix(a.core, b.core),
+    tiltDegrees: mix(a.tiltDegrees, b.tiltDegrees),
+  };
+}

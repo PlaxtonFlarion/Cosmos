@@ -1,0 +1,77 @@
+---
+import GravityField from './GravityField.astro';
+import { gravityStages } from '../content/gravity-stages';
+---
+<section class="gravity-timeline" data-gravity-timeline hidden aria-labelledby="gravity-timeline-title">
+  <h3 id="gravity-timeline-title">引力时间轴</h3>
+  <p class="lead">拖动进度，观察星尘在五个阶段之间连续变化。画面不会自动播放。</p>
+  <GravityField stage="chaos" timeline/>
+  <label for="gravity-progress">叙事进度</label>
+  <input id="gravity-progress" type="range" min="0" max="100" step="1" value="0" aria-valuetext="混沌 · 0%"/>
+  <div class="stage-markers" aria-hidden="true">
+    {gravityStages.map(stage => <span>{stage.title}</span>)}
+  </div>
+  <p class="timeline-status"><span data-stage-label>混沌</span> · <span data-progress-label>0%</span></p>
+</section>
+
+<script>
+  import { gravityFieldAt } from '../engine/gravity-field';
+  import { gravityStages } from '../content/gravity-stages';
+
+  const root = document.querySelector<HTMLElement>('[data-gravity-timeline]');
+  if (root) {
+    const slider = root.querySelector<HTMLInputElement>('input[type="range"]');
+    const svg = root.querySelector<SVGSVGElement>('[data-timeline-field]');
+    const orbitGroup = svg?.querySelector<SVGGElement>('[data-orbits]');
+    const orbits = svg?.querySelectorAll<SVGEllipseElement>('[data-orbits] ellipse');
+    const particles = svg?.querySelectorAll<SVGCircleElement>('[data-particles] circle');
+    const halo = svg?.querySelector<SVGCircleElement>('[data-halo]');
+    const core = svg?.querySelector<SVGCircleElement>('[data-core]');
+    const title = root.querySelector<HTMLElement>('[data-stage-label]');
+    const progressLabel = root.querySelector<HTMLElement>('[data-progress-label]');
+    if (slider && svg && orbitGroup && orbits?.length === 4 && particles?.length === 72 && halo && core && title && progressLabel) {
+      const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const set = (node: Element, attribute: string, value: number) => node.setAttribute(attribute, value.toFixed(3));
+      const render = () => {
+        const value = motion.matches ? Math.round(slider.valueAsNumber / 25) * 25 : slider.valueAsNumber;
+        slider.value = String(value);
+        const frame = gravityFieldAt(value / 100);
+        orbitGroup.setAttribute('transform', `rotate(${frame.tiltDegrees} 240 120)`);
+        frame.orbits.forEach((orbit, i) => {
+          set(orbits[i], 'rx', orbit.rx);
+          set(orbits[i], 'ry', orbit.ry);
+          set(orbits[i], 'opacity', orbit.opacity);
+        });
+        frame.particles.forEach((particle, i) => {
+          set(particles[i], 'cx', particle.x);
+          set(particles[i], 'cy', particle.y);
+        });
+        set(halo, 'r', frame.core * 2.5);
+        set(core, 'r', frame.core);
+        const name = gravityStages.find(stage => stage.id === frame.stage)?.title ?? '';
+        title.textContent = name;
+        progressLabel.textContent = value + '%';
+        slider.setAttribute('aria-valuetext', name + ' · ' + value + '%');
+      };
+      const syncMotion = () => {
+        slider.step = motion.matches ? '25' : '1';
+        render();
+      };
+      // 静态章节始终可用；交互区完成初始化后再显示，无自动帧循环。
+      syncMotion();
+      slider.addEventListener('input', render);
+      motion.addEventListener('change', syncMotion);
+      root.hidden = false;
+    }
+  }
+</script>
+
+<style>
+  .gravity-timeline { max-width: 720px; margin: 32px 0; padding: 20px; border: 1px solid var(--line); border-radius: 16px; }
+  .gravity-timeline h3 { margin: 0 0 12px; }
+  .gravity-timeline label { color: var(--muted); font-size: 14px; }
+  .gravity-timeline input { display: block; width: 100%; min-height: 44px; margin: 0; accent-color: var(--accent); }
+  .gravity-timeline input:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+  .stage-markers { display: flex; justify-content: space-between; gap: 4px; color: var(--muted); font-size: 12px; }
+  .timeline-status { margin: 16px 0 0; color: var(--chapter); font-variant-numeric: tabular-nums; }
+</style>
