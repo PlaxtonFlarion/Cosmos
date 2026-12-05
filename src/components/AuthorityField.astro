@@ -1,0 +1,48 @@
+---
+import { authorityFrames } from '../engine/authority-field';
+const frames=authorityFrames();
+---
+<section data-authority-field class="engineering-stage" style="margin:24px 0" aria-labelledby="authority-field-title">
+  <header>
+    <p class="eyebrow">AUTHORITY FIELD / CAS · LEASE · FENCING</p>
+    <h3 id="authority-field-title">权威转移与旧令牌</h3>
+    <p>选择事件，展开同一时刻的两条资源轨迹。左侧校验单调令牌，右侧不校验；输入事件完全一致。</p>
+  </header>
+  {frames.map((f,i)=><details name="authority-event" data-authority-event={f.id} open={i===0}>
+    <summary>{String(i).padStart(2,'0')} · {f.title}</summary>
+    <p>{f.label}</p>
+    <svg viewBox="0 0 360 230" width="100%" role="img" aria-label={'版本 '+f.authority.version+'；当前有效权威 '+(f.active??'无')+'；有校验资源 '+(f.protectedResource.value??'空')+'；无校验资源 '+(f.unprotectedResource.value??'空')}>
+      <g fill="none" stroke="#7794bd" stroke-opacity=".27">
+        <ellipse cx="180" cy="66" rx="112" ry="49"/><ellipse cx="180" cy="66" rx="82" ry="38" stroke-dasharray="2 4"/>
+        <path d="M77 66H136 M224 66H283 M180 99V122 Q180 137 89 152 M180 122 Q180 137 271 152"/>
+      </g>
+      {(['A','B'] as const).map((worker,j)=><g transform={`translate(${j===0?57:303} 66)`}>
+        <circle r="22" fill="#101b2a" stroke={f.active===worker?'#d6e2f8':'#61768e'}/>
+        <circle r="28" fill="none" stroke={f.active===worker?'#b5cdf2':'#536780'} stroke-opacity=".6" stroke-dasharray="2 3"/>
+        <text y="-2" text-anchor="middle" fill="#e9edf6" font-size="13">{worker}</text>
+        <text y="11" text-anchor="middle" fill="#afc3df" font-size="9">{f.tokens[worker]?'T'+f.tokens[worker]:'—'}</text>
+        <text y="42" text-anchor="middle" fill="#afc3df" font-size="9">{f.active===worker?'有效权威':f.tokens[worker]?'旧令牌':'等待'}</text>
+      </g>)}
+      <g>
+        <ellipse cx="180" cy="66" rx="44" ry="33" fill="#101b2a" stroke="#9db9e8"/>
+        <text x="180" y="51" text-anchor="middle" fill="#aab5c9" font-size="9">AUTHORITY</text>
+        <text x="180" y="70" text-anchor="middle" fill="#e9edf6" font-size="17">V{f.authority.version} / T{f.authority.token}</text>
+        <text x="180" y="84" text-anchor="middle" fill="#aab5c9" font-size="9">t={f.time} · expiry={f.authority.expires}</text>
+      </g>
+      {[f.protectedResource,f.unprotectedResource].map((resource,j)=><g transform={`translate(${j===0?89:271} 170)`}>
+        <path d="M-38 -12 L0 -32 L38 -12 L38 12 L0 32 L-38 12Z" fill="#111e30" stroke={f.writer==='A'&&j===1?'#eac09a':'#9db9e8'}/>
+        <text y="-4" text-anchor="middle" font-size="9" fill="#afc3df">{j===0?'FENCED':'UNFENCED'}</text>
+        <text y="14" text-anchor="middle" font-size="19" fill="#e9edf6">{resource.value??'—'}</text>
+        <text y="45" text-anchor="middle" font-size="9" fill="#afc3df">{j===0?'校验令牌':'不校验令牌'}</text>
+        {f.writer==='A'&&j===0&&<path d="M-5 -42L5 -32 M5 -42L-5 -32" stroke="#eac09a" stroke-width="2"/>}
+      </g>)}
+    </svg>
+    <dl class="engineering-metrics">
+      <div><dt>当前有效权威</dt><dd data-authority-owner>{f.active??'无'}</dd></div>
+      <div><dt>校验资源值</dt><dd data-authority-protected>{f.protectedResource.value??'空'}</dd></div>
+      <div><dt>无校验资源值</dt><dd data-authority-unprotected>{f.unprotectedResource.value??'空'}</dd></div>
+    </dl>
+    <p class="engineering-notice">版本 {f.authority.version} · 权威令牌 {f.authority.token} · 资源已见最高令牌 {f.protectedResource.highest} · 校验分支拒绝 {f.protectedResource.rejected} 次。</p>
+  </details>)}
+  <p class="engineering-notice">教学边界：CAS 仅保护权威记录，Lease 只在约定时间范围内有效。Fencing 依赖效果接收端对令牌的原子检查；资源尚未看到新令牌时，不能仅凭新租约的产生保证拒绝旧写入。本例使用确定性的逻辑时间，不模拟真实时钟漂移、网络或生产接口。</p>
+</section>
