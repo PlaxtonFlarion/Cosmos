@@ -1,8 +1,9 @@
 ---
-import { spaceEdges, spaceField, spaceFieldAt, type SpaceStage } from '../engine/space-field';
+import { spaceEdges, spaceField, spaceFieldAt, spaceSurface, type SpaceStage } from '../engine/space-field';
 interface Props { stage: SpaceStage; timeline?: boolean }
 const { stage, timeline = false } = Astro.props;
 const frame = timeline ? spaceFieldAt(0) : spaceField(stage);
+const surface = spaceSurface(frame);
 const prefix = 'space-' + (timeline ? 'timeline' : stage);
 const stars = Array.from({ length: 64 }, (_, i) => `M${6 + (i * 137 + 41) % 468} ${6 + (i * i * 41 + i * 23) % 228}h.1`).join(' ');
 ---
@@ -12,9 +13,18 @@ const stars = Array.from({ length: 64 }, (_, i) => `M${6 + (i * 137 + 41) % 468}
       <stop stop-color="#7ce0c5" stop-opacity=".24"/>
       <stop offset="1" stop-color="#7ce0c5" stop-opacity="0"/>
     </radialGradient>
+    <linearGradient id={prefix + '-surface'} x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#b2f5d9" stop-opacity=".29"/>
+      <stop offset=".55" stop-color="#3b9a94" stop-opacity=".15"/>
+      <stop offset="1" stop-color="#6386bb" stop-opacity=".08"/>
+    </linearGradient>
   </defs>
   <path d={stars} stroke="#abc6d5" stroke-width=".75" stroke-linecap="round" opacity=".28"/>
   <ellipse cx="240" cy="120" rx="185" ry="94" fill={`url(#${prefix}-glow)`}/>
+  <g data-space-surface opacity={surface.opacity}>
+    <path data-space-face d={surface.paths[0]} fill={`url(#${prefix}-surface)`}/>
+    <path data-space-face d={surface.paths[1]} fill="#6996be" fill-opacity=".17"/>
+  </g>
   <g data-space-weave opacity={frame.weave} stroke-width="1.2">
     {spaceEdges.map(edge => <line data-space-edge x1={frame.nodes[edge.from].x} y1={frame.nodes[edge.from].y} x2={frame.nodes[edge.to].x} y2={frame.nodes[edge.to].y} stroke={edge.to - edge.from === 1 ? '#a5e7d3' : '#5f8ebc'}/>)}
   </g>

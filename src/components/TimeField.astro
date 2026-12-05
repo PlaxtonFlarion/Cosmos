@@ -1,8 +1,9 @@
 ---
-import { timeField, timeFieldAt, type TimeStage } from '../engine/time-field';
+import { timeField, timeFieldAt, timeTrail, type TimeStage } from '../engine/time-field';
 interface Props { stage: TimeStage; timeline?: boolean }
 const { stage, timeline = false } = Astro.props;
 const field = timeline ? timeFieldAt(0) : timeField(stage);
+const trail = timeTrail(field);
 const prefix = 'time-' + (timeline ? 'timeline' : stage);
 const stars = Array.from({ length: 70 }, (_, i) => `M${7 + (i * 139 + 17) % 466} ${7 + (i * i * 43 + i * 31) % 226}h.1`).join(' ');
 const points = field.slices.map(slice => `${slice.x},${slice.y}`).join(' ');
@@ -11,6 +12,7 @@ const points = field.slices.map(slice => `${slice.x},${slice.y}`).join(' ');
   <defs>
     <linearGradient id={prefix + '-slice'} x1="0" y1="0" x2="1" y2="1">
       <stop stop-color="#abc8ff" stop-opacity=".23"/>
+      <stop offset=".45" stop-color="#9eaddf" stop-opacity=".12"/>
       <stop offset="1" stop-color="#635bb3" stop-opacity=".04"/>
     </linearGradient>
     <radialGradient id={prefix + '-glow'}>
@@ -22,6 +24,7 @@ const points = field.slices.map(slice => `${slice.x},${slice.y}`).join(' ');
   <path d="M28 194 H452" stroke="#8297bd" stroke-width=".7" opacity=".28"/>
   {field.slices.map((slice, i) => (
     <g data-time-slice opacity={slice.opacity}>
+      <path d={`M${slice.x - 18} 50 L${slice.x + 28} 38 V187 L${slice.x - 18} 199 Z`} fill="#7389c7" fill-opacity=".06" stroke="#8297bd" stroke-opacity=".35" stroke-width=".6"/>
       <path d={`M${slice.x - 23} 47 L${slice.x + 23} 35 V184 L${slice.x - 23} 196 Z`} fill={`url(#${prefix}-slice)`} stroke="#aac5ef" stroke-width=".8"/>
       <path d={`M${slice.x} 47 V184`} stroke="#99add8" stroke-dasharray="2 5" opacity=".45"/>
       <circle cx={slice.x} cy={slice.y} r="3" fill="#b4c9ef"/>
@@ -30,6 +33,7 @@ const points = field.slices.map(slice => `${slice.x},${slice.y}`).join(' ');
     </g>
   ))}
   <polyline data-time-trace points={points} fill="none" stroke="#a9c7ff" stroke-width="1.6" stroke-linejoin="round" opacity={field.trace}/>
+  <path data-time-trail d={trail.path} fill="none" stroke="#b9d6ff" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" opacity={trail.opacity}/>
   <g data-time-cursor transform={`translate(${field.cursor.x.toFixed(3)} ${field.cursor.y.toFixed(3)})`}>
     <circle r="20" fill={`url(#${prefix}-glow)`}/>
     <circle r="4" fill="#f0f6ff"/>

@@ -11,7 +11,7 @@ import { mindStages } from '../content/mind-stages';
 </section>
 <script>
   import { mountNarrativeTimeline, setSceneAttribute as set } from '../engine/narrative-timeline';
-  import { mindFieldAt } from '../engine/mind-field';
+  import { mindFieldAt, mindOptics } from '../engine/mind-field';
   import { mindStages } from '../content/mind-stages';
 
   const root = document.querySelector<HTMLElement>('[data-mind-timeline]');
@@ -21,9 +21,16 @@ import { mindStages } from '../content/mind-stages';
     const branches = svg?.querySelector<SVGGElement>('[data-mind-channel="branches"]');
     const selected = svg?.querySelector<SVGGElement>('[data-mind-channel="selected"]');
     const action = svg?.querySelector<SVGGElement>('[data-mind-channel="action"]');
-    if (signals && branches && selected && action) {
+    const halo = svg?.querySelector<SVGCircleElement>('[data-mind-halo]');
+    const gate = svg?.querySelector<SVGCircleElement>('[data-mind-gate]');
+    const receiver = svg?.querySelector<SVGCircleElement>('[data-mind-receiver]');
+    if (signals && branches && selected && action && halo && gate && receiver) {
       mountNarrativeTimeline(root, 3, progress => {
         const frame = mindFieldAt(progress);
+        const optics = mindOptics(frame);
+        set(halo, 'r', optics.coreRadius);
+        set(gate, 'opacity', optics.gateOpacity);
+        set(receiver, 'r', optics.receiverRadius);
         set(signals, 'opacity', frame.signals);
         set(branches, 'opacity', frame.branches);
         set(selected, 'opacity', frame.selected);

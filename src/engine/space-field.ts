@@ -45,3 +45,16 @@ export function spaceFieldAt(progress: number) {
     weave: mix(a.weave, b.weave),
   };
 }
+
+/** 12 个网格面合并为两组交错的路径，随现有节点变形。 */
+export function spaceSurface(frame: { nodes: { x: number; y: number }[]; weave: number }) {
+  const paths = ['', ''];
+  for (let row = 0; row < rows - 1; row++) {
+    for (let col = 0; col < columns - 1; col++) {
+      const i = row * columns + col;
+      const points = [i, i + 1, i + columns + 1, i + columns].map(index => frame.nodes[index]);
+      paths[(row + col) % 2] += points.map((p, j) => `${j === 0 ? 'M' : 'L'}${p.x.toFixed(3)} ${p.y.toFixed(3)}`).join(' ') + ' Z ';
+    }
+  }
+  return { paths: paths.map(path => path.trim()), opacity: frame.weave * .72 };
+}

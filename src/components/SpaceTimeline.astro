@@ -11,7 +11,7 @@ import { fabricStages } from '../content/fabric-stages';
 </section>
 <script>
   import { mountNarrativeTimeline, setSceneAttribute as set } from '../engine/narrative-timeline';
-  import { spaceEdges, spaceFieldAt } from '../engine/space-field';
+  import { spaceEdges, spaceFieldAt, spaceSurface } from '../engine/space-field';
   import { fabricStages } from '../content/fabric-stages';
   const root = document.querySelector<HTMLElement>('[data-space-timeline]');
   if (root) {
@@ -19,9 +19,14 @@ import { fabricStages } from '../content/fabric-stages';
     const nodes = svg?.querySelectorAll<SVGCircleElement>('[data-space-node]');
     const edges = svg?.querySelectorAll<SVGLineElement>('[data-space-edge]');
     const weave = svg?.querySelector<SVGGElement>('[data-space-weave]');
-    if (nodes?.length === 20 && edges?.length === spaceEdges.length && weave) {
+    const surface = svg?.querySelector<SVGGElement>('[data-space-surface]');
+    const faces = svg?.querySelectorAll<SVGPathElement>('[data-space-face]');
+    if (nodes?.length === 20 && edges?.length === spaceEdges.length && weave && surface && faces?.length === 2) {
       mountNarrativeTimeline(root, 3, progress => {
         const frame = spaceFieldAt(progress);
+        const optics = spaceSurface(frame);
+        set(surface, 'opacity', optics.opacity);
+        optics.paths.forEach((path, i) => set(faces[i], 'd', path));
         frame.nodes.forEach((node, i) => { set(nodes[i], 'cx', node.x); set(nodes[i], 'cy', node.y); });
         spaceEdges.forEach((edge, i) => {
           const a = frame.nodes[edge.from];

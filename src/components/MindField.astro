@@ -1,8 +1,9 @@
 ---
-import { mindField, mindFieldAt, type MindStage } from '../engine/mind-field';
+import { mindField, mindFieldAt, mindOptics, type MindStage } from '../engine/mind-field';
 interface Props { stage: MindStage; timeline?: boolean }
 const { stage, timeline = false } = Astro.props;
 const frame = timeline ? mindFieldAt(0) : mindField(stage);
+const optics = mindOptics(frame);
 const prefix = 'mind-' + (timeline ? 'timeline' : stage);
 const stars = Array.from({ length: 64 }, (_, i) => `M${6 + (i * 139 + 23) % 468} ${6 + (i * i * 47 + i * 19) % 228}h.1`).join(' ');
 ---
@@ -13,9 +14,14 @@ const stars = Array.from({ length: 64 }, (_, i) => `M${6 + (i * 139 + 23) % 468}
       <stop offset=".2" stop-color="#b6a1ed" stop-opacity=".55"/>
       <stop offset="1" stop-color="#8066ce" stop-opacity="0"/>
     </radialGradient>
+    <radialGradient id={prefix + '-receiver'}>
+      <stop stop-color="#e8fbff" stop-opacity=".8"/>
+      <stop offset=".3" stop-color="#90c9eb" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#90c9eb" stop-opacity="0"/>
+    </radialGradient>
   </defs>
   <path d={stars} stroke="#b0add2" stroke-width=".8" stroke-linecap="round" opacity=".3"/>
-  <circle cx="174" cy="120" r="51" fill={`url(#${prefix}-core)`}/>
+  <circle data-mind-halo cx="174" cy="120" r={optics.coreRadius} fill={`url(#${prefix}-core)`}/>
   <g data-mind-channel="signals" opacity={frame.signals} fill="none" stroke="#b7c9f3" stroke-width="1.3">
     <path d="M30 43 Q112 48 174 120 M27 120 H174 M30 197 Q112 192 174 120"/>
     <path d="M30 43 h1 M27 120 h1 M30 197 h1" stroke-width="5" stroke-linecap="round"/>
@@ -26,10 +32,12 @@ const stars = Array.from({ length: 64 }, (_, i) => `M${6 + (i * 139 + 23) % 468}
     <circle cx="318" cy="152" r="3"/><circle cx="294" cy="193" r="3"/>
   </g>
   <path d="M343 30 V109 M343 131 V210" stroke="#a9b5db" stroke-dasharray="3 5" opacity=".5"/>
+  <circle data-mind-gate cx="343" cy="120" r="11" stroke="#e4d2ff" stroke-width="1.2" fill="none" opacity={optics.gateOpacity}/>
   <g data-mind-channel="selected" opacity={frame.selected} stroke="#e4d2ff" fill="none" stroke-width="1.8">
     <path d="M174 120 H332"/><path d="M332 120 l6 -6 6 6 -6 6 Z"/>
   </g>
   <g data-mind-channel="action" opacity={frame.action} stroke="#a5d9eb" fill="none" stroke-width="1.8">
+    <circle data-mind-receiver cx="434" cy="120" r={optics.receiverRadius} stroke="none" fill={`url(#${prefix}-receiver)`}/>
     <path d="M344 120 H434"/><circle cx="434" cy="120" r="15" stroke-width=".7"/><circle cx="434" cy="120" r="5" fill="#dcf8ff"/>
   </g>
   <circle cx="174" cy="120" r="5" fill="#f1e4ff"/>

@@ -45,3 +45,14 @@ export function connectionFieldAt(progress: number) {
   const b = connectionPresets[connectionStages[index + 1]];
   return { stage: connectionStages[stageIndex], links: a.map((reach, i) => linkFrame(i, mix(reach, b[i]))) };
 }
+
+/** 星域收到信号时逐渐亮起；仅源星响应发出的通路。 */
+export function connectionLights(frame: { links: { reach: number }[] }) {
+  const strengths = connectionStars.map(() => 0);
+  connectionLinks.forEach((link, i) => {
+    const reach = frame.links[i].reach;
+    strengths[link.to] = Math.max(strengths[link.to], reach ** 4);
+    if (link.from === 0) strengths[0] = Math.max(strengths[0], reach);
+  });
+  return strengths.map(strength => .24 + .76 * strength);
+}

@@ -11,7 +11,7 @@ import { timeStages } from '../content/time-stages';
 </section>
 <script>
   import { mountNarrativeTimeline, setSceneAttribute as set } from '../engine/narrative-timeline';
-  import { timeFieldAt } from '../engine/time-field';
+  import { timeFieldAt, timeTrail } from '../engine/time-field';
   import { timeStages } from '../content/time-stages';
 
   const root = document.querySelector<HTMLElement>('[data-time-timeline]');
@@ -20,9 +20,13 @@ import { timeStages } from '../content/time-stages';
     const slices = svg?.querySelectorAll<SVGGElement>('[data-time-slice]');
     const trace = svg?.querySelector<SVGPolylineElement>('[data-time-trace]');
     const cursor = svg?.querySelector<SVGGElement>('[data-time-cursor]');
-    if (slices?.length === 6 && trace && cursor) {
+    const trail = svg?.querySelector<SVGPathElement>('[data-time-trail]');
+    if (slices?.length === 6 && trace && cursor && trail) {
       mountNarrativeTimeline(root, 3, progress => {
         const frame = timeFieldAt(progress);
+        const optics = timeTrail(frame);
+        set(trail, 'd', optics.path);
+        set(trail, 'opacity', optics.opacity);
         frame.slices.forEach((slice, i) => set(slices[i], 'opacity', slice.opacity));
         set(trace, 'opacity', frame.trace);
         set(cursor, 'transform', `translate(${frame.cursor.x.toFixed(3)} ${frame.cursor.y.toFixed(3)})`);

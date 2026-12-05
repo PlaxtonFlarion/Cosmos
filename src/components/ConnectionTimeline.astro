@@ -11,7 +11,7 @@ import { aetherStages } from '../content/aether-stages';
 </section>
 <script>
   import { mountNarrativeTimeline, setSceneAttribute as set } from '../engine/narrative-timeline';
-  import { connectionFieldAt, connectionLinks } from '../engine/connection-field';
+  import { connectionFieldAt, connectionLinks, connectionStars, connectionLights } from '../engine/connection-field';
   import { aetherStages } from '../content/aether-stages';
   const root = document.querySelector<HTMLElement>('[data-connection-timeline]');
   if (root) {
@@ -19,9 +19,11 @@ import { aetherStages } from '../content/aether-stages';
     const links = svg?.querySelectorAll<SVGGElement>('[data-connection-link]');
     const paths = svg?.querySelectorAll<SVGPathElement>('[data-connection-path]');
     const fronts = svg?.querySelectorAll<SVGCircleElement>('[data-connection-front]');
-    if (links?.length === connectionLinks.length && paths?.length === connectionLinks.length * 2 && fronts?.length === connectionLinks.length) {
+    const halos = svg?.querySelectorAll<SVGGElement>('[data-connection-halo]');
+    if (links?.length === connectionLinks.length && paths?.length === connectionLinks.length * 2 && fronts?.length === connectionLinks.length && halos?.length === connectionStars.length) {
       mountNarrativeTimeline(root, aetherStages.length - 1, progress => {
         const frame = connectionFieldAt(progress);
+        connectionLights(frame).forEach((opacity, i) => set(halos[i], 'opacity', opacity));
         frame.links.forEach((link, i) => {
           set(links[i], 'opacity', link.opacity);
           set(paths[i * 2], 'd', link.path);

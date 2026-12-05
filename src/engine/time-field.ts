@@ -42,3 +42,13 @@ export function timeFieldAt(progress: number) {
     trace: mix(a.trace, b.trace),
   };
 }
+
+/** 残影只覆盖已经经过的折线，回溯时沿同一路径收缩。 */
+export function timeTrail(frame: { cursor: { x: number; y: number }; trace: number }) {
+  const passed = timeSlices.filter(point => point.x < frame.cursor.x);
+  const points = [...passed, frame.cursor];
+  return {
+    path: points.map((point, i) => `${i === 0 ? 'M' : 'L'}${point.x.toFixed(3)} ${point.y.toFixed(3)}`).join(' '),
+    opacity: frame.trace * .85,
+  };
+}

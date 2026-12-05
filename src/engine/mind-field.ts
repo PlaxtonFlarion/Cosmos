@@ -25,3 +25,12 @@ export function mindFieldAt(progress: number) {
     action: mix(a.action, b.action),
   };
 }
+
+/** 星核响应分支强度，边界与外部光晕仅表达艺术叙事。 */
+export function mindOptics(frame: { signals: number; branches: number; selected: number; action: number }) {
+  return {
+    coreRadius: 32 + 20 * frame.signals + 14 * frame.branches,
+    gateOpacity: frame.selected * .65,
+    receiverRadius: 12 + 24 * frame.action,
+  };
+}
