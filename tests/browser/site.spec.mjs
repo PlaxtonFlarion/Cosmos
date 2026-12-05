@@ -126,3 +126,22 @@ test.describe('静态章节连续导航', () => {
     });
   }
 });
+
+
+test.describe('Horizon 静态艺术降级', () => {
+  test.use({ javaScriptEnabled: false });
+  test('无脚本时实际加载轻量星空素材并保留入口', async ({ page }) => {
+    const image = page.waitForResponse(response => new URL(response.url()).pathname === '/horizon.svg');
+    await page.goto('/');
+    const response = await image;
+    expect(response.ok()).toBe(true);
+    expect(response.headers()['content-type']).toContain('image/svg+xml');
+    // 限制原始素材体积，避免静态首屏背景膨胀。
+    expect((await response.body()).length).toBeLessThanOrEqual(8 * 1024);
+    await expect(page.locator('.hero')).toHaveCSS('background-image', /horizon\.svg/);
+    await expect(page.locator('#horizon-sky')).toBeHidden();
+    await expect(page.locator('main h1')).toBeVisible();
+    await expect(page.locator('a.action[href="/macrocosm/"]')).toBeVisible();
+    await expect(page.locator('a.action[href="/microcosm/"]')).toBeVisible();
+  });
+});
