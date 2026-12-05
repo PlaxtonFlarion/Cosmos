@@ -1,31 +1,45 @@
-# Cosmos long-term roadmap
+# Cosmos 长期建设路线
 
-## North star
-Beyond the Scale. Horizon is an artistic prologue, macrocosm tells six independent stories, microcosm teaches verified engineering and usage. AppServer / gravity is the overarching narrative law, not a claim of technical dependency. Never integrate any internal workspace.
+## 总体愿景
 
-## Iteration contract (mandatory)
-Each iteration reads latest main, ARCHITECTURE.md, QUALITY.md, this file, AGENTS.md and CI/recent changes. In order: (1) identify the highest-value architecture risk, fix dependency boundaries and lifecycle issues; (2) simplify code, remove duplication/dead paths, improve tests and naming; (3) only then implement one bounded feature or visual improvement if safe. Avoid forced refactoring when no evidence supports it. Keep cohesive, reversible changes, do not rewrite working subsystems for aesthetics. Review conflicts and active runs before editing; never force-push. Prefer a short-lived branch and checked PR when a change spans multiple files; never merge failing or unverified risky work. Record evidence, remaining debt, next step and commit/PR links. If CI is broken, repair it before new features. No artificial commits or claims of tests not run.
+Beyond the Scale · 尺度之外。Horizon 是艺术序言，宏观宇宙讲述六个独立故事，微观宇宙讲解经过验证的工程技术和用法。AppServer 的引力是贯穿叙事的法则，不代表技术依赖关系。不得接入内部工作平台。
 
-## Target architecture (incremental, not empty directories)
-- Astro static routes and layouts; strict TypeScript. HTML navigation and reading work without JS.
-- Typed registry separates editorial identity, macrocosm narrative and versioned microcosm sources. Validated schemas at build time; URLs stable.
-- Design tokens -> primitives -> components -> page compositions. CSS custom properties, responsive and accessible native HTML; use client islands only for justified interaction.
-- Engine core owns lifecycle, render scheduling, pixel budgets, resource disposal, visibility and fallback. Adapters own browser / Three.js details. Scenes own visuals, not app navigation or docs. Extract shaders and pure math; add a scene contract after a second real scene demonstrates commonality. One renderer per active scene, lazy loading and no global effects.
-- Narrative timeline is data-driven with pure progress mapping; optional animation library only when necessary. A semantic chapter reader and reduced-motion alternative always available.
-- Microcosm uses approved public snapshots with revision, source URL, version and publication manifest; keep technical facts in origin projects. Starlight or equivalent Astro documentation shell + Pagefind only after migration prototype validates current URLs and anchors. No duplicate manually maintained source facts.
-- Cloudflare Pages directly builds public Cosmos. SoftwareCenter remains the releases and public content source. No SSR/database/backend until proven necessary. No production domain changes or deletion of old sites without separate migration approval.
+## 迭代契约（强制）
 
-## Technology choices
-Astro + strict TypeScript + Three.js + GLSL (WebGL2); CSS + SVG for lightweight/static alternatives. Node.js 22 baseline currently; pin dependency lock and CI with npm ci. Use built-in node:test for pure logic, Playwright for browser/interaction regression, axe-core for automated accessibility, Pagefind for public documentation search when needed. Introduce GSAP or other dependencies only via documented ADR and concrete value. No mandatory React runtime or WebGPU; progressive enhancement and static fallback first. Do not chase latest major versions without migration checks.
+每轮阅读最新 main、ARCHITECTURE.md、QUALITY.md、本文件、AGENTS.md、CI 与最近变更。依次执行：
 
-## Phases (exit criteria before promotion)
-P0 Foundation: reproducible lock, green CI, typed contracts, explicit boundaries, browser smoke tests, static links and no-JS fallback.
-P1 Horizon: cinematic sky and horizon, restrained optical depth, coherent typography, motion preferences and reduced-motion; verify desktop and mobile.
-P2 Gravity reference chapter: story beats chaos / gravity / order / disruption / recovery, genuinely interactive progression, deterministic reduced-motion, shared runtime proven by two scenes.
-P3 Remaining five chapters: Memrix / light, Framix / time, Fabric / space, ProxyMind / mind, Aether / connection. Reuse engine contracts but distinct aesthetics. Interactive atlas and scale shift; maintain direct navigation.
-P4 Microcosm: approved public documentation ingestion, provenance, version-aware search, examples and safe interactive experiments. Preserve existing Mind links and anchors.
-P5 Polish and release: performance budgets, keyboard/mobile/low-GPU accessibility, cross-browser and visual review, preview deployment; production cutover only after approval and verified migration.
-P6 Maintenance: dependency/security review, design and code debt, content freshness; only meaningful changes when targets already met.
+1. 识别最有价值的架构风险，修正依赖边界和生命周期问题。
+2. 简化代码、清除重复与无效路径、改善测试和命名；工程文档与注释使用中文，具体规则见 AGENTS.md。
+3. 在安全的情况下，再推进一个有边界的功能或视觉改进。
 
-## Current baseline
-Initial site exists with 17 static routes, typed registry, basic symbols and Horizon shader; CI at 78ce32c passed static checks. Browser visual validation and lockfile not yet evidenced. Start with engine boundaries and reproducibility, not six new shaders. Update evidence when actual tests complete.
+没有证据支持时不强行重构；保持变更内聚、可逆，不为视觉需求重写稳定子系统。修改前检查冲突和运行中的任务，不强制推送。涉及多文件的高风险变更优先使用短期分支和通过检查的 PR；不得合并失败或未经验证的高风险改动。记录证据、剩余技术债务、下一步及提交或 PR 链接。CI 失败时先修复再增加功能。不制造无意义提交，不声称执行过实际上未运行的测试。
+
+## 目标架构（渐进演进，不创建空目录）
+
+- Astro 静态路由与布局，严格 TypeScript；无需 JavaScript 即可导航和阅读。
+- 类型化注册表分离品牌身份、宏观叙事和带版本的微观内容来源。构建时验证内容结构，保持 URL 稳定。
+- 设计令牌 → 基础组件 → 共享组件 → 页面编排。使用 CSS 自定义属性和响应式、无障碍的原生 HTML；确有交互需求时才引入客户端岛屿。
+- 引擎核心负责生命周期、渲染调度、像素预算、资源释放、可见性和降级。适配器处理浏览器与 Three.js 细节。场景负责视觉，而不是导航或文档。提取 Shader 与纯数学逻辑；待第二个真实场景证明共性后再引入场景契约。每个活动场景一个渲染器，按需加载，避免全局副作用。
+- 叙事时间轴以数据驱动，使用纯进度映射；仅在必要时引入动画库。始终提供语义化章节阅读及减少动态效果的替代方式。
+- 微观宇宙使用获准公开的文档快照，记录修订版本、来源 URL、版本和发布清单；技术事实由源项目维护。迁移原型验证现有 URL 与锚点后，再采用 Starlight 或等价 Astro 文档框架和 Pagefind。不手工维护重复事实。
+- Cloudflare Pages 直接构建公开 Cosmos；SoftwareCenter 仍为软件发布和公开内容来源。无明确需要时不引入 SSR、数据库或后端。未经单独授权不变更生产域名或删除旧站。
+
+## 技术选型
+
+Astro + 严格 TypeScript + Three.js + GLSL（WebGL2），CSS 与 SVG 提供轻量及静态方案。目前 Node.js 22 为基线；提交依赖锁文件并使用 npm ci。纯逻辑采用 node:test，浏览器与交互回归采用 Playwright，自动化无障碍检查采用 axe-core，公开文档全文搜索按需采用 Pagefind。引入 GSAP 或其他依赖须有明确价值并记录 ADR。React 运行时与 WebGPU 均非强制依赖；优先渐进增强和静态降级。未经迁移验证不追逐最新主版本。
+
+## 建设阶段（满足验收条件后推进）
+
+| 阶段 | 建设内容与验收条件 |
+| --- | --- |
+| P0 基础建设 | 可复现锁文件、CI 通过、类型契约、明确边界、浏览器冒烟、静态链接及无 JavaScript 降级。 |
+| P1 地平线 | 电影感星空与地平线、克制的光学纵深、统一排版、动效偏好及减少动态效果；桌面与移动端验证。 |
+| P2 引力参考章节 | 混沌、引力、秩序、失序、重建；真正可交互的进度、确定性的减少动态效果方案，以两个场景验证共享运行时。 |
+| P3 其余五章 | Memrix 光、Framix 时间、Fabric 空间、ProxyMind 意识、Aether 连接；复用引擎契约，保持差异化美术。实现交互星图和尺度跃迁，保留直接导航。 |
+| P4 微观宇宙 | 获准公开的文档导入、来源追踪、版本化搜索、示例和安全的交互实验；保留现有 Mind 链接和锚点。 |
+| P5 精修与发布 | 性能预算、键盘、移动端、低 GPU 设备无障碍、跨浏览器与视觉验收、预览部署；获得授权并验证迁移后方可切换正式站点。 |
+| P6 长期维护 | 依赖与安全审查、设计和代码债务、内容时效；达到目标后仅进行有意义的变更。 |
+
+## 初始基线
+
+首版包含 17 个静态路由、类型化注册表、基础符号及 Horizon Shader；提交 78ce32c 的 CI 静态检查已通过。浏览器视觉验收及依赖锁文件尚无完成证据。先建立引擎边界和可复现构建，再扩展其他场景。后续实际测试完成后更新验收证据。
