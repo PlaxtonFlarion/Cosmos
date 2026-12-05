@@ -31,7 +31,11 @@ test('所有章节保留双向尺度入口', async ({ page }) => {
   }
 });
 
-test('进入视口前不初始化 WebGL，初始化失败仍保留静态背景', async ({ page }) => {
+test('进入视口前不下载或初始化 WebGL，初始化失败仍保留静态背景', async ({ page }) => {
+  const rendererRequests = [];
+  page.on('request', request => {
+    if (/^\/_astro\/horizon\.[^/]+\.js$/.test(new URL(request.url()).pathname)) rendererRequests.push(request.url());
+  });
   await page.addInitScript(() => {
     window.horizonContextAttempts = 0;
     window.IntersectionObserver = class {
@@ -54,7 +58,9 @@ test('进入视口前不初始化 WebGL，初始化失败仍保留静态背景',
   await expect.poll(() => page.evaluate(() => typeof window.enterHorizon)).toBe('function');
   await expect(page.locator('#horizon-sky')).toBeHidden();
   expect(await page.evaluate(() => window.horizonContextAttempts)).toBe(0);
+  expect(rendererRequests).toHaveLength(0);
   await page.evaluate(() => window.enterHorizon());
+  await expect.poll(() => rendererRequests.length).toBeGreaterThan(0);
   await expect.poll(() => page.evaluate(() => window.horizonContextAttempts)).toBeGreaterThan(0);
   await expect(page.locator('#horizon-sky')).toBeHidden();
   await expect(page.locator('main h1')).toBeVisible();

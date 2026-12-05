@@ -1,5 +1,6 @@
-import { access, readFile } from 'node:fs/promises';
-import { resolve, sep } from 'node:path';
+import { access, readFile, readdir } from 'node:fs/promises';
+import { resolve, relative, sep } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { universes } from '../src/content/universes.ts';
 
 const root = resolve('dist');
@@ -59,3 +60,57 @@ for (const route of routes) {
   }
 }
 console.log('已校验 ' + routes.length + ' 个静态页面及 ' + linkCount + ' 个站内链接。');
+
+// 按实际静态产物计算压缩体积，不依赖构建日志或固定哈希文件名。
+async function collectAssets(dir) {
+  const entries = await readdir(dir, { withFileTypes: true });
+  const nested = await Promise.all(entries.map(entry => {
+    const file = resolve(dir, entry.name);
+    return entry.isDirectory() ? collectAssets(file) : [file];
+  }));
+  return nested.flat();
+}
+
+const assets = [];
+for (const file of await collectAssets(root)) {
+  const name = relative(root, file).split(sep).join('/');
+  if (!/\.(?:html|css|js|mjs)$/.test(name)) continue;
+  const data = await readFile(file);
+  assets.push({ name, raw: data.length, gzip: gzipSync(data).length });
+}
+
+const htmlAssets = assets.filter(asset => asset.name.endsWith('.html'));
+const cssAssets = assets.filter(asset => asset.name.endsWith('.css'));
+const jsAssets = assets.filter(asset => /\.(?:js|mjs)$/.test(asset.name));
+// 当前仅有 Horizon 渲染入口。未明确分类的新 JS（含共享分块）保守计入非渲染器预算。
+const renderer = jsAssets.filter(asset => /^_astro\/horizon\.[^/]+\.js$/.test(asset.name));
+const rendererNames = new Set(renderer.map(asset => asset.name));
+const nonRenderer = jsAssets.filter(asset => !rendererNames.has(asset.name));
+if (renderer.length !== 1) throw new Error('Horizon 独立渲染分块缺失或重复，需审查打包边界。');
+
+const sum = (items, field) => items.reduce((total, asset) => total + asset[field], 0);
+const kib = bytes => (bytes / 1024).toFixed(2) + ' KiB';
+for (const [label, items] of [['HTML', htmlAssets], ['CSS', cssAssets], ['非渲染器 JS', nonRenderer], ['Horizon JS', renderer]]) {
+  console.log(label + '：' + items.length + ' 个文件，原始 ' + kib(sum(items, 'raw')) + '，Gzip ' + kib(sum(items, 'gzip')));
+}
+console.log('最大单页 HTML Gzip：' + kib(Math.max(...htmlAssets.map(asset => asset.gzip))));
+
+// 仅检查直接声明的静态加载入口；动态依赖的真实网络行为由浏览器专项测试覆盖。
+for (const [file, html] of htmlCache) {
+  const sourceUrl = new URL('/' + relative(root, file).split(sep).join('/'), origin);
+  for (const [tag] of html.matchAll(/<(?:script|link)\b[^>]*>/gi)) {
+    if (!/^<script\b/i.test(tag) && !/\brel="(?:modulepreload|preload)"/i.test(tag)) continue;
+    const source = tag.match(/\b(?:src|href)="([^"]+)"/i)?.[1];
+    if (!source) continue;
+    const target = new URL(source, sourceUrl);
+    if (target.origin === origin && rendererNames.has(target.pathname.slice(1))) {
+      throw new Error(relative(root, file) + ' 提前静态加载 Horizon 渲染模块');
+    }
+  }
+}
+
+const budget = 150 * 1024;
+if (sum(nonRenderer, 'gzip') > budget) {
+  throw new Error('非渲染器 JS Gzip 超出 150 KiB：' + kib(sum(nonRenderer, 'gzip')));
+}
+console.log('非渲染器 JS 预算与 Horizon 独立分块检查通过。');
