@@ -223,7 +223,7 @@ test('临界窄屏六章主雕塑与微电影不重叠，保留完整画幅',asy
   }
 });
 
-test('减少动效变更先提交尚未绘制的手动相位，再吸附到分镜',async({page},info)=>{
+test('减少动效变更先提交尚未绘制的拖动相位，再吸附到分镜',async({page},info)=>{
   test.skip(info.project.name!=='桌面 Chromium','同事件循环竞争专项');
   // 使用真实 MediaQueryList 实例，仅同步触发变更以稳定复现 RAF 前的竞争。
   await page.addInitScript(()=>{
@@ -240,14 +240,21 @@ test('减少动效变更先提交尚未绘制的手动相位，再吸附到分�
   const chapter=page.locator('#voyage-appserver'),slider=chapter.locator('[data-voyage-progress]');
   await slider.fill('0');
   await expect(chapter.locator('[data-voyage-percent]')).toHaveText('0%');
-  await slider.evaluate(input=>{
-    input.value='290';
-    input.dispatchEvent(new Event('input',{bubbles:true}));
+  const visual=chapter.locator('[data-voyage-visual]');
+  await visual.scrollIntoViewIfNeeded();
+  const box=await visual.boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.move(box.x+box.width*.1,box.y+box.height*.3);
+  await page.mouse.down();
+  // 应用的 pointermove 先排队拖动目标，本监听器在同一事件中切换动效。
+  await visual.evaluate(element=>element.addEventListener('pointermove',()=>{
     for(const query of window.cosmosMotionQueries){
       Object.defineProperty(query,'matches',{value:true,configurable:true});
       query.dispatchEvent(new Event('change'));
     }
-  });
+  },{once:true}));
+  await page.mouse.move(box.x+box.width*.8,box.y+box.height*.3);
+  await page.mouse.up();
   await expect(chapter.locator('[data-voyage-follow]')).toBeDisabled();
   await expect(slider).toHaveValue('300');
   await expect(chapter.locator('[data-voyage-percent]')).toHaveText('75%');
