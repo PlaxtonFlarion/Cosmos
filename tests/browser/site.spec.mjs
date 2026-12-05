@@ -150,3 +150,26 @@ test.describe('Horizon 静态艺术降级', () => {
     await expect(page.locator('a.action[href="/microcosm/"]')).toBeVisible();
   });
 });
+
+
+test.describe('Horizon 至第一章的静态叙事过渡', () => {
+  test.use({ javaScriptEnabled: false });
+  test('通过首屏入口及键盘开启第一章', async ({ page }) => {
+    await page.goto('/');
+    const entrance = page.getByRole('link', { name: '继续旅程：引力的秩序' });
+    await expect(entrance).toHaveAttribute('href', '#first-chapter');
+    await entrance.focus();
+    await expect(entrance).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/#first-chapter$/);
+    const gateway = page.getByRole('region', { name: '引力的秩序' });
+    await expect(gateway).toBeVisible();
+    await expect(gateway.locator('svg')).toBeVisible();
+    const start = gateway.getByRole('link', { name: '开启第一章 ↗' });
+    await expect(start).toHaveAttribute('href', '/macrocosm/appserver/');
+    await start.click();
+    await expect(page).toHaveURL(/\/macrocosm\/appserver\/$/);
+    await expect(page.getByRole('heading', { name: '引力的秩序', exact: true })).toBeVisible();
+    await expect(page.locator('a.action[href="/microcosm/appserver/"]')).toBeVisible();
+  });
+});

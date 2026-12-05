@@ -1,0 +1,44 @@
+---
+import { universes } from '../content/universes';
+
+// 叙事从注册表的首章开始，直接链接既有宏观章节。
+const chapter = universes[0];
+---
+<section id="first-chapter" class="gravity-gateway" aria-labelledby="gateway-title">
+  <div class="gateway-art" aria-hidden="true">
+    <svg viewBox="0 0 480 320" focusable="false">
+      <defs>
+        <radialGradient id="gateway-glow"><stop stop-color="#a2b8ec" stop-opacity=".28"/><stop offset="1" stop-color="#a2b8ec" stop-opacity="0"/></radialGradient>
+      </defs>
+      <circle cx="240" cy="160" r="144" fill="url(#gateway-glow)"/>
+      <g fill="none" stroke="#c2d3ed" stroke-width=".8">
+        <circle cx="240" cy="160" r="142" opacity=".12" stroke-dasharray="2 9"/>
+        <ellipse cx="240" cy="160" rx="196" ry="56" transform="rotate(-24 240 160)" opacity=".35"/>
+        <ellipse cx="240" cy="160" rx="174" ry="79" transform="rotate(24 240 160)" opacity=".48"/>
+        <ellipse cx="240" cy="160" rx="126" ry="43" transform="rotate(-64 240 160)" opacity=".68"/>
+        <ellipse cx="240" cy="160" rx="96" ry="32" transform="rotate(12 240 160)" opacity=".72"/>
+        <circle cx="240" cy="160" r="22" stroke="#efd5b9" opacity=".8"/>
+      </g>
+      <g fill="#efd5b9"><circle cx="240" cy="160" r="6"/><circle cx="420" cy="80" r="2.5"/><circle cx="82" cy="90" r="2"/></g>
+      <g fill="#d6e2f8" opacity=".65"><circle cx="118" cy="236" r="1.5"/><circle cx="370" cy="248" r="1.4"/><circle cx="312" cy="31" r="1.1"/><circle cx="54" cy="181" r="1"/><circle cx="444" cy="180" r="1"/></g>
+    </svg>
+  </div>
+  <div class="gateway-copy">
+    <p class="eyebrow">FROM HORIZON / CHAPTER {chapter.number} · {chapter.theme}</p>
+    <h2 id="gateway-title">{chapter.title}</h2>
+    <p class="gateway-name">{chapter.en} / {chapter.name}</p>
+    <p class="lead">地平线之外，星辰不再孤立。轨道在无声的引力中交汇，混沌逐渐显露秩序。</p>
+    <a class="action primary" href={`/macrocosm/${chapter.slug}/`}>开启第一章 ↗</a>
+  </div>
+</section>
+<style>
+  .gravity-gateway { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: clamp(24px, 5vw, 72px); max-width: 1240px; margin: auto; padding: clamp(48px, 8vw, 100px) clamp(20px, 5vw, 64px); border-bottom: 1px solid var(--line); }
+  .gateway-art { min-width: 0; background: radial-gradient(ellipse, #1b294540, transparent 72%); }
+  .gateway-art svg { display: block; width: 100%; height: auto; }
+  .gateway-copy { min-width: 0; }
+  .gateway-copy h2 { font-weight: 350; font-size: clamp(32px, 5vw, 64px); line-height: 1.15; margin: 16px 0; color: #d6e2f8; }
+  .gateway-copy .eyebrow { line-height: 1.7; }
+  .gateway-name { font-size: 13px; color: var(--muted); letter-spacing: .08em; }
+  .gateway-copy .lead { margin-bottom: 24px; }
+  @media (max-width: 760px) { .gravity-gateway { grid-template-columns: 1fr; gap: 12px; } .gateway-art { max-width: 420px; width: 100%; margin: auto; } }
+</style>
