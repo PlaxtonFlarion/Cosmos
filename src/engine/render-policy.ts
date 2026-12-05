@@ -35,7 +35,7 @@ export function frameDelta(previous: number | null, now: number): number {
   return Math.min(MAX_FRAME_DELTA_SECONDS, Math.max(0, (now - previous) / 1000));
 }
 
-/** 质量只改变绘制缓冲区，不改变模型、叙事或 CSS 尺寸。 */
+/** 质量改变绘制缓冲区及附加光学细节，不改变模型、叙事或 CSS 尺寸。 */
 export const qualityScales=[1,.82,.64] as const;
 export const qualityNames=['ultra','balanced','performance'] as const;
 export const qualityDetails=[1,.75,.45] as const;

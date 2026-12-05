@@ -45,3 +45,11 @@ test('不支持计时扩展时使用 CPU 提交耗时，长时间不可用查询
   assert.equal(q.source,'cpu-submit');assert.equal(slow.stats().count,1);assert.equal(slow.stats().deleted,1);
   q.begin(3000);assert.equal(q.end(3009),9);
 });
+
+test('活动查询在销毁或重置时先结束再删除，上下文丢失不产生 CPU 假样本',()=>{
+  const f=fake(),t=createGpuTiming(f.gl);
+  t.begin(0);t.reset();assert.deepEqual(f.stats(),{count:1,deleted:1,active:0,reads:0});
+  t.begin(10);t.dispose();t.dispose();assert.deepEqual(f.stats(),{count:2,deleted:2,active:0,reads:0});
+  const lost=fake(false),fallback=createGpuTiming(lost.gl);
+  fallback.begin(0);lost.lose();assert.equal(fallback.end(30),null);fallback.dispose();
+});

@@ -6,6 +6,7 @@ import {dimensionField} from './dimension-field';
 import {dimensionLensFromField} from './dimension-lens';
 import {applyDimensionLayers} from './dimension-energy';
 import type {Radiance} from './radiance';
+import {releaseAll} from './render-resources';
 import { brandWorlds, cinemaLight, cinemaDepth, type LightRig } from './brand-world';
 import { worldVertex, worldFragment, cinemaDustVertex, cinemaDustFragment, structureVertex, structureFragment } from './shaders/brand-world';
 import type {CinemaFraming} from './brand-choreography';
@@ -114,6 +115,6 @@ export function createBrandEnvironment() {
       field.position.x=frame.x*.12*layers.space[3];field.position.y=-frame.y*.08*layers.space[3];
       u.uLook.value.set(frame.x,frame.y);
     },
-    dispose(){geometry.dispose();material.dispose();dustGeometry.dispose();dustMaterial.dispose();shellGeometry.dispose();shellMaterial.dispose();},
+    dispose(){releaseAll([geometry,material,dustGeometry,dustMaterial,shellGeometry,shellMaterial].map(item=>()=>item.dispose()));},
   };
 }

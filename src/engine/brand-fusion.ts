@@ -2,6 +2,7 @@ import {BufferGeometry,Float32BufferAttribute,Mesh,ShaderMaterial,DoubleSide,Col
 import type {LightRig} from './brand-world';
 import type {Radiance} from './radiance';
 import {radianceGLSL} from './shaders/radiance';
+import {releaseAll} from './render-resources';
 import {fusionCount,fusionPhase} from './brand-fusion-model';
 /** 一张可复用的三角面流；端点来自真实实体，不增加纹理或独立上下文。 */
 export function createBrandFusion(){
@@ -58,6 +59,6 @@ export function createBrandFusion(){
     focus(distance:number,aperture:number){material.uniforms.uFocus.value=distance;material.uniforms.uAperture.value=aperture;},
     light(rig:LightRig,radiance:Radiance,detail:number){material.uniforms.uRig.value.set(...rig);material.uniforms.uRadiance.value.set(...radiance);material.uniforms.uDetail.value=detail;},
     pose(progress:number){const p=fusionPhase(progress);material.uniforms.uMix.value=p.mix;material.uniforms.uArc.value=p.arc;material.uniforms.uOpacity.value=p.opacity;root.visible=p.opacity>.001;return p;},
-    dispose(){geometry.dispose();material.dispose();}
+    dispose(){releaseAll([()=>geometry.dispose(),()=>material.dispose()]);}
   };
 }

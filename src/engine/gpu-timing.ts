@@ -3,7 +3,13 @@ type TimerExtension={TIME_ELAPSED_EXT:number;GPU_DISJOINT_EXT:number};
 export function createGpuTiming(gl:WebGL2RenderingContext){
   let extension:TimerExtension|null=null;
   let pending:WebGLQuery|null=null,started=false,submitted=0,cpuStart=0,epoch=0;
-  const release=()=>{if(pending&&!gl.isContextLost())gl.deleteQuery(pending);pending=null;started=false;};
+  const release=()=>{
+    const query=pending,active=started;pending=null;started=false;
+    if(!query||gl.isContextLost())return;
+    // 先解除所有权；活动查询必须结束后才能删除，即便结束异常也尝试删除。
+    try{if(active&&extension)gl.endQuery(extension.TIME_ELAPSED_EXT);}
+    finally{gl.deleteQuery(query);}
+  };
   function reset(){
     release();
     extension=gl.isContextLost()?null:gl.getExtension('EXT_disjoint_timer_query_webgl2') as TimerExtension|null;
@@ -39,6 +45,6 @@ export function createGpuTiming(gl:WebGL2RenderingContext){
       if(started&&extension&&!gl.isContextLost()){gl.endQuery(extension.TIME_ELAPSED_EXT);started=false;submitted=now;epoch=0;}
       return extension||gl.isContextLost()?null:Math.max(0,now-cpuStart);
     },
-    dispose(){release();extension=null;},
+    dispose(){try{release();}finally{extension=null;}},
   };
 }
