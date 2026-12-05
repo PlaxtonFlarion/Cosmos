@@ -1,4 +1,5 @@
 ---
+import OrderKnowledge from './OrderKnowledge.astro';
 import { getKnowledgeWorld } from '../content/knowledge-worlds';
 import type { Universe } from '../content/universes';
 interface Props { universe: Universe }
@@ -17,7 +18,7 @@ const world = getKnowledgeWorld(universe.slug);
   <div class="knowledge-chapters">
     {world.chapters.map(([id,title,question,insight,target],i)=><details id={'knowledge-'+id} open={i===0} data-knowledge-chapter={id}>
       <summary><span class="eyebrow" aria-hidden="true">{String(i+1).padStart(2,'0')}</span><span>{title}</span></summary>
-      <div class="prose"><h3>{question}</h3><p>{insight}</p>{target && <a class="action" href={'#'+target}>在已有实验中观察 ↗</a>}</div>
+      <div class="prose"><h3>{question}</h3><p>{insight}</p>{universe.slug==='appserver' && (id==='identity'||id==='state') && <OrderKnowledge kind={id}/>} {target && <a class="action" href={'#'+target}>在已有实验中观察 ↗</a>}</div>
     </details>)}
   </div>
   <p><a class="text-link" href="#mechanisms">进入完整机制实验室 ↗</a> · <a class="text-link" href="#architecture">原有技术导读 ↗</a></p>

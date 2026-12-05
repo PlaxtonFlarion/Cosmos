@@ -55,12 +55,11 @@ export function mountEngineering(root:HTMLElement){
   const outputs=all<HTMLOutputElement>('sandbox-value');
   const spec=sandboxControls[slug];
   const option=select.querySelector<HTMLOptionElement>('option[value=compare]');
-  const legendName=root.querySelector<HTMLElement>('[data-engineering-legend-name=compare]');
-  const heading=root.querySelector<HTMLElement>('[data-comparison-heading=compare]');
+  const legendName=q('engineering-legend-name=compare');
+  const heading=headings[2];
   const original=option?.textContent??'';
   let lastSandboxKey='false';
   let inspected=0;
-  const labels=all<HTMLElement>('engineering-label');
   const values=all<HTMLElement>('engineering-value');
   const upper=q<SVGTextElement>('engineering-upper');
   const lower=q<SVGTextElement>('engineering-lower');
@@ -114,7 +113,7 @@ export function mountEngineering(root:HTMLElement){
       return (nodes[from]?.dataset.nodeTitle??'')+' → '+(nodes[to]?.dataset.nodeTitle??'');
     }).join(' · '):'当前无事件流转');
     inspect();
-    f.metrics.forEach((m,i)=>{put(labels[i],m.label);put(values[i],m.value);});
+    f.metrics.forEach((m,i)=>put(values[i],m.value));
     const line=(trace:number[])=>trace.map((v,i)=>(i?'L':'M')+x(i).toFixed(2)+' '+y(v).toFixed(2)).join(' ');
     chart.setAttribute('d',line(f.trace));
     otherPaths.forEach((path,i)=>{
@@ -123,23 +122,19 @@ export function mountEngineering(root:HTMLElement){
     });
     legend.forEach(node=>node.classList.toggle('is-current',node.dataset.engineeringLegend===scenario));
     headings.forEach(node=>node.classList.toggle('is-current',node.dataset.comparisonHeading===scenario));
-    comparisonCells.forEach(cell=>{
-      const [mode,index]=(cell.dataset.comparisonCell??'').split('-');
-      const sample=samples.find(item=>item.mode===mode);
-      if(sample)put(cell,sample.frame.metrics[Number(index)].value);
-      cell.classList.toggle('is-current',mode===scenario);
+    comparisonCells.forEach((cell,i)=>{
+      const sample=samples[i%3];
+      put(cell,sample.frame.metrics[Math.floor(i/3)].value);
+      cell.classList.toggle('is-current',sample===selected);
     });
     base.setAttribute('d','M24 '+y(f.trace[0]).toFixed(2)+' H464');
     marker.setAttribute('cx',String(x(step)));marker.setAttribute('cy',String(y(f.trace[step])));
     put(upper,hi.toFixed(1));put(lower,lo.toFixed(1));
-    chart.ownerSVGElement?.setAttribute('aria-label',f.trend+'：'+(showComparison?samples:[selected]).map(s=>String.fromCharCode(65+replayModes.indexOf(s.mode))+' '+s.frame.trace.map(v=>v.toFixed(1)).join('，')).join('；'));
-    const rows=[];
-    const history=replay.history(scenario,step);
-    for(let i=Math.max(0,step-3);i<=step;i++){
+    chart.ownerSVGElement?.setAttribute('aria-label',f.trend+'：'+(showComparison?samples:[selected]).map(s=>s.mode+' '+s.frame.trace.join('，')).join('；'));
+    events.replaceChildren(...replay.history(scenario,step).slice(-4).map((item,i)=>{
       const li=document.createElement('li'),number=document.createElement('span');
-      number.textContent=String(i).padStart(2,'0');li.append(number,document.createTextNode(history[i].event));rows.push(li);
-    }
-    events.replaceChildren(...rows);
+      number.textContent=String(Math.max(0,step-3)+i).padStart(2,'0');li.append(number,item.event);return li;
+    }));
     input.value=String(step);put(counter,step+' / '+engineeringSteps);
     input.setAttribute('aria-valuetext','第 '+step+' 步：'+f.event);
     previous.disabled=step===0;following.disabled=step===engineeringSteps;
