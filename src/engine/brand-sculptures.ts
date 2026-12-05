@@ -5,6 +5,7 @@ import { artRibbon,cutCrystal,partFormation,partBirthPhase,ribbonBirth,type ArtR
 import type { BrandKind } from './brand-stage';
 import { brandWorlds, cinemaLight } from './brand-world';
 import { brandShot, brandOrigin } from './brand-choreography.ts';
+import { deformationOffsets,deformationPhase } from './brand-deform';
 import { kineticPose,kineticPartCounts } from './brand-kinetics';
 import { surfaceSampler, surfaceBirth, writeMorphParticle } from './brand-morph';
 import { trailCount,trailVertices,trailWeights,trailOpacity,writeMorphTrail } from './brand-trails';
@@ -18,6 +19,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
   const geometry: BufferGeometry[] = [];
   const parts: Mesh<BufferGeometry, ShaderMaterial>[] = [];
   const samplers: ReturnType<typeof surfaceSampler>[]=[];
+  const warps:Float32Array[]=[];
   const tint = new Color(color);
   const profile = brandWorlds[kind];
   const material = (glass: number, strength: number) => new ShaderMaterial({
@@ -25,7 +27,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
     uniforms: {
       uTint:{value:tint.clone().multiplyScalar(strength)},uGlass:{value:glass},uFormation:{value:1},
       uAccent:{value:new Color(profile.accent)},uKey:{value:new Vector3(profile.key[0],profile.key[1],profile.key[2])},
-      uCinema:{value:new Vector4(...cinemaLight(kind,0))},uFocus:{value:5.8},
+      uCinema:{value:new Vector4(...cinemaLight(kind,0))},uFocus:{value:5.8},uDeformation:{value:0},
       uRoughness:{value:Math.max(.04,profile.roughness*(1-glass*.5))},uBrush:{value:profile.brush*(1-glass*.8)},uFilm:{value:profile.film},
     },
   });
@@ -44,6 +46,24 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
     g.setAttribute('aBirth',new Float32BufferAttribute(birth,1));
     samplers.push(surfaceSampler(data.positions,data.indices));
     g.computeVertexNormals();
+    // 预计算目标曲面的法线；逐帧只插值，保留原始材质局部坐标与顶点拓扑。
+    const warp=deformationOffsets(kind,parts.length,data.positions);
+    warps.push(warp);
+    const rest=g.getAttribute('position'),normal=g.getAttribute('normal').clone();
+    const warped=new Float32Array(rest.count*3);
+    let maxOffset=0;
+    for(let i=0;i<warped.length;i+=3){
+      warped[i]=rest.array[i]+warp[i];warped[i+1]=rest.array[i+1]+warp[i+1];warped[i+2]=rest.array[i+2]+warp[i+2];
+      maxOffset=Math.max(maxOffset,Math.hypot(warp[i],warp[i+1],warp[i+2]));
+    }
+    g.setAttribute('position',new Float32BufferAttribute(warped,3));
+    g.computeVertexNormals();
+    g.setAttribute('aWarpNormal',g.getAttribute('normal').clone());
+    g.setAttribute('position',rest);
+    g.setAttribute('normal',normal);
+    g.setAttribute('aWarp',new Float32BufferAttribute(warp,3));
+    g.computeBoundingSphere();
+    if(g.boundingSphere)g.boundingSphere.radius+=maxOffset;
     geometry.push(g);
     const node = new Mesh(g, surface);
     root.add(node);
@@ -104,11 +124,12 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
   const trails=new LineSegments(trailGeometry,trailMaterial);trails.frustumCulled=false;trails.visible=false;root.add(trails);
   const samples = Array.from({length:count},(_,i)=>{
     const k=i%parts.length,part=parts[k];
-    const target=samplers[k](Math.floor(i/parts.length),Math.ceil((count-k)/parts.length));
-    return {part,target:new Vector3(...target),origin:brandOrigin(kind,i,count)};
+    const index=Math.floor(i/parts.length),total=Math.ceil((count-k)/parts.length);
+    const target=samplers[k](index,total),shift=samplers[k](index,total,warps[k]);
+    return {part,target:new Vector3(...target),shift:new Vector3(...shift),origin:brandOrigin(kind,i,count)};
   });
   // 面积分布表只用于构造固定目标，运行期不保留其累积数组。
-  samplers.length=0;
+  samplers.length=0;warps.length=0;
   const target = new Vector3();
   let lastProgress = -1;
   let shot = brandShot(kind,0);
@@ -118,6 +139,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
       // 仅指针转动时不重复计算粒子与几何；直接改变全局观察姿态。
       if (progress !== lastProgress) {
         shot = brandShot(kind,progress);
+        const deformation=deformationPhase(kind,progress);
         // 编舞与生长变换一次性写入；后续粒子和光迹共用实际矩阵。
         parts.forEach((part,i)=>{
           const motion=kineticPose(kind,i,progress);
@@ -135,7 +157,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
         if (dust.visible) {
           for (let i=0;i<count;i++) {
             const sample = samples[i];
-            target.copy(sample.target).applyMatrix4(sample.part.matrix);
+            target.copy(sample.target).addScaledVector(sample.shift,deformation).applyMatrix4(sample.part.matrix);
             writeMorphParticle(position.array as Float32Array,i*3,kind,sample.origin,target.x,target.y,target.z,shot.gather,i);
           }
           position.needsUpdate=true;
@@ -144,14 +166,14 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
               // 每四个粒子取一个，并轮换余数，避免只采样偶数分支或固定部件。
               const index=i*4+Math.floor(i/6)%4;
               const sample=samples[index];
-              target.copy(sample.target).applyMatrix4(sample.part.matrix);
+              target.copy(sample.target).addScaledVector(sample.shift,deformation).applyMatrix4(sample.part.matrix);
               writeMorphTrail(trailPosition.array as Float32Array,i,kind,sample.origin,target.x,target.y,target.z,shot.gather,index);
             }
             trailPosition.needsUpdate=true;
           }
         }
         const light=cinemaLight(kind,progress);
-        for (const surface of [metal,dark,crystal]) {surface.uniforms.uFormation.value=shot.solid;surface.uniforms.uCinema.value.set(...light);}
+        for (const surface of [metal,dark,crystal]) {surface.uniforms.uFormation.value=shot.solid;surface.uniforms.uCinema.value.set(...light);surface.uniforms.uDeformation.value=deformation;}
         dustMaterial.uniforms.uDust.value=shot.dust;
         lastProgress=progress;
       }

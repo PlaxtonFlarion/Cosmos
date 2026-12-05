@@ -3,12 +3,16 @@ export const brandVertex = `
 varying vec3 vNormal;
 varying vec3 vEye;
 attribute float aBirth;
+attribute vec3 aWarp;
+attribute vec3 aWarpNormal;
+uniform float uDeformation;
 varying float vBirth;
 varying vec3 vLocal;
 void main() {
   vBirth=aBirth;
-  vec4 view = modelViewMatrix * vec4(position, 1.0);
-  vNormal = normalize(normalMatrix * normal);
+  vec3 warped=position+aWarp*uDeformation;
+  vec4 view = modelViewMatrix * vec4(warped, 1.0);
+  vNormal = normalize(normalMatrix * normalize(mix(normal,aWarpNormal,uDeformation)));
   vEye = -view.xyz;
   vLocal = position;
   gl_Position = projectionMatrix * view;
