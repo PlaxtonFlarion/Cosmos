@@ -99,3 +99,30 @@ test('键盘可以访问跳过导航入口', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#main$/);
 });
+
+
+test.describe('静态章节连续导航', () => {
+  test.use({ javaScriptEnabled: false });
+  for (const mode of ['macrocosm', 'microcosm']) {
+    test(mode + ' 可按章节顺序完整阅读并返回上一章', async ({ page }) => {
+      await page.goto('/' + mode + '/' + chapters[0] + '/');
+      for (let index = 0; index < chapters.length; index++) {
+        const nav = page.getByRole('navigation', { name: '章节导航' });
+        await expect(page).toHaveURL(new RegExp('/' + mode + '/' + chapters[index] + '/$'));
+        await expect(nav.getByRole('link', { name: '全部章节' })).toHaveAttribute('href', '/' + mode + '/');
+        await expect(nav.locator('span[aria-label]')).toHaveAttribute('aria-label', '第 ' + (index + 1) + ' 章，共 ' + chapters.length + ' 章');
+        if (index === 0) await expect(nav.locator('a[rel="prev"]')).toHaveCount(0);
+        else await expect(nav.locator('a[rel="prev"]')).toHaveAttribute('href', '/' + mode + '/' + chapters[index - 1] + '/');
+        if (index < chapters.length - 1) {
+          const next = nav.locator('a[rel="next"]');
+          await expect(next).toHaveAttribute('href', '/' + mode + '/' + chapters[index + 1] + '/');
+          await next.click();
+        } else await expect(nav.locator('a[rel="next"]')).toHaveCount(0);
+      }
+      await page.getByRole('navigation', { name: '章节导航' }).locator('a[rel="prev"]').click();
+      await expect(page).toHaveURL(new RegExp('/' + mode + '/' + chapters.at(-2) + '/$'));
+      await page.getByRole('navigation', { name: '章节导航' }).getByRole('link', { name: '全部章节' }).click();
+      await expect(page).toHaveURL(new RegExp('/' + mode + '/$'));
+    });
+  }
+});

@@ -1,0 +1,40 @@
+---
+import { universes, type Universe } from '../content/universes';
+
+interface Props {
+  slug: Universe['slug'];
+  mode: 'macrocosm' | 'microcosm';
+}
+
+const { slug, mode } = Astro.props;
+const index = universes.findIndex(universe => universe.slug === slug);
+if (index < 0) throw new Error('未知章节：' + slug);
+const previous = index > 0 ? universes[index - 1] : undefined;
+const next = index < universes.length - 1 ? universes[index + 1] : undefined;
+const chapterLabel = (universe: Universe) => mode === 'macrocosm' ? universe.title : universe.name;
+---
+<nav class="chapter-navigation" aria-label="章节导航">
+  <div class="chapter-navigation-overview">
+    <a href={`/${mode}/`}>全部章节</a>
+    <span aria-label={`第 ${index + 1} 章，共 ${universes.length} 章`}>{String(index + 1).padStart(2, '0')} / {String(universes.length).padStart(2, '0')}</span>
+  </div>
+  <div class="chapter-navigation-links">
+    {previous && <a class="previous" rel="prev" href={`/${mode}/${previous.slug}/`}><span>← 上一章</span><strong>{chapterLabel(previous)}</strong></a>}
+    {next && <a class="next" rel="next" href={`/${mode}/${next.slug}/`}><span>下一章 →</span><strong>{chapterLabel(next)}</strong></a>}
+  </div>
+</nav>
+<style>
+  .chapter-navigation { max-width: 1240px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 64px) 64px; }
+  .chapter-navigation-overview { display: flex; justify-content: space-between; align-items: center; gap: 16px; border-top: 1px solid var(--line); padding: 20px 0; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .chapter-navigation-overview a { text-decoration: underline; text-underline-offset: 4px; }
+  .chapter-navigation-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .chapter-navigation-links a { display: flex; flex-direction: column; gap: 8px; padding: 20px; border: 1px solid var(--line); border-radius: 12px; min-width: 0; background: #0d1420; }
+  .chapter-navigation-links a:hover { border-color: var(--chapter); }
+  .chapter-navigation-links span { color: var(--muted); font-size: 12px; }
+  .chapter-navigation-links strong { font-weight: 500; font-size: 20px; overflow-wrap: anywhere; }
+  .next { grid-column: 2; text-align: right; }
+  @media (max-width: 450px) {
+    .chapter-navigation-links { grid-template-columns: 1fr; }
+    .next { grid-column: 1; }
+  }
+</style>
