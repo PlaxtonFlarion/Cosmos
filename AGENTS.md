@@ -1,2 +1,21 @@
-# Cosmos contributor instructions
-Read ARCHITECTURE.md, ROADMAP.md and QUALITY.md first. Architecture -> code organization/tests -> bounded functionality/visuals. Fix regressions first. Use small reversible commits, never force-push, never overwrite concurrent work. Prefer checked PRs for multi-file risky work. No unnecessary dependency upgrades, empty abstractions or mass renames. No internal corporate material, private repo code, credentials or endpoints in this public project. Only public approved facts and original artistic content. Horizon remains a narrative motif. SoftwareCenter and other repositories are read-only for this task; do not change production deployment, DNS or delete old sites. Report exact files/commit, CI status, limitations, next priority. No claimed visual acceptance without browser evidence.
+# Cosmos 协作规范
+
+## 迭代顺序
+
+先阅读 ARCHITECTURE.md、ROADMAP.md 和 QUALITY.md，遵循「架构 → 代码整理与测试 → 有边界的功能及视觉迭代」。优先修复回归问题。采用小步、可逆的提交，不强制推送，不覆盖并发修改。涉及多文件且风险较高的变更，优先通过短期分支与通过检查的 PR 交付。不引入无必要的依赖升级、空抽象或大范围重命名。
+
+## 语言规范（强制）
+
+- README、架构说明、路线图、质量规范、开发指南和其他工程文档默认使用简体中文。
+- 源码注释、文档字符串、JSDoc、测试意图说明默认使用简体中文，重点解释设计原因、约束和边界，不逐行复述代码。
+- Cosmos、Horizon、AppServer、Memrix、Framix、Fabric、ProxyMind、Aether 等官方产品名称，以及 Astro、TypeScript、Three.js、WebGL、GLSL、Cloudflare Pages 等官方技术名称保持原文和大小写。
+- 保留代码标识符、文件路径、命令、API、协议字段、第三方版权声明及正式品牌英文文案；不为中文化修改程序行为或外部接口。
+- 每轮优先将本轮涉及的历史英文说明和注释整理为中文；不为语言调整制造无意义的全库改写。新增内容必须遵守上述规则。提交说明与 PR 描述优先中文。
+
+## 公开边界
+
+公开项目严禁引入公司内部材料、私有仓库源码、凭据或内部接口。仅使用获准公开的事实和原创艺术内容。Horizon 始终是叙事意象。SoftwareCenter 和其他仓库在此任务中只读；不得更改生产部署、DNS 或删除旧站。
+
+## 交付要求
+
+报告具体文件、提交记录、CI 状态、限制与下一轮优先级。没有浏览器验证证据时，不宣称视觉验收完成。
