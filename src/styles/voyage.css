@@ -17,10 +17,19 @@
 .voyage-mark .brand-webgl[hidden] { display:none; }
 .voyage-mark[data-brand-ready] > .brand-symbol { visibility:hidden; }
 
-.voyage-scene { position: absolute; bottom: 12%; right: 4%; width: 23%; max-height: 33%; opacity: .43; display: grid; place-items: center; pointer-events: none; }
+.voyage-scene { position:absolute;bottom:10%;right:2%;width:34%;max-height:44%;display:grid;place-items:center;pointer-events:none;background:radial-gradient(ellipse at 60% 50%,#080d17e0,transparent 73%); }
 .voyage-visual[data-dragging] { cursor: grabbing; border-color: var(--chapter); }
 .voyage-gesture-hint { margin: 6px 0 0; font-size: 12px; }
-.voyage-scene svg { display: block; width: 100%; height: auto; max-height:100%; }
+.voyage-scene svg { display:block;width:100%;height:auto;max-height:100%;overflow:visible;color:var(--chapter); }
+.miniature-art path{stroke-linejoin:round;stroke-linecap:round;fill:none}
+.miniature-art .miniature-shadow{fill:#070b14;stroke:currentColor;stroke-opacity:.35;stroke-width:1}
+.miniature-art .miniature-surface{fill:var(--chapter);fill-opacity:.17;stroke:none}
+.miniature-art .miniature-surface[fill]{fill:revert;fill-opacity:.9}
+.miniature-structure{stroke:currentColor;stroke-width:.8;opacity:.45}
+.miniature-edge{stroke:currentColor;stroke-width:1.5;opacity:.86}
+.miniature-energy{stroke-width:2.6;opacity:.95}
+.miniature-spark{stroke:#f1f8ff;stroke-width:3.4}
+.miniature-title{fill:currentColor;font-size:10px;letter-spacing:2px;opacity:.85}
  .voyage-instrument { position: absolute; bottom: 12px; left: 16px; right: 16px; display: flex; justify-content: space-between; gap: 12px; color: var(--chapter); font-size: 11px; letter-spacing: .12em; }
 .voyage-copy { min-width:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,5vw,80px);align-items:start; }
 .voyage-narrative,.voyage-console{min-width:0;}
@@ -45,8 +54,8 @@
   .voyage-chapter { min-height: auto; }
   .voyage-visual { aspect-ratio: 1.5; max-height:none; }
   .voyage-copy { grid-template-columns:minmax(0,1fr);gap:20px; }
-  .voyage-scene { right:4%;bottom:12%;width:39%;max-height:23%; }
-  .voyage-mark{inset:1% 0 14%;}
+  .voyage-scene {right:2%;bottom:10%;width:45%;max-height:34%;}
+  .voyage-mark{inset:1% 0 20%;}
   .voyage-nav a { font-size: 12px; padding-inline: 4px; overflow-wrap: anywhere; }
   
   .voyage-actions .action { max-width: 100%; white-space: normal; }

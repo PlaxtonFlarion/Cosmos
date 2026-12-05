@@ -2,22 +2,17 @@
 import Symbol from './Symbol.astro';
 import ArtSignature from './ArtSignature.astro';
 import BrandGallery from './BrandGallery.astro';
+import VoyageMiniature from './VoyageMiniature.astro';
 import { universes } from '../content/universes';
 import { brandAct } from '../engine/brand-timeline';
 import { voyageCuts } from '../content/voyage-cuts';
 import { brandFilm } from '../content/brand-film';
 import { chapterStories } from '../content/chapter-stories';
-import GravityField from './GravityField.astro';
 import { gravityStages } from '../content/gravity-stages';
-import LightField from './LightField.astro';
 import { lightStages } from '../content/light-stages';
-import TimeField from './TimeField.astro';
 import { timeStages } from '../content/time-stages';
-import SpaceField from './SpaceField.astro';
 import { fabricStages } from '../content/fabric-stages';
-import MindField from './MindField.astro';
 import { mindStages } from '../content/mind-stages';
-import ConnectionField from './ConnectionField.astro';
 import { aetherStages } from '../content/aether-stages';
 import '../styles/voyage.css';
 
@@ -54,12 +49,7 @@ const scenes = {
           <div class="voyage-grid" aria-hidden="true"></div>
           <div class="voyage-mark" data-brand-view={u.symbol} data-brand-color={u.color} aria-hidden="true"><Symbol kind={u.symbol} instance="voyage"/></div>
           <div class="voyage-scene" data-voyage-scene aria-hidden="true">
-            {u.slug === 'appserver' && <GravityField stage="order" timeline initialProgress={0.5} instance="voyage"/>}
-            {u.slug === 'memrix' && <LightField stage="propagation" timeline initialProgress={0.3333333333333333} instance="voyage"/>}
-            {u.slug === 'framix' && <TimeField stage="reconstruction" timeline initialProgress={0.6666666666666666} instance="voyage"/>}
-            {u.slug === 'fabric' && <SpaceField stage="weaving" timeline initialProgress={0.6666666666666666} instance="voyage"/>}
-            {u.slug === 'mind' && <MindField stage="decision" timeline initialProgress={0.6666666666666666} instance="voyage"/>}
-            {u.slug === 'aether' && <ConnectionField stage="collaboration" timeline initialProgress={1} instance="voyage"/>}
+            <VoyageMiniature kind={u.symbol} progress={scene.initial}/>
           </div>
           <div class="voyage-instrument"><span>{u.theme}</span><span data-voyage-stage>{initialStage.title}</span></div>
         </div>
@@ -109,31 +99,19 @@ const scenes = {
 </section>
 <script>
   import { createBrandStage } from '../engine/brand-stage';
-  import {bindSceneLabels} from '../engine/narrative-timeline';
   import { mountVoyage } from '../engine/voyage';
-  import { bindGravityScene } from '../engine/scenes/gravity-field';
-  import { bindLightScene } from '../engine/scenes/light-field';
-  import { bindTimeScene } from '../engine/scenes/time-field';
-  import { bindSpaceScene } from '../engine/scenes/space-field';
-  import { bindMindScene } from '../engine/scenes/mind-field';
-  import { bindConnectionScene } from '../engine/scenes/connection-field';
-  const sceneAdapters = {
-    appserver: bindGravityScene,
-    memrix: bindLightScene,
-    framix: bindTimeScene,
-    fabric: bindSpaceScene,
-    mind: bindMindScene,
-    aether: bindConnectionScene,
-  };
+  import {isBrandKind} from '../engine/brand-stage';
+  import {bindVoyageMiniature} from '../engine/scenes/voyage-miniature';
   const root = document.querySelector<HTMLElement>('[data-voyage]');
   if (root) {
     const scenes = Array.from(root.querySelectorAll<HTMLElement>('[data-voyage-chapter]')).flatMap(section => {
-      const key = section.dataset.voyageChapter as keyof typeof sceneAdapters;
-      const adapter = sceneAdapters[key];
-      if (!adapter) return [];
-      const draw = adapter(section);
-      if (!draw) return [];
-      return [{section,draw:bindSceneLabels(section,draw),segments:section.querySelectorAll('[data-voyage-seek]').length-1}];
+      const kind=section.querySelector<HTMLElement>('[data-brand-view]')?.dataset.brandView;
+      if(!isBrandKind(kind))return [];
+      const paint=bindVoyageMiniature(section,kind);
+      const beats=Array.from(section.querySelectorAll<HTMLElement>('[data-voyage-seek]'));
+      if(!paint||beats.length<2)return [];
+      const segments=beats.length-1;
+      return [{section,segments,draw:(progress:number)=>{paint(progress);return beats[Math.round(progress*segments)].textContent??'';}}];
     });
     mountVoyage(root, scenes, createBrandStage(() => import('../engine/brand-renderer')));
   }
