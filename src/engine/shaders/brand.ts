@@ -27,6 +27,7 @@ uniform vec3 uKey;
 uniform float uRoughness;
 uniform float uBrush;
 uniform float uFilm;
+uniform vec4 uSurface;
 uniform vec4 uCinema;
 uniform float uFocus;
 varying vec3 vNormal;
@@ -38,6 +39,10 @@ void main() {
   float frontier=uFormation-vBirth;
   // 在 discard 前计算屏幕导数，避免片段分支导致未定义导数。
   float edgeWidth=clamp(fwidth(vBirth)*1.5,.012,.045);
+  // 局部坐标使纹理随表面形变，像素导数限制高频混叠。
+  vec2 axis=vec2(cos(uSurface.y),sin(uSurface.y));
+  float grainPhase=dot(vLocal.xy,axis)*uSurface.x+vLocal.z*uSurface.x*.43;
+  float grainAA=1.0-smoothstep(.35,2.4,fwidth(grainPhase));
   if(frontier<0.0) discard;
   float unfinished=1.0-smoothstep(.90,1.0,uFormation);
   float birthEdge=(1.0-smoothstep(0.0,edgeWidth,frontier))*unfinished;
@@ -49,15 +54,17 @@ void main() {
   float key = max(dot(n, normalize(uKey)), 0.0);
   float soft = pow(max(dot(r, normalize(uKey)), 0.0), mix(18.0,4.0,uRoughness));
   float strip = pow(max(dot(r, normalize(vec3(-uKey.x, 0.16, 0.72))), 0.0), mix(64.0,16.0,uRoughness));
-  float brushed = 0.82 + 0.18 * cos(vLocal.y*48.0 + vLocal.z*17.0);
-  strip *= mix(1.0,brushed,uBrush);
+  float grain=cos(grainPhase);
+  float brushed=1.0+grain*.20*uSurface.z*grainAA;
+  strip*=mix(1.0,brushed,max(uBrush,uGlass*.35));
+  soft*=1.0-grain*.10*uSurface.z*grainAA;
   float rim = pow(max(dot(r, normalize(vec3(0.05, -0.9, -0.35))), 0.0), 12.0);
   vec3 color = uTint * (0.10 + key * mix(0.22, 0.5, uGlass));
   color += mix(uTint, vec3(0.97,0.99,1.0), 0.7) * (soft * 1.25 + strip * 1.8);
   color += uAccent * rim * 0.78 + mix(uTint,uAccent,.38) * fresnel * 0.48;
   color += uGlass * vec3(0.12,0.19,0.27) * (0.2 + fresnel);
   // 薄膜虹彩近似随真实表面观察角变化，结晶时增强而非全局叠色。
-  float optical = 0.5 + 0.5 * cos(mix(8.0,22.0,uFilm) * abs(dot(n, eye)));
+  float optical = 0.5 + 0.5 * cos(mix(8.0,22.0,uFilm) * abs(dot(n, eye))+grain*uSurface.w*grainAA);
   vec3 film = 0.5 + 0.5 * cos(vec3(0.0,2.1,4.2) + optical * 4.0);
   color += film * fresnel * uGlass * uFilm * 0.38 * uFormation;
   // 低粗糙度高光与拉丝方向的反射层；晶体仍是实体光学近似，不模拟真实透射。
@@ -67,6 +74,7 @@ void main() {
   color+=mix(uTint,uAccent,.28)*edge*(.35+.55*uGlass);
   color+=vec3(.96,.98,1.0)*facet*(.10+.32*(1.0-uRoughness));
   color+=uAccent*grazing*uCinema.z*.24;
+  color+=mix(uTint,uAccent,.44)*max(0.0,grain)*grainAA*uSurface.z*(.035+.065*uSurface.w)*(.3+.7*fresnel);
   float depth=max(0.0,vEye.z-uFocus);
   float aerial=1.0-exp(-depth*uCinema.y*.28);
   // 焦外层只调整局部反射对比度，不模拟真实光学模糊，也不增加后处理。

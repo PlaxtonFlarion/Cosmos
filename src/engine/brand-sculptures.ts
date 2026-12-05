@@ -3,7 +3,7 @@ import { Group, Mesh, BufferGeometry, Float32BufferAttribute, ShaderMaterial, Do
 import type { MeshData } from './brand-geometry';
 import { artRibbon,cutCrystal,partFormation,partBirthPhase,ribbonBirth,type ArtRibbon } from './brand-art';
 import type { BrandKind } from './brand-stage';
-import { brandWorlds, cinemaLight } from './brand-world';
+import { brandWorlds, cinemaLight, surfaceLight } from './brand-world';
 import { brandShot, brandOrigin } from './brand-choreography.ts';
 import { deformationOffsets,deformationPhase } from './brand-deform';
 import { kineticPose,kineticPartCounts } from './brand-kinetics';
@@ -28,6 +28,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
       uTint:{value:tint.clone().multiplyScalar(strength)},uGlass:{value:glass},uFormation:{value:1},
       uAccent:{value:new Color(profile.accent)},uKey:{value:new Vector3(profile.key[0],profile.key[1],profile.key[2])},
       uCinema:{value:new Vector4(...cinemaLight(kind,0))},uFocus:{value:5.8},uDeformation:{value:0},
+      uSurface:{value:new Vector4(...surfaceLight(kind,0))},
       uRoughness:{value:Math.max(.04,profile.roughness*(1-glass*.5))},uBrush:{value:profile.brush*(1-glass*.8)},uFilm:{value:profile.film},
     },
   });
@@ -172,8 +173,8 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
             trailPosition.needsUpdate=true;
           }
         }
-        const light=cinemaLight(kind,progress);
-        for (const surface of [metal,dark,crystal]) {surface.uniforms.uFormation.value=shot.solid;surface.uniforms.uCinema.value.set(...light);surface.uniforms.uDeformation.value=deformation;}
+        const light=cinemaLight(kind,progress),micro=surfaceLight(kind,progress);
+        for (const surface of [metal,dark,crystal]) {surface.uniforms.uFormation.value=shot.solid;surface.uniforms.uCinema.value.set(...light);surface.uniforms.uDeformation.value=deformation;surface.uniforms.uSurface.value.set(...micro);}
         dustMaterial.uniforms.uDust.value=shot.dust;
         lastProgress=progress;
       }

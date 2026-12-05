@@ -35,3 +35,15 @@ export function cinemaDepth(kind:BrandKind,progress:number,cameraDistance:number
   // 中景主光场不变；只在现有远近层上应用独立坐标和视差。
   return [1+far/d,1-near/d,scatter*(.55+.45*pulse),.65+.35*pulse];
 }
+
+/** 纹理尺度、方向、强度与结晶变化；无纹理采样的微表面艺术模型。 */
+const surfaces={
+  orbit:[18,.28,.64,.28],light:[11,-.52,.38,.88],time:[23,1.08,.70,.46],
+  space:[17,-.76,.86,.36],mind:[13,.58,.55,.74],connection:[15,-.22,.67,.58],
+} as const satisfies Record<BrandKind,readonly [number,number,number,number]>;
+export function surfaceLight(kind:BrandKind,raw:number):[number,number,number,number]{
+  const p=Number.isFinite(raw)?Math.max(0,Math.min(1,raw)):0;
+  const [frequency,angle,amount,film]=surfaces[kind];
+  const settle=p*p*(3-2*p);
+  return [frequency,angle,amount*(.48+.52*settle),film*4*p*(1-p)];
+}

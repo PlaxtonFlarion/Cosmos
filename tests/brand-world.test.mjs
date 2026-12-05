@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { brandKinds } from '../src/engine/brand-choreography.ts';
-import { brandWorlds, brandAct, cinemaLight, cinemaDepth } from '../src/engine/brand-world.ts';
+import { brandWorlds, brandAct, cinemaLight, cinemaDepth, surfaceLight } from '../src/engine/brand-world.ts';
 import { createBrandCache } from '../src/engine/brand-cache.ts';
 
 test('六章光谱与材质参数各自独立且有限，四幕字幕可逆定位',()=>{
@@ -76,5 +76,19 @@ test('六章远近层逆投影、散射及进度复现有界且各自独立',()=
     const close=cinemaDepth(kind,.5,3),far=cinemaDepth(kind,.5,30);
     assert.ok(close[0]>far[0]&&close[1]<far[1]);
     assert.deepEqual(cinemaDepth(kind,NaN,NaN),cinemaDepth(kind,0,5.8));
+  }
+});
+
+test('六章微表面参数独立、可逆且结晶能量在终点消退',()=>{
+  assert.equal(new Set(brandKinds.map(k=>surfaceLight(k,.5).join(':'))).size,6);
+  for(const kind of brandKinds){
+    const start=surfaceLight(kind,0),end=surfaceLight(kind,1);
+    assert.equal(start[3],0);assert.equal(end[3],0);assert.ok(end[2]>start[2]);
+    for(let i=0;i<=1000;i++){
+      const v=surfaceLight(kind,i/1000);
+      assert.ok(v.every(Number.isFinite)&&v[0]>0&&Math.abs(v[1])<Math.PI&&v[2]>=0&&v[2]<=1&&v[3]>=0&&v[3]<=1);
+      assert.deepEqual(v,surfaceLight(kind,i/1000));
+    }
+    assert.deepEqual(surfaceLight(kind,NaN),start);
   }
 });
