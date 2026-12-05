@@ -238,10 +238,13 @@ void main(){
   vec3 normal=cross(dFdx(vView),dFdy(vView));
   normal/=max(length(normal),.00001);
   float light=abs(dot(normal,uRig.xyz));
+  // 既有跨截面坐标同时区分边缘与脊线，分面法线提供真实的亮暗材质。
   float edge=pow(abs(vField.x*2.0-1.0),8.0);
-  float clear=smoothstep(.55,1.15,length(vPosition.xy));
-  float alpha=vField.y*(.06+.13*light+.16*edge)*(.2+.8*clear);
-  vec3 color=mix(uTint,vec3(.78,.88,1.0),edge*.42)*(.36+.64*light)*uCinema.x;
+  float ridge=pow(1.0-abs(vField.x*2.0-1.0),12.0);
+  float grazing=pow(1.0-abs(dot(normal,normalize(-vView))),3.0);
+  float clear=smoothstep(.72,1.45,length(vPosition.xy));
+  float alpha=vField.y*(.045+.12*light+.12*edge+.055*ridge)*(.12+.88*clear);
+  vec3 color=mix(uTint,vec3(.78,.88,1.0),clamp(edge*.42+ridge*.20+grazing*.22,0.0,.85))*(.32+.68*light)*uCinema.x;
   gl_FragColor=vec4(color,alpha);
   #include <colorspace_fragment>
 }

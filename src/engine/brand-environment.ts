@@ -33,7 +33,7 @@ export function createBrandEnvironment() {
   const dustMaterial=new ShaderMaterial({vertexShader:cinemaDustVertex,fragmentShader:cinemaDustFragment,transparent:true,depthTest:true,depthWrite:false,blending:AdditiveBlending,
     uniforms:{uRatio:{value:1},uFocus:{value:5.8},uDistance:{value:5.8},uCinema:material.uniforms.uCinema,uFraming:material.uniforms.uFraming,uTint:{value:new Color()}}});
   const dust=new Points(dustGeometry,dustMaterial);dust.frustumCulled=false;
-  // 真实三维空间实体：六章共享一个索引网格、一个材质及固定缓冲区。
+  // 四角截面的真实空间建筑：六章共享一个索引网格、一个材质及固定缓冲区。
   const field=new Group();root.add(field);field.add(dust);
   const shellGeometry=new BufferGeometry(),topology=structureTopology();
   const shellPositions=new Float32BufferAttribute(new Float32Array(structureVertices*3),3).setUsage(DynamicDrawUsage);

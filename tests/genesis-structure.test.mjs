@@ -2,10 +2,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {brandKinds} from '../src/engine/brand-timeline.ts';
 import {worldLandmark} from '../src/engine/genesis-world.ts';
-import {structureSegments,structureVertices,structureIndices,structureTopology,writeWorldStructure} from '../src/engine/genesis-structure.ts';
+import {structureSegments,structureVertices,structureIndices,structureStride,structureSectionSize,structureTopology,writeWorldStructure} from '../src/engine/genesis-structure.ts';
 const make=()=>[new Float32Array(structureVertices*3),new Float32Array(structureVertices)];
 const near=(a,b)=>assert.ok(Math.abs(a-b)<5e-7);
-test('六个独立世界共享 56 段 112 三角面拓扑，实体截面锚定真实标志点',()=>{
+test('六个独立世界共享 56 段 448 三角面拓扑，四角截面锚定真实标志点',()=>{
   const {index,across}=structureTopology();
   assert.equal(index.length,structureIndices);assert.equal(across.length,structureVertices);
   assert.equal(new Set(index).size,structureVertices);
@@ -17,12 +17,17 @@ test('六个独立世界共享 56 段 112 三角面拓扑，实体截面锚定�
       assert.ok(pos.every(v=>Number.isFinite(v)&&Math.abs(v)<3.3));
       assert.ok(alpha.every(v=>Number.isFinite(v)&&v>=0&&v<=1));
       for(let g=0;g<7;g++)for(let j=0;j<8;j++){
-        const start=(g*8+j)*12,point=worldLandmark(kind,g*8+j,p);
+        const start=(g*8+j)*structureStride*3,point=worldLandmark(kind,g*8+j,p),next=(g*8+(j+1)%8)*structureStride*3;
         for(let k=0;k<3;k++){
-          near((pos[start+k]+pos[start+3+k])/2,point[k]);
-          near(pos[start+6+k],pos[(g*8+(j+1)%8)*12+k]);
+          near((pos[start+k]+pos[start+6+k])/2,point[k]);
+          for(let v=0;v<structureSectionSize;v++)near(pos[start+(v+structureSectionSize)*3+k],pos[next+v*3+k]);
         }
-        assert.ok(Math.hypot(...point.map((_,k)=>pos[start+k]-pos[start+3+k]))>.02);
+        assert.ok(Math.hypot(...point.map((_,k)=>pos[start+k]-pos[start+6+k]))>.02);
+        const left=point.map((_,k)=>pos[start+6+k]-pos[start+k]),crest=point.map((_,k)=>pos[start+3+k]-pos[start+k]);
+        assert.ok(Math.hypot(left[1]*crest[2]-left[2]*crest[1],left[2]*crest[0]-left[0]*crest[2],left[0]*crest[1]-left[1]*crest[0])>.0005);
+        // 上下脊线在边缘轴的相反侧，避免以重合薄片冒充实体。
+        const top=point.map((v,k)=>pos[start+3+k]-v),bottom=point.map((v,k)=>pos[start+9+k]-v);
+        assert.ok(top.reduce((sum,v,k)=>sum+v*bottom[k],0)<0);
       }
     }
     signatures.add(pos.join(':'));
@@ -49,9 +54,9 @@ test('闭环接合、开放路径不伪造闭环，双星桥随叙事建立',()=
     writeWorldStructure(pos,alpha,kind,1);
     for(let g=0;g<7;g++){
       const closed=kind==='orbit'||kind==='time'||(kind==='connection'&&g<6);
-      assert.equal(alpha[(g*8+7)*4],closed?1:0);
+      assert.equal(alpha[(g*8+7)*structureStride],closed?1:0);
     }
   }
-  for(const p of [0,.1,.3]){writeWorldStructure(pos,alpha,'connection',p);assert.equal(alpha[51*4],0);}
-  writeWorldStructure(pos,alpha,'connection',1);assert.equal(alpha[51*4],1);
+  for(const p of [0,.1,.3]){writeWorldStructure(pos,alpha,'connection',p);assert.equal(alpha[51*structureStride],0);}
+  writeWorldStructure(pos,alpha,'connection',1);assert.equal(alpha[51*structureStride],1);
 });
