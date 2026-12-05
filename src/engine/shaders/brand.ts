@@ -20,6 +20,8 @@ uniform vec3 uKey;
 uniform float uRoughness;
 uniform float uBrush;
 uniform float uFilm;
+uniform vec4 uCinema;
+uniform float uFocus;
 varying vec3 vNormal;
 varying vec3 vEye;
 varying vec3 vLocal;
@@ -42,7 +44,17 @@ void main() {
   float optical = 0.5 + 0.5 * cos(mix(8.0,22.0,uFilm) * abs(dot(n, eye)));
   vec3 film = 0.5 + 0.5 * cos(vec3(0.0,2.1,4.2) + optical * 4.0);
   color += film * fresnel * uGlass * uFilm * 0.38 * uFormation;
-  color *= 0.62 + 0.38 * uFormation;
+  // 低粗糙度高光与拉丝方向的反射层；晶体仍是实体光学近似，不模拟真实透射。
+  float grazing=pow(1.0-max(0.0,dot(n,eye)),5.0);
+  float edge=pow(max(0.0,dot(r,normalize(vec3(uKey.x*.4,.9,-.2)))),mix(80.0,12.0,uRoughness));
+  float facet=pow(max(0.0,dot(n,normalize(uKey+eye))),mix(72.0,14.0,uRoughness));
+  color+=mix(uTint,uAccent,.28)*edge*(.35+.55*uGlass);
+  color+=vec3(.96,.98,1.0)*facet*(.10+.32*(1.0-uRoughness));
+  color+=uAccent*grazing*uCinema.z*.24;
+  float depth=max(0.0,vEye.z-uFocus);
+  float aerial=1.0-exp(-depth*uCinema.y*.28);
+  color=mix(color,mix(uAccent,vec3(.018,.026,.048),.82),aerial);
+  color *= (0.62 + 0.38 * uFormation)*uCinema.x;
   color = color / (vec3(0.65) + color);
   gl_FragColor = vec4(color, 1.0);
   #include <colorspace_fragment>

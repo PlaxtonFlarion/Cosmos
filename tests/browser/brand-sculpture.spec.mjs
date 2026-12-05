@@ -5,7 +5,7 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
   test.setTimeout(150_000);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.addInitScript(()=>{
-    window.brandContexts=0;window.brandDraws=0;window.brandPointDraws=0;
+    window.brandContexts=0;window.brandDraws=0;window.brandPointDraws=0;window.cinemaPointDraws=0;
     const get=HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext=function(kind,...args){
       if(this.classList.contains('brand-webgl')&&/^webgl/.test(kind)) window.brandContexts++;
@@ -13,7 +13,7 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
     };
     const pointDraw=WebGL2RenderingContext.prototype.drawArrays;
     WebGL2RenderingContext.prototype.drawArrays=function(mode,...args){
-      if(this.canvas.classList.contains('brand-webgl')&&mode===this.POINTS) window.brandPointDraws++;
+      if(this.canvas.classList.contains('brand-webgl')&&mode===this.POINTS){window.brandPointDraws++;if(args[1]===56)window.cinemaPointDraws++;}
       return pointDraw.call(this,mode,...args);
     };
     const draw=WebGL2RenderingContext.prototype.drawElements;
@@ -38,11 +38,13 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
     await expect(host).toHaveAttribute('data-brand-phase','0.000');
     await expect.poll(()=>page.evaluate(()=>window.brandPointDraws)).toBeGreaterThan(beforePoints);
     await host.screenshot({path:testInfo.outputPath(slug+'-origin-sculpture.png')});
+    const formedPointDraws=await page.evaluate(()=>window.cinemaPointDraws);
     await slider.fill(await slider.getAttribute('max'));
     await host.scrollIntoViewIfNeeded();
     await expect.poll(()=>page.evaluate(()=>window.brandDraws)).toBeGreaterThan(before);
     await expect(host).toHaveAttribute('data-brand-ready','');
     await expect(host).toHaveAttribute('data-brand-phase','1.000');
+    await expect.poll(()=>page.evaluate(()=>window.cinemaPointDraws)).toBeGreaterThan(formedPointDraws);
     await expect(host).toHaveAttribute('data-brand-world', /^(orbit|light|time|space|mind|connection)$/);
     await expect(page.locator('#voyage-'+slug+' [data-film-cue]:visible')).toHaveAttribute('data-film-cue','3');
     await host.screenshot({path:testInfo.outputPath(slug+'-sculpture.png')});

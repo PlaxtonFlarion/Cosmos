@@ -13,6 +13,7 @@ uniform float uAspect;
 uniform vec2 uLook;
 uniform vec3 uTint;
 uniform vec3 uAccent;
+uniform vec4 uCinema;
 varying vec2 vUv;
 
 float hash(vec2 p){
@@ -88,17 +89,55 @@ void main(){
     detail=glow(a-.43,.025)*.4+glow(b-.43,.025)*.4+bridge*uProgress;
   }
   float cloud=noise(q*3.4+vec2(uProgress*.21,0.0))*.62+noise(q*8.1)*.38;
+  // 非射线步进的解析雾层；以各章光场作为散射源，避免额外全屏通道。
+  float veil=1.0-exp(-uCinema.y*(.18+cloud*.82)*max(0.0,field));
+  float halation=1.0-exp(-uCinema.z*max(0.0,field+detail*.25));
   float farStars=star(q+uLook*.035,29.0)*.40;
   float nearStars=star(q-uLook*.105+13.0,16.0)*.74;
   float vignette=1.0-smoothstep(.58,1.42,length(uv*vec2(.93,.98)));
   float fade=(1.0-smoothstep(.74,1.0,abs(uv.x)))*(1.0-smoothstep(.73,1.0,abs(uv.y)));
   vec3 color=vec3(.006,.010,.022);
   color+=spectral*field*(.025+.08*cloud)+uTint*detail*.037;
-  color+=uAccent*cloud*.009*vignette+uTint*(farStars+nearStars)*.28;
+  color+=uAccent*cloud*.009*vignette+uTint*(farStars+nearStars)*.22;
+  color+=spectral*veil*.15+mix(spectral,uTint,.36)*halation*.085;
+  color*=uCinema.x;
+  color=color/(1.0+color*.36);
   float alpha=fade*(.45+.48*vignette);
   gl_FragColor=vec4(color,alpha);
   #include <colorspace_fragment>
   // 画布由浏览器按预乘 Alpha 合成；边缘自然融入底层静态背景。
   gl_FragColor.rgb*=gl_FragColor.a;
+}
+`;
+
+/** 前景星尘是真实三维点，深度测试由 WebGL 负责；软边与离焦仅为光学近似。 */
+export const cinemaDustVertex = `
+uniform float uRatio;
+uniform float uFocus;
+uniform vec4 uCinema;
+attribute float aLight;
+varying float vLight;
+varying float vBlur;
+void main(){
+  vec4 view=modelViewMatrix*vec4(position,1.0);
+  float distance=max(.5,-view.z);
+  vBlur=clamp(abs(distance-uFocus)*uCinema.w*.72,0.0,1.0);
+  vLight=aLight;
+  gl_Position=projectionMatrix*view;
+  gl_PointSize=clamp((1.5+aLight*2.2+vBlur*6.0)*uRatio*uFocus/distance,1.0,14.0);
+}
+`;
+export const cinemaDustFragment = `
+uniform vec3 uTint;
+uniform vec4 uCinema;
+varying float vLight;
+varying float vBlur;
+void main(){
+  float r=length(gl_PointCoord-.5)*2.0;
+  float halo=exp(-r*r*4.8)*(1.0-smoothstep(.65,1.0,r));
+  float core=1.0-smoothstep(.04,.3+vBlur*.22,r);
+  float alpha=(halo*.58+core*.42)*vLight*(1.0-vBlur*.65)*uCinema.z*.65;
+  gl_FragColor=vec4(mix(uTint,vec3(.91,.96,1.0),core*.65),alpha);
+  #include <colorspace_fragment>
 }
 `;

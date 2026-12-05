@@ -75,7 +75,8 @@ export function createBrandRenderer(): BrandRenderer {
         if(camera.filmOffset!==offset){camera.filmOffset=offset;camera.updateProjectionMatrix();}
         const zoom=frame.inspection?.zoom??1;
         if(camera.zoom!==zoom){camera.zoom=zoom;camera.updateProjectionMatrix();}
-        environment.pose(frame,camera.aspect);
+        sculpture?.focus(camera.position.z);
+        environment.pose(frame,camera.aspect,camera.position.z,dpr);
         renderer.render(scene,camera);
         if (failed) throw new Error('标识 Shader 编译失败');
         last=signature;

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { brandKinds } from '../src/engine/brand-choreography.ts';
-import { brandWorlds, brandAct } from '../src/engine/brand-world.ts';
+import { brandWorlds, brandAct, cinemaLight } from '../src/engine/brand-world.ts';
 import { createBrandCache } from '../src/engine/brand-cache.ts';
 
 test('六章光谱与材质参数各自独立且有限，四幕字幕可逆定位',()=>{
@@ -37,4 +37,23 @@ test('相邻模型切换复用资源，缓存上限为二，清空时完整释�
   assert.equal(new Set(released).size,3);
   assert.equal(released.length,3);
   assert.ok(released.includes(c)&&released.includes(a));
+});
+
+test('六章电影光照曲线有界、可逆，形成后减雾且保留独立材质参数',()=>{
+  const profiles=Object.values(brandWorlds).map(world=>world.cinema.join(':'));
+  assert.equal(new Set(profiles).size,6);
+  for(const kind of brandKinds){
+    const start=cinemaLight(kind,0),end=cinemaLight(kind,1);
+    assert.ok(end[0]>start[0]&&end[1]<start[1]);
+    assert.ok(cinemaLight(kind,.5)[2]>start[2]);
+    for(let i=0;i<=1000;i++){
+      const result=cinemaLight(kind,i/1000);
+      assert.ok(result.every(Number.isFinite));
+      assert.ok(result[0]>=.7&&result[0]<=1.4);
+      assert.ok(result.slice(1).every(v=>v>=0&&v<=1));
+      assert.deepEqual(cinemaLight(kind,i/1000),result);
+    }
+    assert.deepEqual(cinemaLight(kind,NaN),start);
+    assert.deepEqual(cinemaLight(kind,99),end);
+  }
 });

@@ -22,7 +22,7 @@ test('五处连续剪辑随滚动推进和反向恢复，不抢占章内手动�
   await expect(slider).toHaveValue('100');
   await expect(chapter.getByRole('button',{name:'跟随滚动'})).toHaveAttribute('aria-pressed','false');
   await page.emulateMedia({reducedMotion:'reduce'});
-  await expect(cut).toHaveCSS('--cut','0.5');
+  await expect.poll(()=>cut.evaluate(el=>Number(getComputedStyle(el).getPropertyValue('--cut')))).toBe(.5);
   await cut.getByRole('link',{name:'继续 · Memrix ↓'}).click();
   await expect(page).toHaveURL(/#voyage-memrix$/);
 });

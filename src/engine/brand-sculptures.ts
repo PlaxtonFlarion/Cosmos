@@ -1,12 +1,12 @@
 import type { InspectionView } from './brand-inspection';
-import { Group, Mesh, BufferGeometry, Float32BufferAttribute, ShaderMaterial, DoubleSide, Color, Points, AdditiveBlending, DynamicDrawUsage, Vector3 } from 'three';
+import { Group, Mesh, BufferGeometry, Float32BufferAttribute, ShaderMaterial, DoubleSide, Color, Points, AdditiveBlending, DynamicDrawUsage, Vector3, Vector4 } from 'three';
 import { sculptBand, sculptCrystal, type BandOptions, type MeshData } from './brand-geometry';
 import type { BrandKind } from './brand-stage';
-import { brandWorlds } from './brand-world';
+import { brandWorlds, cinemaLight } from './brand-world';
 import { brandShot, brandOrigin, writeBrandParticle } from './brand-choreography.ts';
 import { brandVertex, brandFragment, dustVertex, dustFragment } from './shaders/brand';
 
-export type Sculpture = { root: Group; pose: (progress: number, x: number, y: number, ratio: number, inspection?: InspectionView) => ReturnType<typeof brandShot>; dispose: () => void };
+export type Sculpture = { root: Group; pose: (progress: number, x: number, y: number, ratio: number, inspection?: InspectionView) => ReturnType<typeof brandShot>; focus: (distance:number)=>void; dispose: () => void };
 
 /** 六种独立雕塑；每种在进入当前视口时生成，离开则释放旧几何。 */
 export function createSculpture(kind: BrandKind, color: string): Sculpture {
@@ -20,6 +20,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
     uniforms: {
       uTint:{value:tint.clone().multiplyScalar(strength)},uGlass:{value:glass},uFormation:{value:1},
       uAccent:{value:new Color(profile.accent)},uKey:{value:new Vector3(profile.key[0],profile.key[1],profile.key[2])},
+      uCinema:{value:new Vector4(...cinemaLight(kind,0))},uFocus:{value:5.8},
       uRoughness:{value:Math.max(.04,profile.roughness*(1-glass*.5))},uBrush:{value:profile.brush*(1-glass*.8)},uFilm:{value:profile.film},
     },
   });
@@ -174,7 +175,8 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
           part.visible = shot.solid > .001;
           part.scale.multiplyScalar(scale);
         }
-        for (const surface of [metal,dark,crystal]) surface.uniforms.uFormation.value=shot.solid;
+        const light=cinemaLight(kind,progress);
+        for (const surface of [metal,dark,crystal]) {surface.uniforms.uFormation.value=shot.solid;surface.uniforms.uCinema.value.set(...light);}
         dustMaterial.uniforms.uDust.value=shot.dust;
         lastProgress=progress;
       }
@@ -182,6 +184,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
       root.rotation.set(shot.pitch-y*.34+(inspection?.pitch??0), shot.yaw+x*.54+(inspection?.yaw??0), shot.roll);
       return shot;
     },
+    focus(distance){for(const surface of [metal,dark,crystal])surface.uniforms.uFocus.value=distance;},
     dispose() {
       geometry.forEach(g => g.dispose());
       dustGeometry.dispose(); dustMaterial.dispose();
