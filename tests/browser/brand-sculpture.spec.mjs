@@ -156,9 +156,16 @@ test('分镜直达与反向还原共享同一三维帧',async({page},testInfo)=>
 
 test('五组章节融合复用一个真实 GPU 画布，碎片绘制及回退',async({page},info)=>{
   test.skip(info.project.name!=='桌面 Chromium','三维融合专项');
+  test.setTimeout(120_000);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.addInitScript(()=>{
-    window.fusionDraws=0;
+    window.fusionDraws=0;window.traversalPose=[];window.traversalEye=[];
+    const names=new WeakMap();const locate=WebGL2RenderingContext.prototype.getUniformLocation;
+    WebGL2RenderingContext.prototype.getUniformLocation=function(program,name){const location=locate.call(this,program,name);if(location&&this.canvas.classList.contains('brand-webgl'))names.set(location,name);return location;};
+    const uniform4=WebGL2RenderingContext.prototype.uniform4f;
+    WebGL2RenderingContext.prototype.uniform4f=function(location,x,y,z,w){if(names.get(location)==='uTraversal')window.traversalPose=[x,y,z,w];return uniform4.call(this,location,x,y,z,w);};
+    const uniform3=WebGL2RenderingContext.prototype.uniform3f;
+    WebGL2RenderingContext.prototype.uniform3f=function(location,x,y,z){if(names.get(location)==='cameraPosition')window.traversalEye=[x,y,z];return uniform3.call(this,location,x,y,z);};
     const draw=WebGL2RenderingContext.prototype.drawArrays;
     WebGL2RenderingContext.prototype.drawArrays=function(mode,first,count){
       if(this.canvas.classList.contains('brand-webgl')&&mode===this.TRIANGLES&&count===720)window.fusionDraws++;
@@ -167,13 +174,20 @@ test('五组章节融合复用一个真实 GPU 画布，碎片绘制及回退',a
   });
   await page.goto('/');
   const cuts=page.locator('[data-voyage-cut]');
+  const signatures=[];
   for(const cut of await cuts.all()){
+    const before=await page.evaluate(()=>window.fusionDraws);
     await cut.evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));
     await expect(cut).toHaveAttribute('data-brand-fusion',/^[a-z]+-[a-z]+$/);
     await expect(cut.locator('canvas')).toBeVisible();
     await expect(page.locator('.brand-webgl')).toHaveCount(1);
-    await expect.poll(()=>page.evaluate(()=>window.fusionDraws)).toBeGreaterThan(0);
+    await expect.poll(()=>page.evaluate(()=>window.fusionDraws)).toBeGreaterThan(before);
+    await expect.poll(()=>page.evaluate(()=>{const [x,y,z,w]=window.traversalPose,[ex,ey,ez]=window.traversalEye;return Math.abs(x)>.10&&Math.abs(y)>.06&&Math.abs(z)>.02&&w>.08&&Math.abs(ex)>.2&&Math.abs(ey)>.1&&ez>0;})).toBe(true);
+    const pose=await page.evaluate(()=>window.traversalPose);signatures.push(pose.map(v=>v.toFixed(2)).join(':'));
+    const slug=await cut.getAttribute('data-voyage-cut');
+    await cut.screenshot({path:info.outputPath('traversal-'+slug+'-sculpture.png'),animations:'disabled'});
   }
+  expect(new Set(signatures).size).toBe(5);
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(page.locator('[data-brand-fusion]')).toHaveCount(0);
   await expect(cuts.last().locator('.cut-static')).toBeVisible();

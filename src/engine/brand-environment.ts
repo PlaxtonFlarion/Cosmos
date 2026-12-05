@@ -18,7 +18,7 @@ export function createBrandEnvironment() {
     depthTest:false,depthWrite:false,toneMapped:false,
     uniforms:{
       uMode:{value:0},uNextMode:{value:0},uTransition:{value:0},uNextAccent:{value:new Color()},uNextTint:{value:new Color()},uRig:{value:new Vector4()},uProgress:{value:0},uAspect:{value:1},
-      uForm:{value:new Vector4()},uNextForm:{value:new Vector4()},uDimension:{value:new Vector4()},uLayerSpace:{value:new Vector4()},uDimensionLens:{value:new Vector4()},uFraming:{value:new Vector4()},uLook:{value:new Vector2()},uDepth:{value:new Vector4()},uTint:{value:new Color()},uAccent:{value:new Color()},uCinema:{value:new Vector4()},
+      uForm:{value:new Vector4()},uNextForm:{value:new Vector4()},uDimension:{value:new Vector4()},uLayerSpace:{value:new Vector4()},uDimensionLens:{value:new Vector4()},uTraversal:{value:new Vector4()},uFraming:{value:new Vector4()},uLook:{value:new Vector2()},uDepth:{value:new Vector4()},uTint:{value:new Color()},uAccent:{value:new Color()},uCinema:{value:new Vector4()},
     },
   });
   const root=new Group();
@@ -57,7 +57,7 @@ export function createBrandEnvironment() {
   const nextTint=new Color();
   return {
     root,
-    pose(frame:BrandFrame,aspect:number,distance:number,focus:number,ratio:number,rig:LightRig,transition:number,framing:CinemaFraming,projectionX:number,projectionY:number){
+    pose(frame:BrandFrame,aspect:number,distance:number,focus:number,ratio:number,rig:LightRig,transition:number,framing:CinemaFraming,projectionX:number,projectionY:number,flight:[number,number,number,number]){
       const u=material.uniforms;
       const next=frame.kind+':'+frame.color+'>'+String(frame.fusion?.kind)+':'+String(frame.fusion?.color);
       if(next!==key){
@@ -72,6 +72,7 @@ export function createBrandEnvironment() {
         key=next;
       }
       u.uAspect.value=aspect;
+      u.uTraversal.value.set(...flight);
       const progress=frame.fusion?1:frame.progress;
       u.uProgress.value=progress;
       const targetKind=frame.fusion?.kind;

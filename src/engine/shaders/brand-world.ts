@@ -20,6 +20,7 @@ uniform vec4 uForm;
 uniform vec4 uNextForm;
 uniform vec4 uDimension;
 uniform vec4 uLayerSpace;
+uniform vec4 uTraversal;
 uniform vec4 uFraming;
 uniform vec4 uDepth;
 uniform vec3 uTint;
@@ -129,6 +130,10 @@ void main(){
   vec2 uv=vUv*2.0-1.0;
   vec2 q=(uv-uFraming.xy)*vec2(max(1.0,uAspect),max(1.0,1.0/uAspect))/uDimension.w;
   q+=uLook*vec2(.10,-.08);
+  // 真实相机方位驱动屏幕空间天幕的远近视差；不伪造额外几何层。
+  float bank=uTraversal.z,c=cos(bank),s=sin(bank);
+  q=mat2(c,-s,s,c)*q;
+  vec2 drift=normalize(cameraPosition).xy;
   vec3 spectral;
   vec3 shape=pattern(uMode,q,uProgress,uForm,uAccent,spectral);
   if(uTransition>0.0){
@@ -143,8 +148,8 @@ void main(){
   // 同一主光方向投影到环境光幕，软光范围随补光强度改变。
   float wash=exp(-dot(q-uRig.xy*.65,q-uRig.xy*.65)*1.8);
   // 逆投影的远近层坐标采用不同视差，保持中景品牌光场的构图。
-  vec2 farQ=q*(1.0+(uDepth.x-1.0)*uLayerSpace.x)-uLook*vec2(.078,-.06)*uLayerSpace.w;
-  vec2 nearQ=q*max(.3,1.0+(uDepth.y-1.0)*uLayerSpace.x)+uLook*vec2(.13,-.10)*uLayerSpace.w;
+  vec2 farQ=q*(1.0+(uDepth.x-1.0)*uLayerSpace.x)-uLook*vec2(.078,-.06)*uLayerSpace.w+drift*.32;
+  vec2 nearQ=q*max(.3,1.0+(uDepth.y-1.0)*uLayerSpace.x)+uLook*vec2(.13,-.10)*uLayerSpace.w-drift*.24;
   float farCloud=noise(farQ*3.4*uLayerSpace.y+vec2(uProgress*.21,0.0));
   float nearCloud=noise(nearQ*8.1*uLayerSpace.z);
   float distantWeight=.42+.30*uDimension.x-.18*uDimension.z;
@@ -173,6 +178,9 @@ void main(){
   color+=mix(spectral,tint,.24)*depthVeil*.11+mix(tint,vec3(.88,.94,1.0),.34)*scatterBand*.065;
   color+=mix(accent,tint,.35)*wash*(.025+.055*uRig.w);
   color+=mix(spectral,tint,.55)*curtain*(.032+.032*uDimension.z);
+  // 航行时外围解析光迹随推拉幅度出现，中心保留雕塑；端点及手动观察归零。
+  float flightLine=pow(.5+.5*cos(atan(q.y,q.x+.0001)*11.0+length(q)*2.4),7.0);
+  color+=mix(spectral,tint,.48)*flightLine*surround*uTraversal.w*.16;
   color*=uCinema.x;
   color=color/(1.0+color*.36);
   float alpha=fade*(.45+.48*vignette);

@@ -7,6 +7,7 @@ import { adaptiveQuality } from './render-policy';
 import {createGpuTiming} from './gpu-timing';
 import {cinemaRig,blendRig} from './brand-world';
 import {blendDimensionOptics} from './dimension-lens';
+import {traversalCamera,traversalFlight} from './traversal-camera';
 import { brandOptics,cinemaFraming,blendFraming,framingOffset } from './brand-choreography';
 import type { BrandFrame, BrandRenderer } from './brand-stage';
 
@@ -106,24 +107,28 @@ export function createBrandRenderer(): BrandRenderer {
           optics=blendDimensionOptics(optics,end,p.mix);
           transition=p.mix;
           framing=blendFraming(framing,cinemaFraming(target.kind,1,camera.aspect),transition);
-          fusion.focus(optics.focus,framing[2]);
           rig=blendRig(rig,cinemaRig(target.kind,1),transition);
           fusion.light(rig);
           pair[0].root.visible=p.source>.001;pair[1].root.visible=p.target>.001;
           pair[0].reveal(p.source);pair[1].reveal(p.target);
-          pair.forEach(item=>{item.focus(optics.focus,framing[2]);item.light(rig);});
+          pair.forEach(item=>item.light(rig));
         }
-        camera.position.z=optics.distance;
+        // 航行使用实际相机位置与正交上方向，而非仅旋转雕塑或背景。
+        const flight=traversalFlight(frame.kind,frame.progress,target?.kind,Boolean(frame.inspection));
+        const route=traversalCamera(optics,flight);optics=route.optics;
+        camera.position.set(...route.eye);camera.up.set(...route.up);camera.lookAt(0,0,0);
+        const far=Math.max(30,optics.distance+12);
+        if(target){fusion?.focus(optics.focus,framing[2]);pair?.forEach(item=>item.focus(optics.focus,framing[2]));}
         const zoom=frame.inspection?.zoom??1;
         // 偏轴构图只修改投影，避免移动场景导致粒子、雕塑及融合坐标不一致。
         const [offsetX,offsetY]=framingOffset(framing,w,h),view=camera.view;
-        if(camera.fov!==optics.fov||camera.zoom!==zoom||!view||
+        if(camera.fov!==optics.fov||camera.zoom!==zoom||camera.far!==far||!view||
           view.fullWidth!==w||view.fullHeight!==h||view.offsetX!==offsetX||view.offsetY!==offsetY){
-          camera.fov=optics.fov;camera.zoom=zoom;camera.filmOffset=0;
+          camera.fov=optics.fov;camera.zoom=zoom;camera.far=far;camera.filmOffset=0;
           camera.setViewOffset(w,h,offsetX,offsetY,w,h);
         }
         sculpture?.focus(optics.focus,framing[2]);sculpture?.light(rig);
-        environment.pose(frame,camera.aspect,optics.distance,optics.focus,dpr,rig,transition,framing,camera.projectionMatrix.elements[0],camera.projectionMatrix.elements[5]);
+        environment.pose(frame,camera.aspect,optics.distance,optics.focus,dpr,rig,transition,framing,camera.projectionMatrix.elements[0],camera.projectionMatrix.elements[5],flight);
         drawnQuality=quality.name;
         const gpuMs=timing.begin(performance.now());
         let cpuMs:number|null=null;

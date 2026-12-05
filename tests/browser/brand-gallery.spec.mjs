@@ -50,7 +50,7 @@ test('共享 GPU 画布进入展厅并恢复，拖动旋转不改变演化进度
     const locate=WebGL2RenderingContext.prototype.getUniformLocation;
     WebGL2RenderingContext.prototype.getUniformLocation=function(program,name){const location=locate.call(this,program,name);if(location&&this.canvas.classList.contains('brand-webgl'))names.set(location,name);return location;};
     const uniform=WebGL2RenderingContext.prototype.uniform4f;
-    WebGL2RenderingContext.prototype.uniform4f=function(location,x,y,z,w){const name=names.get(location);if(name==='uDimension'||name==='uDimensionLens')window.galleryOptics[name]=[x,y,z,w];return uniform.call(this,location,x,y,z,w);};
+    WebGL2RenderingContext.prototype.uniform4f=function(location,x,y,z,w){const name=names.get(location);if(name==='uDimension'||name==='uDimensionLens'||name==='uTraversal')window.galleryOptics[name]=[x,y,z,w];return uniform.call(this,location,x,y,z,w);};
   });
   await page.goto('/#voyage-appserver');
   const chapter=page.locator('#voyage-appserver');
@@ -79,6 +79,7 @@ test('共享 GPU 画布进入展厅并恢复，拖动旋转不改变演化进度
   await expect(stage).toHaveAttribute('data-brand-phase','0.500');
   await expect.poll(()=>page.evaluate(()=>{const v=window.galleryOptics.uDimension;return v?.[1]>.99&&v[3]===1;})).toBe(true);
   const initialLens=await page.evaluate(()=>window.galleryOptics.uDimensionLens);
+  await expect.poll(()=>page.evaluate(()=>window.galleryOptics.uTraversal?.every(v=>v===0)??false)).toBe(true);
   const zoom=dialog.locator('input[data-gallery-zoom]');
   await zoom.fill('70');
   await expect.poll(()=>page.evaluate(()=>{const v=window.galleryOptics.uDimension;return v?.[0]>.25&&Math.abs(v[3]-.7)<1e-5;})).toBe(true);
