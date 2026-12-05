@@ -5,6 +5,7 @@ import { artRibbon,cutCrystal,partFormation,type ArtRibbon } from './brand-art';
 import type { BrandKind } from './brand-stage';
 import { brandWorlds, cinemaLight } from './brand-world';
 import { brandShot, brandOrigin } from './brand-choreography.ts';
+import { kineticPose,kineticPartCounts } from './brand-kinetics';
 import { surfaceSampler, surfaceBirth, writeMorphParticle } from './brand-morph';
 import { trailCount,trailVertices,trailWeights,trailOpacity,writeMorphTrail } from './brand-trails';
 import { brandVertex, brandFragment, dustVertex, dustFragment, trailVertex, trailFragment } from './shaders/brand';
@@ -48,94 +49,32 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
   }
   const band = (form:ArtRibbon, variant=0, surface=metal) => mesh(artRibbon(form,variant),surface);
   const gem = (radius: number, top: number, bottom: number, sides = 5, surface = crystal) => mesh(cutCrystal(radius, top, bottom, sides), surface);
-  let articulate: (phase: number) => void;
-  switch (kind) {
-    case 'orbit': {
-      const a = band('orbit');
-      const b = band('orbit',1,dark);
-      const nucleus = gem(.3, .37, .37, 8, crystal);
-      articulate = phase => {
-        a.rotation.set(.65 + phase * .43, -.48, phase * 1.4 - .7);
-        b.rotation.set(-.72, .57 - phase * .4, .7 - phase * 1.2);
-        nucleus.rotation.y = phase * Math.PI;
-      };
+  // 几何组装与运动编舞解耦；顺序是纯模型的部件身份契约。
+  switch(kind){
+    case 'orbit':
+      band('orbit');band('orbit',1,dark);gem(.3,.37,.37,8,crystal);
       break;
-    }
-    case 'light': {
-      const core = gem(.67, 1.02, .78, 3);
-      const lens = band('light');
-      const shards = Array.from({length: 4}, (_, i) => gem(.14 + i*.025, .37, .22, 3, i%2 ? metal : crystal));
-      articulate = phase => {
-        core.rotation.set(.16, phase * 1.1 - .55, -.17);
-        lens.rotation.set(.7, .27, phase * .8);
-        shards.forEach((shard,i) => {
-          const a = -.65 + i*.43;
-          const distance = .97 + phase*.19;
-          shard.position.set(Math.cos(a)*distance, Math.sin(a)*distance, -.08 + i*.13);
-          shard.rotation.set(.3, phase*.8+i*.27, -a);
-        });
-      };
+    case 'light':
+      gem(.67,1.02,.78,3);band('light');
+      for(let i=0;i<4;i++)gem(.14+i*.025,.37,.22,3,i%2?metal:crystal);
       break;
-    }
-    case 'time': {
-      const frames = Array.from({length:3}, (_,i) => band('time',i,i===0 ? metal : i===1 ? crystal : dark));
-      const trace = gem(.14,.21,.21,4,crystal);
-      articulate = phase => {
-        frames.forEach((frame,i) => {
-          const offset = i-1;
-          frame.position.set(offset*(.35+phase*.22), offset*(-.18-phase*.1), offset*.33);
-          frame.rotation.set(.28, -.56+phase*.25, -.30 + offset*.10);
-        });
-        trace.position.set(-.81+phase*1.62,.38-phase*.76,.46);
-        trace.rotation.y = phase*3;
-      };
+    case 'time':
+      for(let i=0;i<3;i++)band('time',i,i===0?metal:i===1?crystal:dark);
+      gem(.14,.21,.21,4,crystal);
       break;
-    }
-    case 'space': {
-      const weave = band('space');
-      const counter = band('space',1,crystal);
-      articulate = phase => {
-        weave.rotation.set(.38+phase*.75, -.35, phase*.95-.45);
-        counter.rotation.set(-.62+phase*.29,.82,-phase*.82+.4);
-        counter.position.z=-.12;
-      };
+    case 'space':
+      band('space');band('space',1,crystal);
       break;
-    }
-    case 'mind': {
-      const gate = band('mind');
-      const crystals = Array.from({length:3}, (_,i) => gem(.23,.61,.27,6,i===0?crystal:metal));
-      const core = gem(.17,.24,.24,5,crystal);
-      articulate = phase => {
-        gate.rotation.set(.24,-.2,phase*.8);
-        crystals.forEach((node,i) => {
-          const angle = Math.PI/2 + i*2*Math.PI/3 + phase*.55;
-          const radius = .76 + (1-phase)*.22;
-          node.position.set(Math.cos(angle)*radius, Math.sin(angle)*radius,-.13+i*.09);
-          node.rotation.set(.25, phase*1.2+i*.3,angle-Math.PI/2);
-        });
-        core.rotation.set(phase*.8, phase*2,0);
-      };
+    case 'mind':
+      band('mind');
+      for(let i=0;i<3;i++)gem(.23,.61,.27,6,i===0?crystal:metal);
+      gem(.17,.24,.24,5,crystal);
       break;
-    }
-    case 'connection': {
-      const left = band('connection');
-      const right = band('connection',1,crystal);
-      const bridge = band('bridge',0,dark);
-      const signal = gem(.12,.18,.18,5,crystal);
-      articulate = phase => {
-        const gap = .78-phase*.24;
-        left.position.set(-gap,.18,-.06);
-        right.position.set(gap,-.18,.13);
-        left.rotation.set(.32, -.3, -.2-phase*.3);
-        right.rotation.set(-.37,.42,.25+phase*.3);
-        bridge.rotation.set(.15,-.4,phase*.4);
-        bridge.scale.set(.65+gap*.5,.85,1);
-        signal.position.set(-gap+2*gap*phase,.18-.36*phase,.36);
-        signal.rotation.y = phase*4;
-      };
+    case 'connection':
+      band('connection');band('connection',1,crystal);band('bridge',0,dark);gem(.12,.18,.18,5,crystal);
       break;
-    }
   }
+  if(parts.length!==kineticPartCounts[kind])throw new Error('雕塑部件与编舞模型不一致');
   // 每个部件保留粒子槽位，部件内部按真实三角面面积采样。
   const count = 192;
   const buffer = new Float32Array(count * 3);
@@ -176,13 +115,14 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
       // 仅指针转动时不重复计算粒子与几何；直接改变全局观察姿态。
       if (progress !== lastProgress) {
         shot = brandShot(kind,progress);
-        for (const part of parts) part.scale.setScalar(1);
-        articulate(progress);
-        // 先完成各部件当前真实变换，再采样粒子目标，避免粒子落到未缩放的轮廓。
+        // 编舞与生长变换一次性写入；后续粒子和光迹共用实际矩阵。
         parts.forEach((part,i)=>{
+          const motion=kineticPose(kind,i,progress);
           const growth=partFormation(kind,i,shot.solid);
+          part.position.set(...motion.position);
+          part.rotation.set(...motion.rotation);
           part.visible=growth>.001;
-          part.scale.multiplyScalar(.04+.96*growth);
+          part.scale.set(...motion.scale).multiplyScalar(.04+.96*growth);
           part.updateMatrix();
         });
         dust.visible = shot.dust > .001;

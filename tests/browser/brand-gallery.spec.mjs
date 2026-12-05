@@ -49,6 +49,15 @@ test('共享 GPU 画布进入展厅并恢复，拖动旋转不改变演化进度
   await page.mouse.up();
   await expect.poll(async()=>Math.abs(Number(await stage.getAttribute('data-gallery-yaw')))).toBeGreaterThan(.2);
   await expect(stage).toHaveAttribute('data-brand-phase','1.000');
+  // 时间轴反向恢复与独立观察视角共用同一实体编舞。
+  const phase=dialog.locator('[data-gallery-phase]');
+  const yaw=await stage.getAttribute('data-gallery-yaw');
+  await phase.fill('620');
+  await expect(stage).toHaveAttribute('data-brand-phase','0.620');
+  await expect(stage).toHaveAttribute('data-gallery-yaw',yaw);
+  await phase.fill('1000');
+  await expect(stage).toHaveAttribute('data-brand-phase','1.000');
+  await expect(stage).toHaveAttribute('data-gallery-yaw',yaw);
   await stage.hover();
   await page.mouse.wheel(0,-160);
   await expect.poll(async()=>Number(await stage.getAttribute('data-gallery-zoom'))).toBeGreaterThan(1.1);
