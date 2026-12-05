@@ -5,7 +5,7 @@
 .space-header h2 { font-size:clamp(24px,4vw,42px); font-weight:400; margin:6px 0; }
 .space-header .eyebrow { margin:0; }
 .spatial-atlas button,.space-actions a { font:inherit; cursor:pointer; min-height:44px; border:1px solid var(--line); background:#101a2a; color:var(--ink); border-radius:8px; padding:8px 14px; }
-.space-stage { min-width:0; position:relative; isolation:isolate; height:clamp(310px,50svh,520px); border:1px solid var(--line); border-radius:18px; overflow:hidden; background:radial-gradient(ellipse at 50% 48%,#1a2a4644,transparent 68%),#060a14; touch-action:pan-y; cursor:grab; user-select:none; }
+.space-stage { min-width:0; position:relative; isolation:isolate; height:clamp(310px,50svh,520px); border:1px solid var(--line); border-radius:18px; overflow:hidden; background:radial-gradient(ellipse at 50% 48%,#1a2a4644,transparent 68%),#060a14; touch-action:pan-y pinch-zoom; cursor:grab; user-select:none; }
 .brand-gallery .space-stage { height:clamp(310px,53svh,600px); touch-action:none; }
 .space-stage[data-dragging] { cursor:grabbing; }
 .space-stage:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }

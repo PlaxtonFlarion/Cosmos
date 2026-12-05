@@ -2,7 +2,9 @@ import { mountSpatialAtlas } from './spatial-atlas.ts';
 import { brandAct,phaseToken,readPhase } from './brand-timeline.ts';
 import {syncScaleLinks} from './scale-journey.ts';
 import { isBrandKind, type BrandFrame } from './brand-stage.ts';
-import { initialInspection,inspectRotate,inspectZoom,inspectDistance,inspectionGlide,glideFrame,type InspectionGlide } from './brand-inspection.ts';
+import { initialInspection,inspectRotate,inspectZoom } from './brand-inspection.ts';
+import {mountObservationGesture} from './observation-gesture.ts';
+import {wheelFactor} from './gesture-motion.ts';
 
 /** 原生模态展厅只接管共享画布，不创建渲染器或第二个动画循环。 */
 export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:AbortSignal,motion:MediaQueryList) {
@@ -29,21 +31,12 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
   let borrowed:{node:SVGElement;parent:HTMLElement}|undefined;
   let deepLinked=false;
   let trigger:HTMLButtonElement|undefined;
-  const pointers=new Map<number,{x:number;y:number}>();
-  let glide:InspectionGlide|null=null;
-  let sample:{dx:number;dy:number;dt:number;at:number}|null=null;
-  let pointerTime=0,gestureSize=1;
-  function stopGlide(){glide=null;sample=null;delete host.dataset.gliding;}
-  let lastAct=-1;
-  let dirty=true;
-  const clearPointers=()=>{
-    stopGlide();
-    const ids=[...pointers.keys()];
-    pointers.clear();
-    for(const id of ids)if(host.hasPointerCapture(id))host.releasePointerCapture(id);
-    delete host.dataset.dragging;
-  };
+  let lastAct=-1,dirty=true;
   function changed(){dirty=true;schedule();}
+  const gesture=mountObservationGesture(host,signal,motion,{
+    get:()=>view,set:next=>{view=next;changed();},rotate:inspectRotate,zoom:inspectZoom,
+  });
+  const clearPointers=gesture.cancel;
   function returnSymbol(){
     if(borrowed){borrowed.parent.append(borrowed.node);borrowed=undefined;}
   }
@@ -155,57 +148,12 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
   for(const button of dialog.querySelectorAll<HTMLButtonElement>('[data-gallery-key]')){
     button.addEventListener('click',()=>step(button.dataset.galleryKey??''),{signal});
   }
-  host.addEventListener('pointerdown',event=>{
-    if(event.button!==0||pointers.size>=2)return;
-    stopGlide();
-    gestureSize=Math.max(1,Math.min(host.clientWidth,host.clientHeight));
-    pointerTime=event.timeStamp;
-    pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
-    try { host.setPointerCapture(event.pointerId); } catch { pointers.delete(event.pointerId); return; }
-    host.dataset.dragging='';
-  },{signal});
-  function move(event:PointerEvent){
-    const previous=pointers.get(event.pointerId);
-    if(!previous)return;
-    const next={x:event.clientX,y:event.clientY};
-    if(pointers.size===2){
-      const other=[...pointers.entries()].find(([id])=>id!==event.pointerId)?.[1];
-      if(other){
-        const before=inspectDistance(previous,other),after=inspectDistance(next,other);
-        if(before>2&&after>2)view=inspectZoom(view,after/before);
-      }
-    }else{
-      const dx=next.x-previous.x,dy=next.y-previous.y;
-      view=inspectRotate(view,dx,dy,gestureSize);
-      if(dx||dy)sample={dx,dy,dt:event.timeStamp-pointerTime,at:event.timeStamp};
-    }
-    pointerTime=event.timeStamp;
-    pointers.set(event.pointerId,next);
-    changed();
-  }
-  host.addEventListener('pointermove',move,{signal});
-  const end=(event:PointerEvent)=>{
-    if(!pointers.has(event.pointerId))return;
-    if(event.type==='pointerup'){
-      const old=pointers.get(event.pointerId)!;
-      if(old.x!==event.clientX||old.y!==event.clientY)move(event);
-      // 仅触屏/笔的主动旋转松手后启用惯性；鼠标精确停靠。
-      if(pointers.size===1&&event.pointerType!=='mouse'&&!motion.matches&&sample){
-        glide=inspectionGlide(view,sample.dx,sample.dy,sample.dt,event.timeStamp-sample.at,gestureSize,performance.now());
-        if(glide){host.dataset.gliding='';changed();}
-      }
-    }
-    pointers.delete(event.pointerId);sample=null;pointerTime=event.timeStamp;
-    if(!pointers.size)delete host.dataset.dragging;
-  };
-  for(const type of ['pointerup','pointercancel','lostpointercapture'] as const)host.addEventListener(type,end,{signal});
   host.addEventListener('wheel',event=>{
     // 仅展厅的观察区域拦截滚轮；不拦截浏览器 Ctrl/Meta 缩放。
     if(event.ctrlKey||event.metaKey)return;
     event.preventDefault();
     clearPointers();
-    const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?host.clientHeight:1);
-    view=inspectZoom(view,Math.exp(-Math.max(-250,Math.min(250,delta))*.002));
+    view=inspectZoom(view,wheelFactor(event.deltaY,event.deltaMode,host.clientHeight));
     changed();
   },{passive:false,signal});
   const resize=new ResizeObserver(()=>{if(dialog.open)schedule();});
@@ -223,7 +171,7 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
     get open(){return dialog.open;},
     frame(now:number):BrandFrame|null{
       if(mapOpen){if(spatial?.frame(now))schedule();return null;}
-      if(glide){const next=glideFrame(glide,now);view=next.view;dirty=true;if(next.active)schedule();else stopGlide();}
+      if(gesture.frame(now))schedule();
       update();
       if(motion.matches)return null;
       const panel=panels[index],kind=panel.dataset.galleryKind;

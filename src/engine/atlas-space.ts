@@ -11,6 +11,11 @@ export function atlasTurn(camera:AtlasCamera,dx:number,dy:number,size:number):At
   if(![dx,dy,size].every(Number.isFinite)||size<=0)return camera;
   return {...camera,yaw:clamp(camera.yaw+dx/size*1.3,-.48,.48),pitch:clamp(camera.pitch+dy/size*1.1,-.34,.34)};
 }
+/** 观察范围适配星图，保留航线及星域坐标，不修改叙事相位。 */
+export function atlasZoom(camera:AtlasCamera,factor:number):AtlasCamera{
+  if(!Number.isFinite(factor)||factor<=0)return camera;
+  return {...camera,zoom:clamp(camera.zoom*factor,.8,1.25)};
+}
 export function atlasFocus(point:SpacePoint):AtlasCamera {
   return {yaw:point[0]*-.11,pitch:point[1]*.13,x:point[0]*.16,y:point[1]*.16,zoom:1.08};
 }

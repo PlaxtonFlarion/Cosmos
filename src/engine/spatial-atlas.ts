@@ -1,4 +1,7 @@
-import { atlasHome,atlasTurn,atlasPoint,atlasFocus,atlasFlight,atlasRoutePoint,atlasRouteFlight,routeProgress,projectAtlas,type AtlasCamera,type SpacePoint } from './atlas-space.ts';
+import { atlasHome,atlasTurn,atlasZoom,atlasPoint,atlasFocus,atlasFlight,atlasRoutePoint,atlasRouteFlight,routeProgress,projectAtlas,type AtlasCamera,type SpacePoint } from './atlas-space.ts';
+
+import {mountObservationGesture} from './observation-gesture.ts';
+import {wheelFactor} from './gesture-motion.ts';
 
 /** 同一投影模型用于独立星图与展厅；Canvas 只绘制光场，星域仍是可操作的原生按钮。 */
 export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:AbortSignal,motion:MediaQueryList,onEnter?:(index:number)=>void){
@@ -34,14 +37,14 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
   let camera=atlasHome(),selected=0,dirty=true,touring=false;
   let beacon:SpacePoint|undefined;
   let flight:{from:AtlasCamera;to:AtlasCamera;start:number|null;leg?:number}|undefined;
-  let drag:{id:number;x:number;y:number;size:number}|undefined;
   let lastWidth=0,lastHeight=0,lastRatio=0;
   const changed=()=>{dirty=true;schedule();};
-  function stopDrag(){
-    const id=drag?.id;drag=undefined;
-    if(id!==undefined&&stage.hasPointerCapture(id))stage.releasePointerCapture(id);
-    delete stage.dataset.dragging;
-  }
+  const inGallery=!!root.closest('.brand-gallery');
+  const gesture=mountObservationGesture(stage,signal,motion,{
+    get:()=>camera,set:next=>{camera=next;changed();},rotate:atlasTurn,
+    zoom:inGallery?atlasZoom:undefined,takeover:stopFlight,
+  });
+  const stopDrag=gesture.cancel;
   function stopFlight(){
     flight=undefined;beacon=undefined;touring=false;
     if(tourButton){tourButton.textContent=motion.matches?'下一星域':'连续航行';tourButton.setAttribute('aria-pressed','false');}
@@ -85,6 +88,7 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
     const w=stage.clientWidth,h=stage.clientHeight;
     if(!w||!h)return false;
     const ratio=Math.min(1.5,window.devicePixelRatio||1,Math.sqrt(750000/(w*h)));
+    const gliding=gesture.frame(now);
     if(flight){
       if(flight.start===null)flight.start=now;
       const leg=flight.leg;
@@ -98,7 +102,7 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
         else if(touring)stopFlight();
       }
     }
-    if(!dirty&&w===lastWidth&&h===lastHeight&&ratio===lastRatio)return !!flight;
+    if(!dirty&&w===lastWidth&&h===lastHeight&&ratio===lastRatio)return !!flight||gliding;
     dirty=false;
     const resize=w!==lastWidth||h!==lastHeight||ratio!==lastRatio;
     lastWidth=w;lastHeight=h;lastRatio=ratio;
@@ -114,6 +118,7 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
     if(origin){const point=projectAtlas([0,0,0],camera,w,h);origin.style.left=point.x.toFixed(2)+'px';origin.style.top=point.y.toFixed(2)+'px';}
     stage.dataset.cameraYaw=camera.yaw.toFixed(3);
     stage.dataset.cameraPitch=camera.pitch.toFixed(3);
+    stage.dataset.cameraZoom=camera.zoom.toFixed(3);
     stage.dataset.spaceSelected=nodes[selected].dataset.spaceNode??'';
     stage.dataset.cameraFlight=flight?'active':'idle';
     stage.dataset.spaceTour=touring?'active':'idle';
@@ -151,7 +156,7 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
         ctx.fillStyle=gradient;ctx.fillRect(pos.x-radius,pos.y-radius,radius*2,radius*2);
       });
     }
-    return !!flight;
+    return !!flight||gliding;
   }
   nodes.forEach((node,i)=>node.addEventListener('click',()=>select(i),{signal}));
   picks.forEach((node,i)=>node.addEventListener('click',()=>select(i),{signal}));
@@ -161,34 +166,28 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
   root.querySelector('[data-space-reset]')?.addEventListener('click',reset,{signal});
   tourButton?.addEventListener('click',beginTour,{signal});
   window.addEventListener('blur',()=>{stopFlight();stopDrag();},{signal});
-  stage.addEventListener('pointerdown',event=>{
-    if(event.button!==0||!event.isPrimary||(event.target instanceof Element&&event.target.closest('button')))return;
-    stopFlight();
-    drag={id:event.pointerId,x:event.clientX,y:event.clientY,size:Math.max(1,Math.min(stage.clientWidth,stage.clientHeight))};
-    try{stage.setPointerCapture(event.pointerId);}catch{drag=undefined;return;}
-    stage.dataset.dragging='';
-  },{signal});
-  stage.addEventListener('pointermove',event=>{
-    if(!drag||drag.id!==event.pointerId)return;
-    camera=atlasTurn(camera,event.clientX-drag.x,event.clientY-drag.y,drag.size);
-    drag.x=event.clientX;drag.y=event.clientY;changed();
-  },{signal});
-  const end=(event:PointerEvent)=>{if(drag?.id===event.pointerId)stopDrag();};
-  for(const type of ['pointerup','pointercancel','lostpointercapture'] as const)stage.addEventListener(type,end,{signal});
+  // 独立星图保留页面滚动和浏览器缩放，展厅地图才接管滚轮与双指。
+  if(inGallery)stage.addEventListener('wheel',event=>{
+    if(event.ctrlKey||event.metaKey)return;
+    event.preventDefault();stopFlight();stopDrag();
+    camera=atlasZoom(camera,wheelFactor(event.deltaY,event.deltaMode,stage.clientHeight));changed();
+  },{passive:false,signal});
   stage.addEventListener('keydown',event=>{
     if(event.target!==stage)return;
     const deltas:Record<string,[number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
     if(event.key==='Home'){reset();event.preventDefault();return;}
-    const delta=deltas[event.key];if(!delta)return;
-    stopFlight();stopDrag();camera=atlasTurn(camera,delta[0],delta[1],12);changed();event.preventDefault();
+    const delta=deltas[event.key],factor=event.key==='-'?1/1.12:event.key==='+'||event.key==='='?1.12:0;
+    if(!delta&&!factor)return;
+    stopFlight();stopDrag();camera=delta?atlasTurn(camera,delta[0],delta[1],12):atlasZoom(camera,factor);changed();event.preventDefault();
   },{signal});
   const resize=new ResizeObserver(()=>{if(stage.getClientRects().length)changed();});
   resize.observe(stage);
   const visibility=new IntersectionObserver(entries=>{
-    if(!entries[0]?.isIntersecting&&(flight||drag)){stopFlight();stopDrag();}
+    if(!entries[0]?.isIntersecting&&(flight||gesture.active)){stopFlight();stopDrag();}
   });
   visibility.observe(stage);
   motion.addEventListener('change',()=>{
+    stopDrag();
     if(motion.matches&&flight){camera=flight.to;stopFlight();}
     if(tourButton)tourButton.textContent=motion.matches?'下一星域':'连续航行';
     changed();
