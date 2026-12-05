@@ -59,19 +59,27 @@ export function ribbonSection(kind:ArtRibbon,variant:number,raw:number):Section 
 export function artRibbon(kind:ArtRibbon,variant=0):MeshData {
   const sculpt=(ribbon:Ribbon)=>sweepRibbon({...ribbon,profile:t=>ribbonSection(kind,variant,t)});
   switch(kind){
-    case 'orbit':return sculpt({center:t=>{const a=t*Math.PI*1.78+variant*Math.PI;return [.99*Math.cos(a),.83*Math.sin(a),.13*Math.sin(2*a)];},closed:false,segments:88,width:variant?.19:.28,depth:.13,twist:variant?-.35:.35,taper:.68});
-    case 'light':return sculpt({center:t=>{const a=-1.1+t*Math.PI*1.18;return [.93*Math.cos(a),.93*Math.sin(a),.08*Math.sin(a*2)];},closed:false,segments:56,width:.095,depth:.055,taper:.72});
-    case 'time':return sculpt({center:t=>{const a=.13+t*Math.PI*1.84;return [.70*rounded(Math.cos(a),.38),.70*rounded(Math.sin(a),.38),.045*Math.sin(a*2)];},closed:false,segments:96,width:.22,depth:.115,taper:.32});
-    case 'space':return variant===0?sculpt({center:t=>{const a=t*tau,r=.72+.25*Math.cos(3*a);return [r*Math.cos(2*a),r*Math.sin(2*a),.34*Math.sin(3*a)];},closed:true,segments:144,width:.20,depth:.105,twist:1}):sculpt({center:t=>{const a=t*tau;return [.43*Math.cos(a),.43*Math.sin(a),.055*Math.sin(3*a)];},closed:true,segments:72,width:.075,depth:.065});
-    case 'mind':return sculpt({center:t=>{const a=t*tau,r=.43+.06*Math.cos(3*a);return [r*Math.cos(a),r*Math.sin(a),.055*Math.sin(3*a)];},closed:true,segments:72,width:.13,depth:.16,twist:0});
-    case 'connection':return sculpt({center:t=>{const a=.45+t*Math.PI*1.58+variant*Math.PI;return [.60*Math.cos(a),.58*Math.sin(a),.09*Math.sin(a*2)];},closed:false,segments:80,width:.25,depth:.145,twist:variant?-.25:.25,taper:.62});
-    case 'bridge':return sculpt({center:t=>[1.5*(t-.5),.20*Math.sin(t*tau),.10*Math.sin(t*Math.PI)],closed:false,segments:48,width:.115,depth:.085,taper:.50});
+    case 'orbit':return sculpt({center:t=>{const a=t*Math.PI*1.72+variant*Math.PI,r=.93+.17*Math.cos(a-variant*.6);return [r*Math.cos(a),r*.86*Math.sin(a),.19*Math.sin(2*a)+.10*Math.cos(a)];},closed:false,segments:88,width:variant?.16:.31,depth:.13,twist:variant?-.43:.43,taper:.74});
+    case 'light':return sculpt({center:t=>{const a=-1.18+t*Math.PI*1.13,r=.78+.24*Math.sin(Math.PI*t);return [r*Math.cos(a),r*.92*Math.sin(a),.18*Math.sin(a*2)+.12*t];},closed:false,segments:56,width:.12,depth:.055,twist:.18,taper:.78});
+    case 'time':return sculpt({center:t=>{const a=.25+t*Math.PI*1.69,skew=.10*Math.sin(a);return [.70*rounded(Math.cos(a),.48)+skew,.62*rounded(Math.sin(a),.48),.105*Math.sin(a*2)+.06*Math.cos(a)];},closed:false,segments:96,width:.235,depth:.115,taper:.44});
+    case 'space':return variant===0?sculpt({center:t=>{const a=t*tau,r=.72+.26*Math.cos(3*a);return [r*Math.cos(2*a),r*Math.sin(2*a),.39*Math.sin(3*a)];},closed:true,segments:144,width:.24,depth:.09,twist:1}):sculpt({center:t=>{const a=t*tau,r=.42+.08*Math.cos(3*a+Math.PI/3);return [r*Math.cos(a),r*Math.sin(a),.10*Math.sin(3*a)];},closed:true,segments:72,width:.095,depth:.065});
+    case 'mind':return sculpt({center:t=>{const a=t*tau,r=.44+.085*Math.cos(3*a-Math.PI/2);return [r*Math.cos(a),r*Math.sin(a),.08*Math.sin(3*a)];},closed:true,segments:72,width:.17,depth:.14,twist:0});
+    case 'connection':return sculpt({center:t=>{const a=.56+t*Math.PI*1.48+variant*Math.PI;return [.57*rounded(Math.cos(a),.72),.61*rounded(Math.sin(a),.72),.12*Math.sin(a*2)];},closed:false,segments:80,width:.27,depth:.145,twist:variant?-.32:.32,taper:.72});
+    case 'bridge':return sculpt({center:t=>[1.5*(t-.5),.24*Math.sin(t*tau),.16*Math.sin(t*Math.PI)],closed:false,segments:48,width:.15,depth:.085,twist:.5,taper:.58});
   }
 }
 /** 多层切割晶体：宽肩、斜切腰部与两个截断端面，独立面法线保留棱线。 */
-export function cutCrystal(radius:number,top:number,bottom:number,sides:number):MeshData {
-  const rings=[[-bottom,.28],[-bottom*.53,.78],[0,1],[top*.56,.83],[top,.34]];
-  const vertex=(ring:number,i:number):Vec=>{const [y,r]=rings[ring],a=tau*i/sides+Math.PI/2;return [Math.cos(a)*radius*r,y,Math.sin(a)*radius*r];};
+/** 独立晶体切工：腰线、冠部、亭部均可改变，保持封闭表面与部件身份。 */
+export type CrystalCut='classic'|'orbit'|'light'|'time'|'mind'|'connection';
+const cuts={
+  classic:[.28,.78,.83,.34,0,1],orbit:[.38,.87,.87,.38,.12,1],
+  light:[.12,.71,.68,.18,-.17,.76],time:[.58,.94,.94,.58,.06,.64],
+  mind:[.20,.64,.90,.25,.19,.86],connection:[.40,.82,.76,.40,-.12,.82],
+} as const satisfies Record<CrystalCut,readonly [number,number,number,number,number,number]>;
+export function cutCrystal(radius:number,top:number,bottom:number,sides:number,cut:CrystalCut='classic'):MeshData {
+  const [foot,pavilion,crown,table,twist,depth]=cuts[cut];
+  const rings=[[-bottom,foot],[-bottom*.53,pavilion],[0,1],[top*.56,crown],[top,table]];
+  const vertex=(ring:number,i:number):Vec=>{const [y,r]=rings[ring],a=tau*i/sides+Math.PI/2+(ring-2)*twist;return [Math.cos(a)*radius*r,y,Math.sin(a)*radius*r*depth];};
   const positions:number[]=[],indices:number[]=[];
   const face=(vertices:Vec[])=>{const start=positions.length/3;for(const p of vertices)positions.push(...p);for(let i=1;i<vertices.length-1;i++)indices.push(start,start+i,start+i+1);};
   for(let k=0;k<rings.length-1;k++)for(let i=0;i<sides;i++)face([vertex(k,i),vertex(k+1,i),vertex(k+1,i+1),vertex(k,i+1)]);

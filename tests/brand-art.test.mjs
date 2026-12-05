@@ -47,3 +47,11 @@ test('七类雕塑截面独立、有界且闭环周期一致，沿中心线连�
     if(kind==='space'||kind==='mind')assert.ok(prev.every((n,j)=>Math.abs(n-ribbonSection(kind,variant,0)[j])<1e-10));
   }
 });
+
+test('品牌独立晶体切工保持闭合、确定性与正向体积',()=>{
+  const cuts=['classic','orbit','light','time','mind','connection'];
+  const meshes=cuts.map(cut=>cutCrystal(.5,.8,.6,6,cut));
+  assert.equal(new Set(meshes.map(m=>JSON.stringify(m.positions))).size,cuts.length);
+  for(let i=0;i<cuts.length;i++){verify(meshes[i]);assert.deepEqual(meshes[i],cutCrystal(.5,.8,.6,6,cuts[i]));}
+  for(const cut of cuts)for(const sides of [3,4,5,8])verify(cutCrystal(.5,.8,.6,sides,cut));
+});

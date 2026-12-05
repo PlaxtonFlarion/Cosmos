@@ -2,7 +2,7 @@ import {fusionCount,fusionFace} from './brand-fusion-model';
 import type { InspectionView } from './brand-inspection';
 import { Group, Mesh, BufferGeometry, Float32BufferAttribute, ShaderMaterial, DoubleSide, Color, Points, AdditiveBlending, DynamicDrawUsage, Vector3, Vector4, LineSegments } from 'three';
 import type { MeshData } from './brand-geometry';
-import { artRibbon,cutCrystal,partFormation,partBirthPhase,ribbonBirth,type ArtRibbon } from './brand-art';
+import { artRibbon,cutCrystal,partFormation,partBirthPhase,ribbonBirth,type ArtRibbon,type CrystalCut } from './brand-art';
 import type { BrandKind } from './brand-stage';
 import { brandWorlds, cinemaLight, surfaceLight, type LightRig } from './brand-world';
 import { brandShot, brandOrigin } from './brand-choreography.ts';
@@ -73,7 +73,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
     return node;
   }
   const band = (form:ArtRibbon, variant=0, surface=metal) => mesh(artRibbon(form,variant),surface,form,variant);
-  const gem = (radius: number, top: number, bottom: number, sides = 5, surface = crystal) => mesh(cutCrystal(radius, top, bottom, sides), surface);
+  const gem = (radius: number, top: number, bottom: number, sides = 5, surface = crystal) => mesh(cutCrystal(radius, top, bottom, sides,kind==='space'?'classic':kind as CrystalCut), surface);
   // 几何组装与运动编舞解耦；顺序是纯模型的部件身份契约。
   switch(kind){
     case 'orbit':

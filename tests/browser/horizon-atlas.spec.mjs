@@ -5,7 +5,7 @@ test.describe('地平线与星图的原生双向探索', () => {
   test('保留第一章入口，并从序章进入星图、返回首页', async ({ page }) => {
     await page.goto('/');
     const gateway = page.getByRole('region', { name: '引力的秩序' });
-    await expect(gateway.getByRole('link', { name: '开启第一章 ↗' })).toHaveAttribute('href', '/macrocosm/appserver/');
+    await expect(gateway.getByRole('link', { name: '开启引力故事 ↗' })).toHaveAttribute('href', '/macrocosm/appserver/');
     const entry = gateway.getByRole('link', { name: '从地平线进入星图 ↗' });
     await entry.focus();
     await page.keyboard.press('Enter');

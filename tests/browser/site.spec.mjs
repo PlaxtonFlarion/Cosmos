@@ -167,7 +167,7 @@ test.describe('Horizon 至第一章的静态叙事过渡', () => {
     const gateway = page.getByRole('region', { name: '引力的秩序' });
     await expect(gateway).toBeVisible();
     await expect(gateway.locator('svg')).toBeVisible();
-    const start = gateway.getByRole('link', { name: '开启第一章 ↗' });
+    const start = gateway.getByRole('link', { name: '开启引力故事 ↗' });
     await expect(start).toHaveAttribute('href', '/macrocosm/appserver/');
     await start.click();
     await expect(page).toHaveURL(/\/macrocosm\/appserver\/$/);
