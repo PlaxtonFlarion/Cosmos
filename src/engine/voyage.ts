@@ -1,4 +1,4 @@
-import { isBrandKind, type BrandFrame, type BrandRenderer } from './brand-stage';
+import { isBrandKind, type BrandFrame, type BrandRenderer } from './brand-stage.ts';
 
 /** 仅一个事件驱动帧队列；滚动映射与用户接管相互独立。 */
 type Scene = { section: HTMLElement; draw: (progress: number) => string; segments: number };
@@ -50,6 +50,8 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
     const visual = scene.section.querySelector<HTMLElement>('[data-voyage-visual]');
     let gesture: { id: number; x: number; y: number; width: number; initial: number; dragging: boolean } | undefined;
     let dragTarget: number | undefined;
+    let inputTarget: number | undefined;
+    const checkpoints = Array.from(scene.section.querySelectorAll<HTMLButtonElement>('[data-voyage-seek]'));
     let hover: { x: number; y: number } | null | undefined;
     let lookX = 0, lookY = 0;
     const mark = scene.section.querySelector<HTMLElement>('[data-brand-view]');
@@ -71,6 +73,10 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
       if (stage.textContent !== title) stage.textContent = title;
       if (percent.textContent !== label) percent.textContent = label;
       scene.section.style.setProperty('--voyage-progress', String(normalized));
+      for (const checkpoint of checkpoints) {
+        const selected = Number(checkpoint.dataset.voyageSeek) === Math.round(normalized * scene.segments);
+        if (checkpoint.getAttribute('aria-pressed') !== String(selected)) checkpoint.setAttribute('aria-pressed',String(selected));
+      }
     };
     const syncButton = () => {
       button.setAttribute('aria-pressed', String(follows));
@@ -83,9 +89,14 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
       }
     };
     const takeOver = () => { follows = false; playing = false; playbackTime = null; syncButton(); };
-    input.addEventListener('input', () => { dragTarget = undefined; takeOver(); render(input.valueAsNumber / max); schedule(); }, { signal });
+    const seek = (progress: number) => {
+      dragTarget = undefined; takeOver(); inputTarget = progress; schedule();
+    };
+    input.addEventListener('input', () => seek(input.valueAsNumber / max), { signal });
+    for (const checkpoint of checkpoints) checkpoint.addEventListener('click', () => seek(Number(checkpoint.dataset.voyageSeek) / scene.segments), { signal });
     visual?.addEventListener('pointerdown', event => {
       if (!event.isPrimary || event.button !== 0 || motion.matches) return;
+      if (inputTarget !== undefined) { render(inputTarget); inputTarget = undefined; }
       gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, width: visual.clientWidth, initial: current, dragging: false };
     }, { signal });
     visual?.addEventListener('pointermove', event => {
@@ -122,9 +133,10 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
       schedule();
       if (!gesture?.dragging) endDrag(event);
     }, { signal });
-    button.addEventListener('click', () => { dragTarget = undefined; playing = false; playbackTime = null; follows = !follows; syncButton(); schedule(); }, { signal });
+    button.addEventListener('click', () => { dragTarget = undefined; inputTarget = undefined; playing = false; playbackTime = null; follows = !follows; syncButton(); schedule(); }, { signal });
     play?.addEventListener('click', () => {
       if (motion.matches) return;
+      if (inputTarget !== undefined) { render(inputTarget); inputTarget = undefined; }
       playing = !playing;
       follows = false;
       dragTarget = undefined;
@@ -139,6 +151,7 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
       playing = false; playbackTime = null;
       dragTarget = undefined;
       gesture = undefined;
+      inputTarget = undefined;
       hover = null;
       if (visual) delete visual.dataset.dragging;
       syncButton();
@@ -172,6 +185,7 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
         visual.style.setProperty('--mark-y', y.toFixed(3));
         hover = undefined;
       }, flushDrag: () => {
+      if (inputTarget !== undefined) { render(inputTarget); inputTarget = undefined; }
       if (dragTarget === undefined) return;
       render(dragTarget);
       dragTarget = undefined;
@@ -191,10 +205,10 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
     let animating = false;
     for (const { item, rect, bounds, mark } of positions) {
       item.flushPointer(bounds);
+      item.flushDrag();
       if (rect.bottom <= 0 || rect.top >= height) { item.pause(); continue; }
       const d = Math.abs(rect.top + rect.height / 2 - height / 2);
       if (d < distance) { distance = d; nearest = item.section.dataset.voyageChapter ?? ''; }
-      item.flushDrag();
       const markVisible = !!mark && mark.bottom > 0 && mark.top < height;
       if (markVisible) animating = item.tick(now) || animating;
       else item.pause();

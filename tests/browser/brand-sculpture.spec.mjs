@@ -3,11 +3,16 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
   test.skip(testInfo.project.name !== '桌面 Chromium','桌面 GPU 专项');
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.addInitScript(()=>{
-    window.brandContexts=0;window.brandDraws=0;
+    window.brandContexts=0;window.brandDraws=0;window.brandPointDraws=0;
     const get=HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext=function(kind,...args){
       if(this.classList.contains('brand-webgl')&&/^webgl/.test(kind)) window.brandContexts++;
       return get.call(this,kind,...args);
+    };
+    const pointDraw=WebGL2RenderingContext.prototype.drawArrays;
+    WebGL2RenderingContext.prototype.drawArrays=function(mode,...args){
+      if(this.canvas.classList.contains('brand-webgl')&&mode===this.POINTS) window.brandPointDraws++;
+      return pointDraw.call(this,mode,...args);
     };
     const draw=WebGL2RenderingContext.prototype.drawElements;
     WebGL2RenderingContext.prototype.drawElements=function(...args){
@@ -25,12 +30,17 @@ test('首页六枚雕塑复用一个 WebGL 上下文，真实绘制且降级',as
     await expect(page.locator('.brand-webgl')).toHaveCount(1);
     const before=await page.evaluate(()=>window.brandDraws);
     const slider=page.locator('#voyage-'+slug+' input[type=range]');
+    const beforePoints=await page.evaluate(()=>window.brandPointDraws);
     await slider.fill('0');
     await host.scrollIntoViewIfNeeded();
+    await expect(host).toHaveAttribute('data-brand-phase','0.000');
+    await expect.poll(()=>page.evaluate(()=>window.brandPointDraws)).toBeGreaterThan(beforePoints);
+    await host.screenshot({path:testInfo.outputPath(slug+'-origin-sculpture.png')});
     await slider.fill(await slider.getAttribute('max'));
     await host.scrollIntoViewIfNeeded();
     await expect.poll(()=>page.evaluate(()=>window.brandDraws)).toBeGreaterThan(before);
     await expect(host).toHaveAttribute('data-brand-ready','');
+    await expect(host).toHaveAttribute('data-brand-phase','1.000');
     await host.screenshot({path:testInfo.outputPath(slug+'-sculpture.png')});
   }
   expect(await page.evaluate(()=>window.brandContexts)).toBe(1);
@@ -55,4 +65,21 @@ test('主动演绎可播放并被直接输入立即中断',async({page},testInfo
   await chapter.getByRole('button',{name:'自动演绎'}).click();
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(chapter.getByRole('button',{name:'自动演绎'})).toBeDisabled();
+});
+
+test('分镜直达与反向还原共享同一三维帧',async({page},testInfo)=>{
+  test.skip(testInfo.project.name !== '桌面 Chromium','三维分镜专项');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/#voyage-appserver');
+  const chapter=page.locator('#voyage-appserver');
+  const host=chapter.locator('[data-brand-view]');
+  const buttons=chapter.locator('[data-voyage-seek]');
+  await buttons.last().click();
+  await host.scrollIntoViewIfNeeded();
+  await expect(host).toHaveAttribute('data-brand-phase','1.000');
+  await buttons.first().click();
+  await host.scrollIntoViewIfNeeded();
+  await expect(host).toHaveAttribute('data-brand-phase','0.000');
+  await expect(buttons.first()).toHaveAttribute('aria-pressed','true');
+  await expect(chapter.getByRole('button',{name:'跟随滚动'})).toHaveAttribute('aria-pressed','false');
 });

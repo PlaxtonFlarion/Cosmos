@@ -1,18 +1,20 @@
-import { Group, Mesh, BufferGeometry, Float32BufferAttribute, ShaderMaterial, DoubleSide, Color } from 'three';
+import { Group, Mesh, BufferGeometry, Float32BufferAttribute, ShaderMaterial, DoubleSide, Color, Points, AdditiveBlending, DynamicDrawUsage, Vector3 } from 'three';
 import { sculptBand, sculptCrystal, type BandOptions, type MeshData } from './brand-geometry';
 import type { BrandKind } from './brand-stage';
-import { brandVertex, brandFragment } from './shaders/brand';
+import { brandShot, brandOrigin, writeBrandParticle } from './brand-choreography.ts';
+import { brandVertex, brandFragment, dustVertex, dustFragment } from './shaders/brand';
 
-export type Sculpture = { root: Group; pose: (progress: number, x: number, y: number) => void; dispose: () => void };
+export type Sculpture = { root: Group; pose: (progress: number, x: number, y: number, ratio: number) => ReturnType<typeof brandShot>; dispose: () => void };
 
 /** 六种独立雕塑；每种在进入当前视口时生成，离开则释放旧几何。 */
 export function createSculpture(kind: BrandKind, color: string): Sculpture {
   const root = new Group();
   const geometry: BufferGeometry[] = [];
+  const parts: Mesh<BufferGeometry, ShaderMaterial>[] = [];
   const tint = new Color(color);
   const material = (glass: number, strength: number) => new ShaderMaterial({
     vertexShader: brandVertex, fragmentShader: brandFragment, side: DoubleSide,
-    uniforms: { uTint: { value: tint.clone().multiplyScalar(strength) }, uGlass: { value: glass } },
+    uniforms: { uTint: { value: tint.clone().multiplyScalar(strength) }, uGlass: { value: glass }, uFormation: { value: 1 } },
   });
   const metal = material(0, 1);
   const dark = material(.15, .43);
@@ -25,6 +27,7 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
     geometry.push(g);
     const node = new Mesh(g, surface);
     root.add(node);
+    parts.push(node);
     return node;
   }
   const band = (options: BandOptions, surface = metal) => mesh(sculptBand(options), surface);
@@ -116,14 +119,65 @@ export function createSculpture(kind: BrandKind, color: string): Sculpture {
       break;
     }
   }
+  // 固定粒子槽位跨真实部件均匀取样；目标随每个部件当前变换改变。
+  const count = 192;
+  const buffer = new Float32Array(count * 3);
+  const dustGeometry = new BufferGeometry();
+  const position = new Float32BufferAttribute(buffer,3).setUsage(DynamicDrawUsage);
+  dustGeometry.setAttribute('position',position);
+  dustGeometry.setAttribute('aLight',new Float32BufferAttribute(
+    Array.from({length:count},(_,i)=>.42+.58*((i*17)%31)/30),1));
+  const dustMaterial = new ShaderMaterial({
+    vertexShader:dustVertex, fragmentShader:dustFragment,
+    transparent:true, depthWrite:false, blending:AdditiveBlending,
+    uniforms:{uTint:{value:tint.clone()},uDust:{value:1},uRatio:{value:1}},
+  });
+  const dust = new Points(dustGeometry,dustMaterial);
+  dust.frustumCulled=false;
+  root.add(dust);
+  const samples = Array.from({length:count},(_,i)=>{
+    const part = parts[i%parts.length];
+    const vertices = part.geometry.getAttribute('position');
+    const index = Math.floor(((i*0.61803398875)%1)*vertices.count);
+    return {part, target:new Vector3().fromBufferAttribute(vertices,index), origin:brandOrigin(kind,i,count)};
+  });
+  const target = new Vector3();
+  let lastProgress = -1;
+  let shot = brandShot(kind,0);
   return {
     root,
-    pose(progress, x, y) {
-      articulate(progress);
-      root.rotation.set(.10-y*.30, -.18+x*.48, -.04);
+    pose(progress, x, y, ratio) {
+      // 仅指针转动时不重复计算粒子与几何；直接改变全局观察姿态。
+      if (progress !== lastProgress) {
+        shot = brandShot(kind,progress);
+        for (const part of parts) part.scale.setScalar(1);
+        articulate(progress);
+        for (const part of parts) part.updateMatrix();
+        dust.visible = shot.dust > .001;
+        if (dust.visible) {
+          for (let i=0;i<count;i++) {
+            const sample = samples[i];
+            target.copy(sample.target).applyMatrix4(sample.part.matrix);
+            writeBrandParticle(position.array as Float32Array,i*3,sample.origin,target.x,target.y,target.z,shot.gather,i);
+          }
+          position.needsUpdate=true;
+        }
+        const scale = .08 + .92 * shot.solid;
+        for (const part of parts) {
+          part.visible = shot.solid > .001;
+          part.scale.multiplyScalar(scale);
+        }
+        for (const surface of [metal,dark,crystal]) surface.uniforms.uFormation.value=shot.solid;
+        dustMaterial.uniforms.uDust.value=shot.dust;
+        lastProgress=progress;
+      }
+      dustMaterial.uniforms.uRatio.value=ratio;
+      root.rotation.set(shot.pitch-y*.34, shot.yaw+x*.54, shot.roll);
+      return shot;
     },
     dispose() {
       geometry.forEach(g => g.dispose());
+      dustGeometry.dispose(); dustMaterial.dispose();
       metal.dispose(); dark.dispose(); crystal.dispose();
     },
   };

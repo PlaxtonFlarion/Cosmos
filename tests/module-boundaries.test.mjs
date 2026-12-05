@@ -18,7 +18,7 @@ function filesIn(dir) {
 // 仅约束当前真实存在的内容与渲染模块，不提前创造通用场景层。
 function layer(name) {
   if (name.startsWith('content/')) return 'content';
-  if (name.startsWith('engine/shaders/') || ['engine/render-policy.ts', 'engine/gravity-field.ts', 'engine/light-field.ts', 'engine/narrative-playback.ts', 'engine/time-field.ts', 'engine/space-field.ts', 'engine/narrative-progress.ts', 'engine/mind-field.ts', 'engine/connection-field.ts', 'engine/micro-labs.ts', 'engine/brand-geometry.ts'].includes(name)) return 'pure';
+  if (name.startsWith('engine/shaders/') || ['engine/render-policy.ts', 'engine/gravity-field.ts', 'engine/light-field.ts', 'engine/narrative-playback.ts', 'engine/time-field.ts', 'engine/space-field.ts', 'engine/narrative-progress.ts', 'engine/mind-field.ts', 'engine/connection-field.ts', 'engine/micro-labs.ts', 'engine/brand-geometry.ts', 'engine/brand-choreography.ts'].includes(name)) return 'pure';
   if (name.startsWith('engine/')) return 'engine';
   return 'other';
 }

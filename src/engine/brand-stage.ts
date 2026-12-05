@@ -1,6 +1,6 @@
 /** 轻量异步边界；首个可见标识才请求 WebGL 模块，最新输入覆盖尚未完成的加载。 */
-export const brandKinds = ['orbit','light','time','space','mind','connection'] as const;
-export type BrandKind = typeof brandKinds[number];
+import { brandKinds, type BrandKind } from './brand-choreography.ts';
+export type { BrandKind } from './brand-choreography.ts';
 export type BrandFrame = {
   host: HTMLElement; kind: BrandKind; color: string;
   width: number; height: number; progress: number; x: number; y: number;

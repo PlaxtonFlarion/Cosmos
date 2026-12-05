@@ -16,6 +16,7 @@ test('首页六章真实场景支持手动接管与恢复跟随滚动', async ({
     await slider.fill('0');
     const follow = section.getByRole('button', {name:'跟随滚动'});
     await expect(follow).toHaveAttribute('aria-pressed','false');
+    await expect(section.locator('[data-voyage-percent]')).toHaveText('0%');
     const first = await section.locator('[data-voyage-scene] svg').innerHTML();
     await slider.fill(await slider.getAttribute('max'));
     await expect(section.locator('[data-voyage-percent]')).toHaveText('100%');
@@ -46,6 +47,7 @@ test('直接拖动标识接管进度且不被滚动抢回', async ({ page }, tes
   const section = page.locator('#voyage-appserver');
   const slider = section.getByRole('slider', {name:'场景进度'});
   await slider.fill('100');
+  await expect(section.locator('[data-voyage-percent]')).toHaveText('25%');
   const visual = section.locator('[data-voyage-visual]');
   await visual.scrollIntoViewIfNeeded();
   const box = await visual.boundingBox();

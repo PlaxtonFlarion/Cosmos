@@ -24,7 +24,7 @@ export function createBrandRenderer(): BrandRenderer {
   let width = 0, height = 0, ratio = 0;
   let lost = false, disposed = false;
   function hide() {
-    if (active) delete active.host.dataset.brandReady;
+    if (active) { delete active.host.dataset.brandReady; delete active.host.dataset.brandPhase; }
     canvas.hidden = true;
   }
   function clearModel() {
@@ -52,19 +52,20 @@ export function createBrandRenderer(): BrandRenderer {
         renderer.setSize(w,h,false);
         camera.aspect = w/h;
         // 横屏保持标识高度，窄屏按短边取景，避免模型被裁切。
-        camera.position.z = 5.8 / Math.min(1,camera.aspect);
         camera.updateProjectionMatrix();
         width=w; height=h; ratio=dpr;
       }
       const signature = [key,w,h,dpr,frame.progress,frame.x,frame.y].join(':');
       if (signature !== last) {
-        sculpture?.pose(frame.progress,frame.x,frame.y);
+        const shot = sculpture?.pose(frame.progress,frame.x,frame.y,dpr);
+        if (shot) camera.position.z = shot.distance / Math.min(1,camera.aspect);
         renderer.render(scene,camera);
         if (failed) throw new Error('标识 Shader 编译失败');
         last=signature;
       }
       canvas.hidden=false;
       frame.host.dataset.brandReady='';
+      frame.host.dataset.brandPhase = frame.progress.toFixed(3);
     } catch (error) {
       console.warn('三维标识绘制失败，保留矢量标识。',error);
       dispose();

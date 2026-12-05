@@ -12,6 +12,7 @@ void main() {
 export const brandFragment = `
 uniform vec3 uTint;
 uniform float uGlass;
+uniform float uFormation;
 varying vec3 vNormal;
 varying vec3 vEye;
 void main() {
@@ -27,8 +28,39 @@ void main() {
   color += mix(uTint, vec3(0.97,0.99,1.0), 0.7) * (soft * 1.25 + strip * 1.8);
   color += vec3(0.21,0.50,0.9) * rim * 0.78 + uTint * fresnel * 0.48;
   color += uGlass * vec3(0.12,0.19,0.27) * (0.2 + fresnel);
+  // 薄膜虹彩近似随真实表面观察角变化，结晶时增强而非全局叠色。
+  float optical = 0.5 + 0.5 * cos(14.0 * abs(dot(n, eye)));
+  vec3 film = 0.5 + 0.5 * cos(vec3(0.0,2.1,4.2) + optical * 4.0);
+  color += film * fresnel * uGlass * 0.16 * uFormation;
+  color *= 0.62 + 0.38 * uFormation;
   color = color / (vec3(0.65) + color);
   gl_FragColor = vec4(color, 1.0);
+  #include <colorspace_fragment>
+}
+`;
+
+/** 柔边点光源直接由几何位置投影；不加载粒子纹理。 */
+export const dustVertex = `
+uniform float uRatio;
+attribute float aLight;
+varying float vLight;
+void main(){
+  vec4 view = modelViewMatrix * vec4(position,1.0);
+  vLight = aLight;
+  gl_Position = projectionMatrix * view;
+  gl_PointSize = clamp((1.4 + aLight * 3.8) * uRatio * 5.8 / max(1.0,-view.z),1.0,8.0);
+}
+`;
+export const dustFragment = `
+uniform vec3 uTint;
+uniform float uDust;
+varying float vLight;
+void main(){
+  float radius = length(gl_PointCoord - vec2(0.5)) * 2.0;
+  float halo = 1.0-smoothstep(0.05,1.0,radius);
+  float core = 1.0-smoothstep(0.0,0.32,radius);
+  vec3 color = mix(uTint,vec3(0.88,0.96,1.0),core * 0.85);
+  gl_FragColor = vec4(color,(halo * halo * 0.65 + core * 0.35) * vLight * uDust);
   #include <colorspace_fragment>
 }
 `;

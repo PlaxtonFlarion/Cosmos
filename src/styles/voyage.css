@@ -11,15 +11,15 @@
 .voyage-viewport { min-width: 0; display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap: clamp(28px,5vw,76px); align-items: center; max-width: 1440px; width: 100%; margin: auto; }
 .voyage-visual { min-width: 0; min-height: 300px; aspect-ratio: 1.2; position: relative; overflow: hidden; isolation: isolate; border: 1px solid var(--line); border-radius: 24px; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--chapter) 12%,#0b1220),#070a12 74%); touch-action: pan-y; user-select: none; cursor: grab; }
 .voyage-nebula { position: absolute; inset: -30%; z-index: -1; background: radial-gradient(ellipse at 40% 48%,color-mix(in srgb,var(--chapter) 19%,transparent),transparent 42%),radial-gradient(ellipse at 70% 25%,#304d713c,transparent 33%),radial-gradient(ellipse at 34% 82%,#3b526a40,transparent 32%); transform: translateY(calc((var(--voyage-progress) - .5) * 44px)) rotate(calc((var(--voyage-progress) - .5) * 18deg)); }
-.voyage-grid { position: absolute; inset: 0; z-index: -1; background: repeating-radial-gradient(ellipse at 50% 50%,transparent 0 48px,#a6bed614 49px 50px,transparent 51px 72px); mask-image: radial-gradient(ellipse,#0007,transparent 72%); }
+.voyage-grid { position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse at 50% 73%,#a6bed612,transparent 47%); }
 .voyage-index { position: absolute; top: 12px; left: 20px; font-size: clamp(64px,12vw,156px); line-height: 1; color: color-mix(in srgb,var(--chapter) 7%,transparent); font-weight: 300; pointer-events: none; }
-.voyage-mark { position: absolute; inset: 4% 0 34%; display: grid; place-items: center; pointer-events: none; }
-.voyage-mark .brand-symbol { width: min(62%, 340px); height: 100%; max-height: 340px; --symbol-phase: var(--voyage-progress); transform: perspective(720px) rotateX(calc(var(--mark-y,0) * -12deg)) rotateY(calc(var(--mark-x,0) * 15deg)); }
+.voyage-mark { position: absolute; inset: 1% 0 18%; display: grid; place-items: center; pointer-events: none; }
+.voyage-mark .brand-symbol { width: min(66%, 390px); height: 78%; max-height: 390px; --symbol-phase: var(--voyage-progress); transform: perspective(720px) rotateX(calc(var(--mark-y,0) * -12deg)) rotateY(calc(var(--mark-x,0) * 15deg)); }
 .voyage-mark .brand-webgl { position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; }
 .voyage-mark .brand-webgl[hidden] { display:none; }
 .voyage-mark[data-brand-ready] > .brand-symbol { visibility:hidden; }
 
-.voyage-scene { position: absolute; bottom: 8%; width: 77%; max-height: 38%; opacity: .76; display: grid; place-items: center; pointer-events: none; }
+.voyage-scene { position: absolute; bottom: 8%; width: 57%; max-height: 27%; opacity: .43; display: grid; place-items: center; pointer-events: none; }
 .voyage-scene svg { max-height: 100%; }
 .voyage-visual[data-dragging] { cursor: grabbing; border-color: var(--chapter); }
 .voyage-gesture-hint { margin: 6px 0 0; font-size: 12px; }
@@ -57,3 +57,9 @@
 @media (prefers-reduced-motion: reduce) { .voyage-nebula, .voyage-scene, .voyage-mark .brand-symbol { transform: none; } }
 
 .voyage-buttons { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+
+/* 分镜是可直接访问的阶段，而非另一个播放状态。 */
+.voyage-checkpoints { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 14px; }
+.voyage-checkpoints button { flex:1 1 44px; min-width:0; min-height:44px; padding:6px 8px; border:1px solid var(--line); background:transparent; color:var(--muted); border-radius:6px; font:inherit; font-size:12px; cursor:pointer; }
+.voyage-checkpoints button[aria-pressed="true"] { color:var(--chapter); border-color:var(--chapter); background:color-mix(in srgb,var(--chapter) 10%,transparent); }
+.voyage-visual:has(.voyage-mark[data-brand-ready]) .voyage-scene { opacity:.33; }
