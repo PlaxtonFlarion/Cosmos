@@ -10,7 +10,11 @@ float stars(vec2 p,float scale){vec2 q=p*scale;vec2 cell=floor(q);vec2 pos=vec2(
 void main(){
   vec2 uv=gl_FragCoord.xy/uSize;float aspect=uSize.x/uSize.y;
   vec2 p=(uv-vec2(.5,.5))*vec2(aspect,1.);
-  float horizon=.18-.085*pow(abs(uv.x-.5)*2.,1.8);
+  // 对齐 horizon.svg 的 1440×900 画布及 center bottom / cover 裁切规则。
+  // SVG 曲线 M0 815 Q720 670 1440 815 在底部原点的高度为 85+290x(1-x)。
+  float cover=max(uSize.x/1440.,uSize.y/900.);
+  float x=.5+(uv.x-.5)*uSize.x/(1440.*cover);
+  float horizon=(85.+290.*x*(1.-x))*cover/uSize.y;
   float height=uv.y-horizon;
   vec3 night=vec3(.025,.04,.075);
   vec3 dusk=vec3(.20,.23,.33);
@@ -28,7 +32,8 @@ void main(){
   vec3 earth=mix(vec3(.009,.014,.026),vec3(.04,.055,.08),smoothstep(-.14,0.,height));
   color=mix(earth,color,ground);
   color+=vec3(.28,.22,.18)*exp(-abs(height)*600.)*.6;
-  color*=1.-.18*dot(p,p);
+  // 宽屏边缘仍保留暗部层次，避免二次渐晕变成负数。
+  color*=1.-.18*min(dot(p,p),2.);
   gl_FragColor=vec4(max(color,0.),1.);
 }
 `;

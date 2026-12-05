@@ -114,3 +114,49 @@ for (const persisted of [false, true]) {
     }
   });
 }
+
+
+test('Horizon 实际绘制的地平线与静态 SVG 裁切构图一致', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    const original = WebGL2RenderingContext.prototype.drawElements;
+    WebGL2RenderingContext.prototype.drawElements = function (...args) {
+      const result = original.apply(this, args);
+      if (this.canvas.id !== 'horizon-sky' || window.horizonEdges) return result;
+      const w = this.drawingBufferWidth, h = this.drawingBufferHeight;
+      if (w < 100 || h < 100) return result;
+      // 在实际绘制返回前读取像素，避免默认绘制缓冲区在合成后失效。
+      const rows = Math.floor(h * .6);
+      const samples = [.1, .5, .9].map(fraction => {
+        const x = Math.floor(w * fraction);
+        const data = new Uint8Array(11 * rows * 4);
+        this.readPixels(x - 5, 0, 11, rows, this.RGBA, this.UNSIGNED_BYTE, data);
+        const luminance = Array.from({ length: rows }, (_, row) => {
+          let sum = 0;
+          for (let i = 0; i < 11; i++) {
+            const offset = (row * 11 + i) * 4;
+            sum += data[offset] + data[offset + 1] + data[offset + 2];
+          }
+          return sum / 33;
+        });
+        let edge = 1;
+        for (let i = 2; i < rows; i++) {
+          if (luminance[i] - luminance[i - 1] > luminance[edge] - luminance[edge - 1]) edge = i;
+        }
+        const cover = Math.max(w / 1440, h / 900);
+        const refX = .5 + ((x + .5) / w - .5) * w / (1440 * cover);
+        const target = (85 + 290 * refX * (1 - refX)) * cover;
+        return { edge, target, error: Math.abs(edge - target) };
+      });
+      window.horizonEdges = { w, h, samples };
+      return result;
+    };
+  });
+  await page.goto('/');
+  await expect(page.locator('#horizon-sky')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Boolean(window.horizonEdges))).toBe(true);
+  const measured = await page.evaluate(() => window.horizonEdges);
+  for (const sample of measured.samples) {
+    expect(sample.error, JSON.stringify(measured)).toBeLessThanOrEqual(Math.max(5, measured.h * .01));
+  }
+});
