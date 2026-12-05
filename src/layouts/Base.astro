@@ -1,0 +1,13 @@
+---
+import '../styles/global.css';
+const { title = 'Cosmos · 尺度之外', description = '站在地平线，仰望星空。', active = '' } = Astro.props;
+---
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="description" content={description}/><meta name="theme-color" content="#070a12"/><title>{title}</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"/></head>
+<body>
+<a class="skip" href="#main">跳至正文</a>
+<header class="nav"><a class="brand" href="/" aria-label="Cosmos 首页"><span class="brand-mark"></span> COSMOS</a><nav aria-label="主导航"><a href="/macrocosm/" aria-current={active==='macro'?'page':undefined}>宏观宇宙</a><a href="/microcosm/" aria-current={active==='micro'?'page':undefined}>微观宇宙</a><a href="/downloads/" aria-current={active==='downloads'?'page':undefined}>下载</a><a href="https://github.com/PlaxtonFlarion/Cosmos" aria-label="Cosmos GitHub">GitHub ↗</a></nav></header>
+<main id="main"><slot /></main>
+<footer><a class="brand" href="/"><span class="brand-mark"></span> COSMOS</a><span>Beyond the Scale · 尺度之外</span><a href="/microcosm/">技术与实践 ↗</a></footer>
+</body></html>
