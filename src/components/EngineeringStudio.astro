@@ -111,18 +111,7 @@ const isOrder=slug==='appserver';
   <noscript><p>此处为初始状态；启用 JavaScript 后可切换场景与回放事件。</p></noscript>
 </section>
 <script>
-  import { evaluateLab,type LabId } from '../engine/micro-labs';
   import { mountEngineering } from '../engine/engineering-runtime';
   const root=document.querySelector<HTMLElement>('[data-engineering]');
   if(root) mountEngineering(root);
-  // 两个实验始终在同一微观详情页，合并加载入口而不合并模型。
-  const lab=document.querySelector<HTMLElement>('[data-micro-lab]');
-  if(lab){
-    const input=lab.querySelector<HTMLInputElement>('input')!;
-    const value=lab.querySelector('[data-lab-value]')!;
-    const result=lab.querySelector('[data-lab-result]')!;
-    const render=()=>{value.textContent=input.value;result.textContent=evaluateLab(lab.dataset.microLab as LabId,input.valueAsNumber);};
-    input.addEventListener('input',render);render();
-    lab.querySelector<HTMLElement>('[data-lab-control]')!.hidden=false;
-  }
 </script>

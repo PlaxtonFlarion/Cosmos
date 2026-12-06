@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { gzipSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -57,4 +58,17 @@ test('拒绝提前静态预加载共享 GPU 分块', async t => {
   const result = run();
   assert.equal(result.status,1,result.stderr);
   assert.match(result.stderr,/提前静态加载 WebGL/);
+});
+
+test('产物诊断报告真实分类、文件字节和压缩体积，不改变原门禁',async t=>{
+  const run=await fixture(t,'<script src="/_astro/entry.fixture.js"></script>');
+  const result=run();
+  assert.equal(result.status,0,result.stderr);
+  const assets=result.stdout.split('\n').filter(line=>line.startsWith('ASSET ')).map(line=>JSON.parse(line.slice(6)));
+  const entry=assets.find(a=>a.name==='_astro/entry.fixture.js');
+  assert.equal(entry.group,'nonRendererJs');
+  assert.equal(entry.raw,Buffer.byteLength('export {};'));
+  assert.equal(entry.gzip,gzipSync(Buffer.from('export {};')).length);
+  assert.equal(assets.filter(a=>a.group==='rendererJs').length,3);
+  assert.ok(assets.some(a=>a.group==='maxPageHtml'&&a.name==='index.html'));
 });

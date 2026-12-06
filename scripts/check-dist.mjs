@@ -127,6 +127,11 @@ const measurements = {
   maxPageHtml: Math.max(...htmlAssets.map(asset => asset.gzip)),
 };
 for(const [name,limit] of Object.entries(budgets))console.log(name+' 预算余量：'+(limit-measurements[name])+' B');
+// 每轮输出真实文件贡献，避免仅凭源文件体积估算压缩收益；不改变门禁归类。
+for(const [group,items] of [['nonRendererJs',nonRenderer],['rendererJs',renderer],['totalCss',cssAssets],['maxPageHtml',htmlAssets]]){
+  const sorted=[...items].sort((a,b)=>b.gzip-a.gzip||a.name.localeCompare(b.name));
+  for(const {name,raw,gzip} of sorted)console.log('ASSET '+JSON.stringify({group,name,raw,gzip}));
+}
 const violations = budgetViolations(measurements);
 if (violations.length) throw new Error('静态产物预算超限：' + violations.join('；'));
 console.log('四项静态产物 Gzip 预算与 共享 WebGL 独立分块检查通过。');
