@@ -18,6 +18,7 @@ test.describe('鲜活知识基座的原生阅读', () => {
       expect(await nav.getByRole('link').evaluateAll(links=>links.map(a=>a.getAttribute('href')))).toEqual(knowledgeWorlds[slug].chapters.map(c=>'#knowledge-'+c[0]));
       for(const link of await nav.getByRole('link').all()){
         const box=await link.boundingBox();expect(box.height).toBeGreaterThanOrEqual(44);
+        await expect(link.locator('span')).toHaveCSS('opacity','1');
       }
       await nav.getByRole('link').last().click();
       expect(new URL(page.url()).hash).toBe('#knowledge-'+knowledgeWorlds[slug].chapters.at(-1)[0]);

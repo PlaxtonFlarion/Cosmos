@@ -26,7 +26,7 @@
 .knowledge-index{display:grid;grid-template-columns:repeat(var(--cells,2),minmax(0,1fr));gap:8px;margin:24px 0}
 .knowledge-index a{display:flex;gap:12px;align-items:center;min-height:48px;padding:12px;color:var(--chapter);background:var(--world-paper);border:1px solid var(--line);border-radius:var(--node,4px)}
 .knowledge-index a:hover{border-color:var(--chapter)}
-.knowledge-index a span{font-size:11px;opacity:.85}
+.knowledge-index a span{font-size:11px}
 [data-world=appserver]{--cells:1}
 [data-world=memrix]{--cells:5;--node:20px 4px}
 [data-world=framix]{--cells:5;--node:0}
