@@ -18,5 +18,5 @@ const {kind,options,attributes,signature,title,description,notice,legend='实验
     <!-- 控件按固定双列排列；所有切面共享末行，最长内容自然决定高度，无需测量脚本。 -->
     <div class="engineering-transport" style={`margin:8px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));--case-row:${Math.ceil(options/2)+1}`}><slot/></div>
   </fieldset>
-  <p class="engineering-notice" style="margin:0 auto;width:100%;max-width:720px;line-height:1.8">{notice}</p>
+  <p class="engineering-notice" style="margin:0 auto;width:100%;max-width:720px;font-size:14px;line-height:1.8">{notice}</p>
 </section>
