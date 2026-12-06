@@ -9,11 +9,11 @@
 .chapter-rail a[aria-current=page],.chapter-rail a:hover{color:var(--sector);border-color:var(--sector);background:color-mix(in srgb,var(--sector) 7%,transparent);}
 .chapter-opening{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.85fr);gap:clamp(24px,5vw,64px);align-items:center;}
 /* 世界身份由同一组材质令牌驱动；明暗尺度共享几何而非背景色。 */
-[data-world=appserver]{--world-ink:#28476e;--world-paper:#dce7f5;--field:repeating-radial-gradient(ellipse at 70% 30%,transparent 0 65px,var(--trace) 66px,transparent 68px 100px);--ratio:1.4fr}
-[data-world=memrix]{--world-ink:#77501c;--world-paper:#f5e9cf;--field:conic-gradient(from 235deg at 80% 16%,transparent,var(--trace) 12deg,transparent 28deg,var(--trace) 39deg,transparent 60deg);--side:1}
-[data-world=framix]{--world-ink:#3d4f87;--world-paper:#e1e5f6;--field:repeating-linear-gradient(112deg,transparent 0 85px,var(--trace) 86px,transparent 88px 136px);--ratio:1.15fr}
-[data-world=fabric]{--world-ink:#205f51;--world-paper:#d9eee5;--field:repeating-linear-gradient(45deg,transparent 0 64px,var(--trace) 65px),repeating-linear-gradient(-45deg,transparent 0 64px,var(--trace) 65px);--side:1;--ratio:1fr}
-[data-world=mind]{--world-ink:#61458c;--world-paper:#eae0f5;--field:conic-gradient(from 90deg at 72% 25%,transparent 0 40deg,var(--trace) 41deg,transparent 43deg 115deg,var(--trace) 116deg,transparent 118deg 230deg,var(--trace) 231deg,transparent 233deg)}
+[data-world=appserver]{--world-ink:#28476e;--world-paper:#dce7f5;--field:repeating-radial-gradient(ellipse at 70% 30%,transparent 0 65px,var(--trace) 66px,transparent 68px 100px);--ratio:1.4fr;--cells:1}
+[data-world=memrix]{--world-ink:#77501c;--world-paper:#f5e9cf;--field:conic-gradient(from 235deg at 80% 16%,transparent,var(--trace) 12deg,transparent 28deg,var(--trace) 39deg,transparent 60deg);--side:1;--cells:5;--node:20px 4px}
+[data-world=framix]{--world-ink:#3d4f87;--world-paper:#e1e5f6;--field:repeating-linear-gradient(112deg,transparent 0 85px,var(--trace) 86px,transparent 88px 136px);--ratio:1.15fr;--cells:5;--node:0}
+[data-world=fabric]{--world-ink:#205f51;--world-paper:#d9eee5;--field:repeating-linear-gradient(45deg,transparent 0 64px,var(--trace) 65px),repeating-linear-gradient(-45deg,transparent 0 64px,var(--trace) 65px);--side:1;--ratio:1fr;--cells:3}
+[data-world=mind]{--world-ink:#61458c;--world-paper:#eae0f5;--field:conic-gradient(from 90deg at 72% 25%,transparent 0 40deg,var(--trace) 41deg,transparent 43deg 115deg,var(--trace) 116deg,transparent 118deg 230deg,var(--trace) 231deg,transparent 233deg);--node:16px}
 [data-world=aether]{--world-ink:#176075;--world-paper:#d6eef3;--field:radial-gradient(circle at 20% 30%,var(--trace),transparent 24%),radial-gradient(circle at 80% 30%,var(--trace),transparent 24%);--ratio:1fr}
 [data-world-scale]{--trace:color-mix(in srgb,var(--chapter) 17%,transparent);background:var(--field),linear-gradient(light-dark(var(--world-paper),#070a12),light-dark(#f0f4f6,#070a12));background-size:100% 900px;background-repeat:no-repeat}
 [data-site-scale=micro]{color-scheme:light;--chapter:#28476e;background:#f0f4f6;color:var(--ink)}
@@ -24,23 +24,15 @@
 .world-jumps a{display:flex;align-items:center;min-height:44px}
 /* 知识入口依据世界选择空间编排，保持 DOM 与键盘阅读顺序一致。 */
 .knowledge-index{display:grid;grid-template-columns:repeat(var(--cells,2),minmax(0,1fr));gap:8px;margin:24px 0}
-.knowledge-index a{display:flex;gap:12px;align-items:center;min-height:48px;padding:12px;color:var(--chapter);background:var(--world-paper);border:1px solid var(--line);border-radius:var(--node,4px)}
+.knowledge-index a{display:flex;gap:12px;align-items:center;min-height:48px;min-width:0;overflow-wrap:anywhere;padding:12px;color:var(--chapter);background:var(--world-paper);border:1px solid var(--line);border-radius:var(--node,4px)}
 .knowledge-index a:hover{border-color:var(--chapter)}
 .knowledge-index a span{font-size:11px}
-[data-world=appserver]{--cells:1}
-[data-world=memrix]{--cells:5;--node:20px 4px}
-[data-world=framix]{--cells:5;--node:0}
-[data-world=fabric]{--cells:3}
-[data-world=mind]{--node:16px}
 [data-world=mind] .knowledge-index a:first-child,[data-world=aether] .knowledge-index a:last-child{grid-column:1/-1}
 @media(max-width:650px){.knowledge-index{grid-template-columns:repeat(min(var(--cells,2),2),minmax(0,1fr))}}
 
 @media(min-width:761px){
 [data-world-scale] .chapter-opening{grid-template-columns:minmax(0,1fr) minmax(0,var(--ratio,.85fr))}
 [data-world-scale] .scale-portal{grid-column:var(--side,2);grid-row:1}
-[data-chapter-index=macrocosm]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
-[data-chapter-index=macrocosm] .chapter{grid-template-columns:1fr;justify-items:center;text-align:center}
-[data-chapter-index=macrocosm] .chapter-art{max-width:220px;width:100%}
 }
 .chapter-opening-copy{min-width:0;}
 .chapter-opening-copy h1{font-size:clamp(40px,6.8vw,92px);line-height:1.06;overflow-wrap:anywhere;margin:16px 0;}
@@ -67,6 +59,12 @@
 @media(max-width:760px){.chapter-rail{grid-template-columns:repeat(3,minmax(0,1fr));}.chapter-index .chapter{grid-template-columns:clamp(84px,22vw,132px) minmax(0,1fr);gap:10px 16px;}.chapter-index-enter{grid-column:2;}.nav nav{gap:2px 12px;}}
 @media(max-width:650px){.chapter-opening{grid-template-columns:1fr;gap:18px;}.chapter-prelude{padding-top:136px;}.chapter-translation{font-size:12px;}.chapter-coordinate span{letter-spacing:.04em;}.chapter-index .chapter h3{font-size:25px;}}
 
+/* 宏观展厅规则位于通用目录之后，避免同等特异性的基础规则覆盖。 */
+@media(min-width:761px){
+[data-chapter-index=macrocosm]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+[data-chapter-index=macrocosm] .chapter{grid-template-columns:1fr;justify-items:center;text-align:center}
+[data-chapter-index=macrocosm] .chapter-art{max-width:220px;width:100%}
+}
 /* GENESIS：全站共用的艺术坐标、编辑式排版与材质层级。 */
 .section h2,.page-head h1,.chapter-opening-copy h1{text-wrap:balance}
 .lead,.chapter-opening-story,.essay-grid p{max-width:var(--cosmos-reading);line-height:var(--cosmos-measure)}

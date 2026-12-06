@@ -2,6 +2,8 @@ import { defineConfig } from 'astro/config';
 import {chunkEvidence} from './scripts/chunk-evidence.mjs';
 export default defineConfig({
   output: 'static', trailingSlash: 'always',
+  // 类作用域与属性作用域的选择器特异性相同；减少生成的作用域属性开销。
+  scopedStyleStrategy: 'class',
   // 两个按需入口共用 Three.js，避免重复打包；主页面不静态引入此块。
   vite: { plugins:[chunkEvidence()], build: { rollupOptions: { output: {
     manualChunks(id) {

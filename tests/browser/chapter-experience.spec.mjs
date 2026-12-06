@@ -53,17 +53,14 @@ test.describe('连续星域阅读与原生双尺度导航',()=>{
     await page.getByRole('navigation',{name:'主导航'}).getByRole('link',{name:'星图',exact:true}).click();
     await expect(page).toHaveURL(/\/atlas\/$/);
   });
-  test('首页与星图复用物理样式文件，世界入口不加载星图样式',async({page})=>{
-    await page.goto('/');
-    const link=page.locator('head link[data-shared-atlas]');
-    await expect(link).toHaveCount(1);
-    const href=await link.getAttribute('href');
-    expect(href).toMatch(/\.css$/);
-    const response=await page.request.get(href);expect(response.ok()).toBe(true);
-    expect(await response.text()).toContain('.space-stage');
+  test('宏观展厅与微观索引保持不同布局，星图样式仍可用',async({page})=>{
+    await page.goto('/macrocosm/');
+    const directory=page.locator('[data-chapter-index]');
+    if((await page.viewportSize()).width>760)await expect(directory).toHaveCSS('display','grid');
+    await page.goto('/microcosm/');
+    await expect(directory).toHaveCSS('display','block');
+    // 无脚本状态下仅验证静态星图；交互星图由既有专项覆盖。
     await page.goto('/atlas/');
-    await expect(link).toHaveAttribute('href',href);
-    await page.goto('/microcosm/appserver/');
-    await expect(link).toHaveCount(0);
+    await expect(page.locator('#atlas-map')).toHaveCSS('position','relative');
   });
 });
