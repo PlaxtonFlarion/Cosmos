@@ -1,28 +1,15 @@
-import { setSceneAttribute as set } from '../narrative-timeline';
-import { mindFieldAt, mindOptics } from '../mind-field';
+import {sceneSlots,setSceneAttribute as set} from '../scene-bindings.ts';
+import {mindFieldAt, mindOptics} from '../mind-field.ts';
 
-/** 同一场景绘制适配器服务详情时间轴与首页滚动旅程。 */
-export function bindMindScene(root: HTMLElement) {
-  const svg = root.querySelector<SVGSVGElement>('[data-mind-timeline-field]');
-  const signals = svg?.querySelector<SVGGElement>('[data-mind-channel="signals"]');
-  const branches = svg?.querySelector<SVGGElement>('[data-mind-channel="branches"]');
-  const selected = svg?.querySelector<SVGGElement>('[data-mind-channel="selected"]');
-  const action = svg?.querySelector<SVGGElement>('[data-mind-channel="action"]');
-  const halo = svg?.querySelector<SVGCircleElement>('[data-mind-halo]');
-  const gate = svg?.querySelector<SVGCircleElement>('[data-mind-gate]');
-  const receiver = svg?.querySelector<SVGCircleElement>('[data-mind-receiver]');
-  if (signals && branches && selected && action && halo && gate && receiver) {
-    return (progress: number) => {
-      const frame = mindFieldAt(progress);
-      const optics = mindOptics(frame);
-      set(halo, 'r', optics.coreRadius);
-      set(gate, 'opacity', optics.gateOpacity);
-      set(receiver, 'r', optics.receiverRadius);
-      set(signals, 'opacity', frame.signals);
-      set(branches, 'opacity', frame.branches);
-      set(selected, 'opacity', frame.selected);
-      set(action, 'opacity', frame.action);
-      return frame.stage;
-    };
-  }
+/** 只负责将原有纯模型映射到固定 SVG 节点。 */
+export function bindMindScene(root:HTMLElement){
+  const slots=sceneSlots(root,'mind-timeline-field',[["[data-mind-channel=\"signals\"]",1],["[data-mind-channel=\"branches\"]",1],["[data-mind-channel=\"selected\"]",1],["[data-mind-channel=\"action\"]",1],["[data-mind-halo]",1],["[data-mind-gate]",1],["[data-mind-receiver]",1]]);
+  if(!slots)return;
+  const [[signals],[branches],[selected],[action],[halo],[gate],[receiver]]=slots;
+  return (progress:number)=>{
+    const f=mindFieldAt(progress),o=mindOptics(f);
+    set(halo,'r',o.coreRadius);set(gate,'opacity',o.gateOpacity);set(receiver,'r',o.receiverRadius);
+    set(signals,'opacity',f.signals);set(branches,'opacity',f.branches);set(selected,'opacity',f.selected);set(action,'opacity',f.action);
+    return f.stage;
+  };
 }

@@ -1,4 +1,4 @@
-import { stat, readFile, readdir } from 'node:fs/promises';
+import { stat, readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
 import { resolve, relative, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { siteRoutes as routes } from '../src/content/site-routes.ts';
@@ -133,5 +133,11 @@ for(const [group,items] of [['nonRendererJs',nonRenderer],['rendererJs',renderer
   for(const {name,raw,gzip} of sorted)console.log('ASSET '+JSON.stringify({group,name,raw,gzip}));
 }
 const violations = budgetViolations(measurements);
+// 构建与浏览器阶段分离，报告即使超预算也能作为独立证据保存。
+if(process.env.COSMOS_ASSET_REPORT){
+  const output=resolve(process.env.COSMOS_ASSET_REPORT);
+  await mkdir(resolve(output,'..'),{recursive:true});
+  await writeFile(output,JSON.stringify({budgets,measurements,violations,assets:[...assets].sort((a,b)=>a.name.localeCompare(b.name))},null,2)+'\n');
+}
 if (violations.length) throw new Error('静态产物预算超限：' + violations.join('；'));
 console.log('四项静态产物 Gzip 预算与 共享 WebGL 独立分块检查通过。');

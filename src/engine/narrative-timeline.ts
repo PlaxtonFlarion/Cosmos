@@ -1,10 +1,8 @@
 import {incomingPhase,syncScaleLinks} from './scale-journey';
 import { createNarrativePlayback } from './narrative-playback';
 
-export function setSceneAttribute(node: Element, attribute: string, value: string | number) {
-  const next = typeof value === 'number' ? value.toFixed(3) : value;
-  if (node.getAttribute(attribute) !== next) node.setAttribute(attribute, next);
-}
+import {setSceneAttribute} from './scene-bindings.ts';
+export {setSceneAttribute} from './scene-bindings.ts';
 
 /** 阶段标题由服务端既有标记提供，客户端仅保留渲染身份。 */
 export function bindSceneLabels(root:HTMLElement,draw:(progress:number)=>string){

@@ -1,29 +1,17 @@
-import { setSceneAttribute as set } from '../narrative-timeline';
-import { spaceEdges, spaceFieldAt, spaceSurface } from '../space-field';
+import {sceneSlots,setSceneAttribute as set} from '../scene-bindings.ts';
+import {spaceEdges, spaceFieldAt, spaceSurface} from '../space-field.ts';
 
-/** 同一场景绘制适配器服务详情时间轴与首页滚动旅程。 */
-export function bindSpaceScene(root: HTMLElement) {
-  const svg = root.querySelector<SVGSVGElement>('[data-space-timeline-field]');
-  const nodes = svg?.querySelectorAll<SVGCircleElement>('[data-space-node]');
-  const edges = svg?.querySelectorAll<SVGLineElement>('[data-space-edge]');
-  const weave = svg?.querySelector<SVGGElement>('[data-space-weave]');
-  const surface = svg?.querySelector<SVGGElement>('[data-space-surface]');
-  const faces = svg?.querySelectorAll<SVGPathElement>('[data-space-face]');
-  if (nodes?.length === 20 && edges?.length === spaceEdges.length && weave && surface && faces?.length === 2) {
-    return (progress: number) => {
-      const frame = spaceFieldAt(progress);
-      const optics = spaceSurface(frame);
-      set(surface, 'opacity', optics.opacity);
-      optics.paths.forEach((path, i) => set(faces[i], 'd', path));
-      frame.nodes.forEach((node, i) => { set(nodes[i], 'cx', node.x); set(nodes[i], 'cy', node.y); });
-      spaceEdges.forEach((edge, i) => {
-        const a = frame.nodes[edge.from];
-        const b = frame.nodes[edge.to];
-        set(edges[i], 'x1', a.x); set(edges[i], 'y1', a.y);
-        set(edges[i], 'x2', b.x); set(edges[i], 'y2', b.y);
-      });
-      set(weave, 'opacity', frame.weave);
-      return frame.stage;
-    };
-  }
+/** 只负责将原有纯模型映射到固定 SVG 节点。 */
+export function bindSpaceScene(root:HTMLElement){
+  const slots=sceneSlots(root,'space-timeline-field',[["[data-space-node]",20],["[data-space-edge]",spaceEdges.length],["[data-space-weave]",1],["[data-space-surface]",1],["[data-space-face]",2]]);
+  if(!slots)return;
+  const [nodes,edges,[weave],[surface],faces]=slots;
+  return (progress:number)=>{
+    const f=spaceFieldAt(progress),o=spaceSurface(f);
+    set(surface,'opacity',o.opacity);o.paths.forEach((p,i)=>set(faces[i],'d',p));
+    f.nodes.forEach((n,i)=>{set(nodes[i],'cx',n.x);set(nodes[i],'cy',n.y)});
+    spaceEdges.forEach((e,i)=>{const a=f.nodes[e.from],b=f.nodes[e.to];set(edges[i],'x1',a.x);set(edges[i],'y1',a.y);set(edges[i],'x2',b.x);set(edges[i],'y2',b.y)});
+    set(weave,'opacity',f.weave);
+    return f.stage;
+  };
 }

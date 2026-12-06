@@ -18,6 +18,15 @@ jobs:
       - run: npm run check
       - run: npm run build
       - run: node --experimental-strip-types scripts/check-dist.mjs
+        env:
+          COSMOS_ASSET_REPORT: asset-evidence/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cosmos-static-budget
+          path: asset-evidence/report.json
+          if-no-files-found: warn
+          retention-days: 14
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
       - uses: actions/upload-artifact@v4
@@ -86,6 +95,15 @@ jobs:
       - run: npm run check
       - run: npm run build
       - run: node --experimental-strip-types scripts/check-dist.mjs
+        env:
+          COSMOS_ASSET_REPORT: asset-evidence/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cosmos-candidate-budget
+          path: asset-evidence/report.json
+          if-no-files-found: warn
+          retention-days: 14
       - run: npm run audit:licenses
       - name: 候选生产依赖漏洞审计
         run: npm audit --omit=dev --audit-level=high --json > security-evidence/npm-audit.json
