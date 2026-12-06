@@ -10,6 +10,16 @@ P5 以证据为准，未完成不得进入 P6 或宣称正式发布。不得修�
 
 13451c1（[CI 47499805231](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47499805231)）：原有静态质量门禁通过（56 项单测、109 项浏览器通过），发布专项 9 项结构检查通过；axe-core 两视口各发现首页 `label-content-name-mismatch` 严重违规 1 项，12 个章节页各有 `aria-prohibited-attr` 待核查，所有 17 页的 `color-contrast` 均有待核查元素。已实际下载并解析 [无障碍证据](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47499805231/artifacts/15924191995) 与 [依赖报告](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47499805231/artifacts/15924465939)。npm audit 报告 1 critical、3 high、1 low（依赖条目而非独立漏洞数），涉及 Astro、sharp、zod、zod-to-ts、esbuild；建议 Astro 7.4.14 跨主版本升级。当前仍阻断发布。首页标签与章节位置改为可访问文本，待复测；新增只读 CI 候选迁移任务，生成精确锁文件并在全量门禁通过后导出，不自动写入 main。当前依赖版本暂不变，不降低安全阈值；取得候选证据后再单独提交升级。人工对比度仍待验收。
 
+## Renaissance Edition · 发布与人工复核基线
+
+- `4468350` 的 [发布审计 47674436355](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47674436355/job/146160830041)：17 项通过、4 项按策略跳过；三浏览器 × 两视口 × 25 路由共 150 个页面结构组合，无横向溢出、重复 ID 或无标签的可见表单控件。三部知识影片的 18 个跨引擎/视口组合通过。
+- [实际截图与无障碍证据](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47674436355/artifacts/15998835830) 已下载并审阅三部影片共 12 张首末帧截图（390/1440 CSS px）。两种视口均可辨认执行核心、消息计数与外部效果；移动端观察热区虚线环与文字叠加较明显，账本回执区和 Outbox 底部确认区偏拥挤。首末帧不代表所有中间相位或动态视觉质量。
+- axe 两视口各检查 25 页，均无 violations；各有 25 个页面级 color-contrast 待核查项和 4 个页面级 aria-prohibited-attr 待核查项，后者涉及首页六组场景分镜及三个知识影片直接定位容器。本轮为这些具名容器补充 group 语义，待重新验收；不将 incomplete 视为通过。对比度仍需人工复核。
+- [构建产物证据 47674151160](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47674151160/artifacts/15998185665)：非渲染 JS 30,595/30,720 B、WebGL JS 148,874/153,600 B、CSS 12,195/12,288 B、最大 HTML 24,430/24,576 B（Gzip）；四项达标，余量较小。
+- [完整 Chromium 回归 47673507839](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47673507839/job/146157881012)：357 通过、3 失败、26 跳过；`832fe81` 已修正离屏几何前提与永久离页原子采样，完整复测仍待结果。不可将第五阶段标记完成。
+
+第六阶段 Definitive Edition 的视觉精修优先级（进入条件：第五阶段完整门禁通过）：先处理移动端热区与证据文字的视觉分层、回执及确认区域构图，再核查各合法中间历史相位与正反向观察；保留至少 44 CSS px 点击区、可见焦点、唯一事实来源及原四项预算。禁止用删除证据、隐藏交互或降低测试要求换取画面简化。真实设备帧率、人工对比度和生产发布仍未验收。
+
 ## 自动化验收
 
 - [ ] 最新 main 完整 CI 通过（包含新发布审计任务）。

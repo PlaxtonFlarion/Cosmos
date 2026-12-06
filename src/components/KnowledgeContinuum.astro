@@ -42,7 +42,7 @@ const point=(t:number)=>56+bend*t*(1-t);
     <label for="phase-input">拖动时间轴（方向键可回看）</label>
     <input id="phase-input" type="range" min="0" max={max} step=".01" value="0" style="display:block;width:100%;min-height:44px;accent-color:var(--chapter)"/>
     <button id="phase-play" type="button" class="action" style="color:inherit;min-height:44px" disabled>播放</button>
-    <div class="engineering-transport" aria-label="直接定位事件">{frames.map((frame,i)=><button type="button" class="action" style="color:inherit;padding-inline:12px" name="seek" value={i} data-phase-seek={i} aria-label={(i+1)+' · '+changes[i].label+'：'+frame.title}>{i+1} · {changes[i].label}</button>)}</div>
+    <div class="engineering-transport" role="group" aria-label="直接定位事件">{frames.map((frame,i)=><button type="button" class="action" style="color:inherit;padding-inline:12px" name="seek" value={i} data-phase-seek={i} aria-label={(i+1)+' · '+changes[i].label+'：'+frame.title}>{i+1} · {changes[i].label}</button>)}</div>
   </div>
   <div style="position:relative">
   <div id="phase-frames" data-camera={JSON.stringify(shots)} data-director={JSON.stringify(cues)}>
