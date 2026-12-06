@@ -76,6 +76,17 @@ World Atmosphere V.3 · Ambient Fields：V.1 [发布证据](https://github.com/P
 
 World Atmosphere V.4 · Visual Continuity：V.2 发布审计通过（[证据](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47689469981/artifacts/16005005258)），V.3 普通及安全候选四项预算通过。检查发现微观方形校准框沿用宏观圆环的滚动旋转，混淆参考系与被观察实体。本轮将轨道旋转限定在宏观门户，微观校准框保持静止，内部标识仍响应原滚动/指针姿态，原生链接、尺寸与文字布局不变。新增动效/减少动效切换及 0、660、1000、1001 叙事相位真实双向导航测试；叙事 URL 相位与局部观察姿态是不同契约，不强行混用。无新增生产 JS、无预算放宽；V.3 发布审计及 V.4 最新回归、人工对比度仍待验收。
 
+
+World Atmosphere V.5 · Artistic Unity：复用六世界注册表，双尺度运动、减少动效复位与四类 URL 相位双向往返覆盖全部世界，36 个专项定义 × 两个 Chromium 项目 = 72 个实例。[安全候选验收](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47691028720/job/146213289627) 浏览器 444 通过、26 跳过，发布审计 29 通过、4 跳过；普通发布审计通过，不将历史版本证据代替最新 main。
+
+World Atmosphere V.6 · Chromatic Harmony：Memrix 与 Aether 墨色分别精修为 #6e4818、#15586c，对对应纸色的理论对比度为 6.6993:1、6.5738:1，六套墨色/纸色组合均达到内部 6:1 目标；门户主按钮采用 6:1，微观实色正文与辅助链接采用 4.5:1 门禁。[发布审计](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47691281915) 21 通过、8 失败，失败集中于 Firefox/WebKit 不透明色值采样，不宣称所有页面实际对比度达标。
+
+World Atmosphere V.7 · Spatial Composition：微观门户隐藏宏观椭圆与地平线装饰，保留校准框、世界纹理与主体，未修改布局尺寸。新增主体 70% 设计画布比例、中心偏差不超过 1 CSS px、装饰隔离断言。[发布审计](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47691500426) 几何与采样仍有失败，普通及安全候选四项预算通过。
+
+World Atmosphere V.8 — V.8.5 · Optical / Geometric / Temporal Integrity：弃用 Canvas 像素读回，直接解析实际 CSSOM 实色并保留异常证据；[V.8.1 发布审计](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47692010490) 20 通过、12 失败，其中三引擎独立色彩契约 3/3 通过，失败断言集中于几何测量。[V.8.2 发布审计](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47692178621) 19 通过、13 失败，实际媒体状态为非减少动效且主体存在三维变换；另有 Chromium 知识影片中间相位预期 0.5、实际 1。V.8.4 每次真实导航后显式设置并验证静态媒体、姿态复位，再测量 SVG viewBox 屏幕投影；V.8.5 等待媒体、播放按钮、滑块步长同步后采集连续相位。两轮普通及安全候选预算通过；[V.8.4](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47692693228) 与 [V.8.5](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47692848731) 最新完整回归尚待闭合。修复未修改生产运行时或放宽门禁；人工渐变对比度、真实画面及真机 GPU 验收未完成。
+
+World Atmosphere V.8.6 · Release Consolidation：补齐 V.5 起的可追溯发布证据，以提交与对应 CI 为验收边界，未新增生产效果。进入 V.9 前须确认最新几何、连续相位及完整浏览器回归通过，并完成必要人工视觉审阅。未通过或未取得证据不得标为完成。
+
 ## 自动化验收
 
 - [ ] 最新 main 完整 CI 通过（包含新发布审计任务）。
