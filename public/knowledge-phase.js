@@ -11,4 +11,4 @@ function draw(){
 }
 function select(e){if(b){b.setAttribute('aria-pressed','false');b.style.borderStyle='dashed';if(!e&&p.contains(document.activeElement))b.focus()}b=e;if(b){b.setAttribute('aria-pressed','true');b.style.borderStyle='solid'}draw()}
 root.onclick=({target:e})=>{if(e.name==='seek'){i.value=e.value;draw()}else if(e.name==='observe')select(e===b||!e.value?null:e)};
-root.onkeydown=e=>{if(e.key==='Escape')select()};i.oninput=draw;r.onchange=()=>{i.step=r.matches?1:.01;if(r.matches)i.value=Math.floor(i.value);draw()};r.onchange();i.parentElement.hidden=s.hidden=p.hidden=false;
+root.onkeydown=e=>{if(e.key==='Escape')select()};i.oninput=draw;r.onchange=()=>{if(r.matches)i.value=Math.floor(i.value);i.step=r.matches?1:.01;draw()};r.onchange();i.parentElement.hidden=s.hidden=p.hidden=false;

@@ -60,3 +60,8 @@ const point=(t:number)=>56+bend*t*(1-t);
   <p class="engineering-notice">关闭脚本时保留首帧及上方全部原生事件切面；减少动效时按整数事件步进。事件按钮可直接定位已完成事实，图面与游标同步；选择空间节点后，可沿关联历史事件追溯证据，观察选择本身不改变历史事实。图中信号表示本事件相对上一事件的历史变化，不代表再次执行。没有自动播放，也不向真实服务发送请求。</p>
 </section>
 <script is:inline type="module" src="/knowledge-phase.js"></script>
+
+<style>
+  /* 原生 hidden 必须优先于 action 的布局规则。 */
+  [data-spatial-seek][hidden]{display:none!important}
+</style>

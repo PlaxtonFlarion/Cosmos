@@ -69,7 +69,9 @@ test('关联证据导航支持往返定位、保留选择及键盘退出',async(
       await button.click();
       const expected=spatialEvidenceIndices(history,node.id);
       const visible=nav.locator('[data-spatial-seek]:visible');
+      await expect(visible).toHaveCount(expected.length);
       expect(await visible.evaluateAll(bs=>bs.map(b=>Number(b.dataset.spatialSeek)))).toEqual(expected);
+      for(const link of await nav.locator('[data-spatial-seek][hidden]').all())await expect(link).toBeHidden();
       for(const i of [...expected,...expected.slice().reverse()]){
         const link=nav.locator('[data-spatial-seek="'+i+'"]');
         await link.focus();await page.keyboard.press('Enter');
