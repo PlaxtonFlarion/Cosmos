@@ -3,7 +3,7 @@ import {knowledgeChronologies,chronologyChange,chronologyFocus} from '../../src/
 import {spatialNodes,spatialEvidenceIndices} from '../../src/engine/knowledge-spatial.ts';
 import {publishedChapterHref} from '../../src/content/knowledge-publications.ts';
 
-for(const width of [360,1440])test('空间选择独立于事实，当前证据随时间轴更新：'+width,async({page})=>{
+for(const width of [360,1440])test('空间选择独立于事实，当前证据随时间轴更新：'+width,async({page},testInfo)=>{
   await page.setViewportSize({width,height:900});
   await page.emulateMedia({reducedMotion:'reduce'});
   for(const [kind,frames] of Object.entries(knowledgeChronologies)){
@@ -20,7 +20,8 @@ for(const width of [360,1440])test('空间选择独立于事实，当前证据�
       expect(rect.width).toBeGreaterThanOrEqual(44);expect(rect.height).toBeGreaterThanOrEqual(44);
       // 每个中心点都应命中自身，避免窄屏相邻热区覆盖。
       expect(await button.evaluate(b=>{const r=b.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b;})).toBe(true);
-      await button.click();
+      await expect(button).toHaveCSS('touch-action','manipulation');
+      if(testInfo.project.use.hasTouch)await button.tap();else await button.click();
       await expect(button).toHaveAttribute('aria-pressed','true');
       await expect(button).toHaveCSS('border-top-style','solid');
       await expect(panel).toHaveText(node.label+' · '+node.evidence);
@@ -120,6 +121,7 @@ test('摄影变换与空间热区共享坐标，连续相位及反向回看不�
         // 字幕属于固定阅读层，不随摄影缩放；保留完整边界、历史事实及可读尺寸。
         const caption=root.locator('[data-phase-frame]:visible [data-chronology-caption]');
         await expect(caption).toHaveCount(1);
+        await expect(caption).toHaveAttribute('font-size','12');
         await expect(world.locator('[data-chronology-caption]')).toHaveCount(0);
         const labels=await caption.locator('text').evaluateAll(nodes=>nodes.map(node=>{
           const svg=node.ownerSVGElement,box=node.getBBox(),matrix=node.getCTM();

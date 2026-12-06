@@ -50,8 +50,15 @@ test('离屏、页面挂起、减少动效及空间观察均撤销播放且不�
   await expect(play).toBeDisabled();await expect(play).toHaveText('播放');
   await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
   await expect(play).toBeEnabled();await expect(play).toHaveText('播放');
-  await slider.fill('0.75');await play.click();await page.emulateMedia({reducedMotion:'reduce'});
+  await slider.fill('0.75');await expect(slider).toHaveValue('0.75');
+  await play.scrollIntoViewIfNeeded();await expect(play).toBeEnabled();
+  // 暂停导演时钟后启动播放，保证切换系统动效偏好前不会跨越历史事件边界。
+  const now=await page.evaluate(()=>Date.now());
+  await page.clock.pauseAt(new Date(now+1000));
+  await play.dispatchEvent('click');await expect(play).toHaveText('暂停');
+  await page.emulateMedia({reducedMotion:'reduce'});
   await expect(play).toBeDisabled();await expect(play).toHaveText('播放');await expect(slider).toHaveValue('0');
+  await page.clock.runFor(500);await expect(slider).toHaveValue('0');
   await page.emulateMedia({reducedMotion:'no-preference'});await expect(play).toBeEnabled();await expect(play).toHaveText('播放');
 });
 
