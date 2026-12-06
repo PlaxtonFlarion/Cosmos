@@ -8,3 +8,11 @@ export function narrativeProgress(progress: number, count: number) {
   const blend = fraction * fraction * (3 - 2 * fraction);
   return { index, stageIndex: Math.round(position), mix: (from: number, to: number) => from + (to - from) * blend };
 }
+
+/** 固定身份的相邻关键帧：共用原有插值曲线，不复制几何或预设。
+ * 回调只读取两个相邻关键帧，静态构建与浏览器端共享同一映射。
+ */
+export function sampleNarrativeTrack<S extends string,T>(stages:readonly S[],read:(stage:S,index:number)=>T,progress:number){
+  const {index,stageIndex,mix}=narrativeProgress(progress,stages.length);
+  return {stage:stages[stageIndex],a:read(stages[index],index),b:read(stages[index+1],index+1),mix};
+}

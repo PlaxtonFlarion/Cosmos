@@ -1,4 +1,8 @@
 import {test} from 'node:test';
+import {sampleNarrativeTrack,narrativeProgress} from '../src/engine/narrative-progress.ts';
+import {timePresets,timeFieldStages,timeFieldAt,timeSlices} from '../src/engine/time-field.ts';
+import {mindPresets,mindFieldStages,mindFieldAt} from '../src/engine/mind-field.ts';
+import {connectionPresets,connectionStages,connectionFieldAt,connectionField} from '../src/engine/connection-field.ts';
 import assert from 'node:assert/strict';
 import {gravityKeyframes,gravityFieldAt} from '../src/engine/gravity-field.ts';
 import {lightKeyframes,lightFieldAt} from '../src/engine/light-field.ts';
@@ -25,5 +29,38 @@ test('两个轻量客户端场景不再直接依赖构建端场域生成器',()=
     const source=readFileSync(new URL('../src/engine/scenes/'+field+'-field.ts',import.meta.url),'utf8');
     assert.ok(source.includes('../narrative-keyframes.ts'));
     assert.ok(!source.includes('../'+field+'-field.ts'));
+  }
+});
+
+test('共享相邻关键帧映射精确保持阶段身份、取样顺序及原有插值',()=>{
+  for(const stages of [timeFieldStages,mindFieldStages,connectionStages]){
+    for(const phase of [NaN,-Infinity,Infinity,-1,2,...Array.from({length:1001},(_,i)=>i/1000)]){
+      const expected=narrativeProgress(phase,stages.length);
+      const reads=[];
+      const actual=sampleNarrativeTrack(stages,(key,index)=>{reads.push(index);return key},phase);
+      assert.deepEqual(reads,[expected.index,expected.index+1]);
+      assert.equal(actual.stage,stages[expected.stageIndex]);
+      assert.equal(actual.a,stages[expected.index]);
+      assert.equal(actual.b,stages[expected.index+1]);
+      assert.equal(actual.mix(-1.25,3.75),expected.mix(-1.25,3.75));
+    }
+  }
+});
+test('时间、概率与连接三类场域保留原有独立预设和连续数值',()=>{
+  for(let i=0;i<=1000;i++){
+    const phase=i/1000,{index,stageIndex,mix}=narrativeProgress(phase,4);
+    const ta=timePresets[timeFieldStages[index]],tb=timePresets[timeFieldStages[index+1]],tf=timeFieldAt(phase);
+    const cursor=mix(ta.cursor,tb.cursor),left=Math.min(Math.floor(cursor),timeSlices.length-2),local=cursor-left;
+    assert.equal(tf.stage,timeFieldStages[stageIndex]);
+    assert.deepEqual(tf.slices,timeSlices.map((point,j)=>({...point,opacity:mix(ta.slices[j],tb.slices[j])})));
+    assert.deepEqual(tf.cursor,{x:timeSlices[left].x+(timeSlices[left+1].x-timeSlices[left].x)*local,y:timeSlices[left].y+(timeSlices[left+1].y-timeSlices[left].y)*local});
+    assert.equal(tf.trace,mix(ta.trace,tb.trace));
+    const ma=mindPresets[mindFieldStages[index]],mb=mindPresets[mindFieldStages[index+1]],mf=mindFieldAt(phase);
+    assert.equal(mf.stage,mindFieldStages[stageIndex]);
+    for(const key of Object.keys(ma))assert.equal(mf[key],mix(ma[key],mb[key]));
+    const ca=connectionPresets[connectionStages[index]],cb=connectionPresets[connectionStages[index+1]],cf=connectionFieldAt(phase);
+    assert.equal(cf.stage,connectionStages[stageIndex]);
+    assert.deepEqual(cf.links.map(link=>link.reach),ca.map((reach,j)=>mix(reach,cb[j])));
+    if(i===0||i===1000)assert.deepEqual(cf,connectionField(connectionStages[stageIndex]));
   }
 });

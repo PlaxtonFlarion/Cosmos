@@ -1,4 +1,4 @@
-import { narrativeProgress } from './narrative-progress.ts';
+import { sampleNarrativeTrack } from './narrative-progress.ts';
 
 /** 星辰之间的信号与分支仅为艺术隐喻，不代表实际代理的决策。 */
 export const mindPresets = {
@@ -12,13 +12,10 @@ export const mindFieldStages = Object.keys(mindPresets) as MindStage[];
 export function mindField(stage: MindStage) {
   return { stage, ...mindPresets[stage] };
 }
-const frames = mindFieldStages.map(mindField);
 export function mindFieldAt(progress: number) {
-  const { index, stageIndex, mix } = narrativeProgress(progress, frames.length);
-  const a = frames[index];
-  const b = frames[index + 1];
+  const {stage,a,b,mix}=sampleNarrativeTrack(mindFieldStages,key=>mindPresets[key],progress);
   return {
-    stage: mindFieldStages[stageIndex],
+    stage,
     signals: mix(a.signals, b.signals),
     branches: mix(a.branches, b.branches),
     selected: mix(a.selected, b.selected),

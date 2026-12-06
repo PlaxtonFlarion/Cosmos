@@ -1,4 +1,4 @@
-import { narrativeProgress } from './narrative-progress.ts';
+import { sampleNarrativeTrack } from './narrative-progress.ts';
 
 /** 群星之间的通路为艺术隐喻，不表示实际设备拓扑。 */
 export const connectionStars = [
@@ -40,10 +40,8 @@ export function connectionField(stage: ConnectionStage) {
   return { stage, links: connectionPresets[stage].map((reach, i) => linkFrame(i, reach)) };
 }
 export function connectionFieldAt(progress: number) {
-  const { index, stageIndex, mix } = narrativeProgress(progress, connectionStages.length);
-  const a = connectionPresets[connectionStages[index]];
-  const b = connectionPresets[connectionStages[index + 1]];
-  return { stage: connectionStages[stageIndex], links: a.map((reach, i) => linkFrame(i, mix(reach, b[i]))) };
+  const {stage,a,b,mix}=sampleNarrativeTrack(connectionStages,key=>connectionPresets[key],progress);
+  return { stage, links: a.map((reach, i) => linkFrame(i, mix(reach, b[i]))) };
 }
 
 /** 星域收到信号时逐渐亮起；仅源星响应发出的通路。 */

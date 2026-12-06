@@ -1,4 +1,4 @@
-import {narrativeProgress} from './narrative-progress.ts';
+import {sampleNarrativeTrack} from './narrative-progress.ts';
 
 export type GravityKeyframe={
   particles:{x:number;y:number;r:number;opacity:number}[];
@@ -21,12 +21,9 @@ export const spaceEdges = Array.from({ length: columns * rows }, (_, i) => [
 ]).flat();
 
 export function interpolateGravity<S extends string>(track:SceneKeyframes<GravityKeyframe,S>,progress:number) {
-  const {stages,frames:keyframes}=track;
-  const { index, stageIndex, mix } = narrativeProgress(progress, keyframes.length);
-  const a = keyframes[index];
-  const b = keyframes[index + 1];
+  const {stage,a,b,mix}=sampleNarrativeTrack(track.stages,(_,i)=>track.frames[i],progress);
   return {
-    stage: stages[stageIndex],
+    stage,
     particles: a.particles.map((p, i) => ({
       x: mix(p.x, b.particles[i].x), y: mix(p.y, b.particles[i].y),
       r: p.r, opacity: p.opacity,
@@ -55,12 +52,9 @@ export function gravityDiskTransform(frame: { diskRx: number; diskRy: number; ti
 }
 
 export function interpolateLight<S extends string>(track:SceneKeyframes<LightKeyframe,S>,progress:number) {
-  const {stages,frames:frames}=track;
-  const { index, stageIndex, mix } = narrativeProgress(progress, frames.length);
-  const a = frames[index];
-  const b = frames[index + 1];
+  const {stage,a,b,mix}=sampleNarrativeTrack(track.stages,(_,i)=>track.frames[i],progress);
   return {
-    stage: stages[stageIndex],
+    stage,
     energy: mix(a.energy, b.energy),
     beamEnd: mix(a.beamEnd, b.beamEnd),
     detectorOpacity: mix(a.detectorOpacity, b.detectorOpacity),
@@ -90,12 +84,9 @@ export function lightOptics(frame: { beamEnd: number; energy: number; detectorOp
 }
 
 export function interpolateSpace<S extends string>(track:SceneKeyframes<SpaceKeyframe,S>,progress:number) {
-  const {stages,frames:frames}=track;
-  const { index, stageIndex, mix } = narrativeProgress(progress, frames.length);
-  const a = frames[index];
-  const b = frames[index + 1];
+  const {stage,a,b,mix}=sampleNarrativeTrack(track.stages,(_,i)=>track.frames[i],progress);
   return {
-    stage: stages[stageIndex],
+    stage,
     nodes: a.nodes.map((node, i) => ({ x: mix(node.x, b.nodes[i].x), y: mix(node.y, b.nodes[i].y) })),
     weave: mix(a.weave, b.weave),
   };
