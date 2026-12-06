@@ -11,7 +11,14 @@ const active=s.turns.find(t=>t.id===s.gate);
 const t1=s.turns.find(t=>t.id==='T1');
 const phase=t1?.phase;
 const phases=['queued','running','interrupting','terminal'] as const;
-const positions=[[58,86],[144,40],[228,86],[144,142]] as const;
+const positions=[[94,86],[180,40],[264,86],[180,142]] as const;
+// 图面包含 transition 允许的四条有向路径；当前案例只强调实际发生的迁移。
+const transitions=[
+  ['queued-running','M114 75L160 51m-9 0l9 0-5 8'],
+  ['running-interrupting','M200 51L244 75m-5-8l5 8-9 0'],
+  ['interrupting-terminal','M244 99L199 129m9-1l-9 1 4-8'],
+  ['running-terminal','M166 58Q132 91 165 124m-10-2l10 2-2-10'],
+] as const;
 const edge=(on:boolean)=>on?'engineering-edge is-active':'engineering-edge';
 ---
 <svg viewBox="0 0 360 204" width="100%" role="img" data-genesis-visual={kind} data-authority-visual={kind} aria-label={c.title+'；'+c.outcome+'；执行门 '+(s.gate??'空闲')+'；队列 '+(s.queue.join('、')||'空')+'；观察 '+(s.connected?'连接':'断开')}>
@@ -49,9 +56,9 @@ const edge=(on:boolean)=>on?'engineering-edge is-active':'engineering-edge';
     {s.connected?<path d="M154 87H206" class={edge(true)}/>:<g fill="none" stroke={warn}><path d="M154 87H172M188 87H206" stroke-dasharray="2 4"/><path d="M172 79L184 95M184 79L172 95" stroke-width="2"/></g>}
     <text x="180" y="151" fill={light} text-anchor="middle" font-size="12" data-reading-label>观察连接与远端生命周期独立</text>
   </>:kind==='state-machine'?<>
-    <path d="M77 76L122 50M166 50L206 76M217 104L164 132" fill="none" stroke={dim} stroke-width="2"/>
-    {phases.map((p,i)=><g transform={`translate(${positions[i][0]+36} ${positions[i][1]})`}><circle r="23" fill="#111e30" stroke={phase===p?light:dim} stroke-width={phase===p?2:1}/><text y="4" fill="white" text-anchor="middle" font-size="10">{phaseLabels[p]}</text></g>)}
-    {index===3&&<g stroke={warn} fill="none"><path d="M180 118V64" stroke-dasharray="3 5"/><path d="M174 86L186 98M186 86L174 98" stroke-width="2"/></g>}
+    {transitions.map(([id,d],i)=><path data-state-transition={id} data-transition-active={String(!rejected&&index===i)} d={d} fill="none" stroke={!rejected&&index===i?light:dim} stroke-width={!rejected&&index===i?2:1.2} stroke-linecap="round" stroke-linejoin="round"/>)}
+    {rejected&&<g data-rejected-transition="terminal-running" stroke={warn} fill="none"><path d="M195 124Q230 91 195 58" stroke-dasharray="3 5"/><path d="M207 85L219 97M219 85L207 97" stroke-width="2"/></g>}
+    {phases.map((p,i)=><g data-state-node={p} data-current-state={String(phase===p)} transform={`translate(${positions[i][0]} ${positions[i][1]})`}><circle r="23" fill="#111e30" stroke={phase===p?light:dim} stroke-width={phase===p?2:1}/>{p==='terminal'&&<circle r="19" fill="none" stroke={phase===p?light:dim}/>}<text y="4" fill="white" text-anchor="middle" font-size="10">{phaseLabels[p]}</text></g>)} 
     <text x="180" y="175" fill={light} text-anchor="middle" font-size="12" data-reading-label>T1 · {phase?phaseLabels[phase]:'无记录'} · 终态不可复活</text>
   </>:kind==='terminal-gate'?<>
     <path d="M58 87H302" stroke={dim} stroke-dasharray="2 4"/>

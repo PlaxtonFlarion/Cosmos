@@ -16,6 +16,15 @@ test.describe('鲜活知识场景统一契约',()=>{
       await expect(lab.locator('[data-scene-case]:visible')).toHaveCount(1);
       await expect(panel.locator('[data-genesis-visual]')).toHaveAttribute('data-genesis-visual',kind);
       await expect(panel.locator('[data-genesis-outcome]')).toHaveText(c.outcome);
+      if(kind==='state-machine'){
+        const svg=panel.locator('[data-genesis-visual]');
+        expect(await svg.locator('[data-state-transition]').evaluateAll(nodes=>nodes.map(n=>n.dataset.stateTransition))).toEqual(['queued-running','running-interrupting','interrupting-terminal','running-terminal']);
+        const active=svg.locator('[data-transition-active="true"]');
+        await expect(active).toHaveCount(i===3?0:1);
+        if(i!==3)await expect(active).toHaveAttribute('data-state-transition',['queued-running','running-interrupting','interrupting-terminal'][i]);
+        await expect(svg.locator('[data-rejected-transition="terminal-running"]')).toHaveCount(i===3?1:0);
+        await expect(svg.locator('[data-current-state="true"]')).toHaveAttribute('data-state-node',c.state.turns.find(turn=>turn.id==='T1').phase);
+      }
       await expect(panel.locator('[data-genesis-turns]')).toHaveText(String(c.state.turns.length));
       await expect(panel.locator('[data-genesis-gate]')).toHaveText(c.state.gate??'空闲');
       await expect(panel.locator('[data-genesis-queue]')).toHaveText(c.state.queue.join(' → ')||'空');
