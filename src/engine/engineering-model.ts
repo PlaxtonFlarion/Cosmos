@@ -23,14 +23,14 @@ const sandboxRanges={
 } as const;
 const range=([min,max,step,initial]:readonly number[])=>({min,max,step,initial});
 /** 页面标签与选项不参与纯参数归一化；数字边界维持单一来源。 */
-export const sandboxControls: Record<LabId,readonly [Knob,Knob]> = {
+export const sandboxControls: Record<LabId,readonly [Knob,Knob]> = /* @__PURE__ */ (() => ({
   appserver:[{label:'首次响应',...range(sandboxRanges.appserver[0]),unit:'',choices:['正常确认','提交后丢失']},{label:'重试策略',...range(sandboxRanges.appserver[1]),unit:'',choices:['核对账本','朴素重复执行']}],
   memrix:[{label:'每周期释放量',...range(sandboxRanges.memrix[0]),unit:' MiB'},{label:'每周期额外缓存',...range(sandboxRanges.memrix[1]),unit:' MiB'}],
   framix:[{label:'实际恒定帧率',...range(sandboxRanges.framix[0]),unit:' fps'},{label:'每 N 帧缺失一帧（0 为不缺失）',...range(sandboxRanges.framix[1]),unit:' 帧'}],
   fabric:[{label:'资源预算',...range(sandboxRanges.fabric[0]),unit:' 单位'},{label:'余弦相似度阈值',...range(sandboxRanges.fabric[1]),unit:'%'}],
   mind:[{label:'前六步写入权限',...range(sandboxRanges.mind[0]),unit:'',choices:['仅只读','明确授权写入']},{label:'撤销授权前允许检查的步数（12 为不撤销）',...range(sandboxRanges.mind[1]),unit:' 步'}],
   aether:[{label:'并行设备数量',...range(sandboxRanges.aether[0]),unit:' 台'},{label:'设备失效时刻',...range(sandboxRanges.aether[1]),unit:'',choices:['无故障',...Array.from({length:11},(_,i)=>'第 '+(i+2)+' 步')]}],
-};
+}))();
 export function normalizeSandbox(id:LabId,values:SandboxParameters):SandboxParameters {
   const [a,b]=sandboxRanges[id].map(([min,max,step,initial],i)=>{
     const v=Number.isFinite(values[i])?values[i]:initial;

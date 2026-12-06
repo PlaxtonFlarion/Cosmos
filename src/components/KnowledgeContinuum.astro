@@ -12,15 +12,18 @@ const nodes=history.map(({frame,focus})=>spatialNodes(frame,focus));
 const indices=new Map(nodes[0].map(node=>[node.id,spatialEvidenceIndices(history,node.id)]));
 // 每帧提前计算观察文本和关联事件摘要，客户端不再重复推导证据。
 const related=nodes[0].map(node=>indices.get(node.id)!);
-const evidence=nodes.map((items,i)=>items.map((node,j)=>[
+const initialEvidence='选择图面节点，观察当前历史帧的证据。';
+// 空选择使用索引 0；其余记录与原生按钮值一一对应。
+const evidence=nodes.map((items,i)=>[[initialEvidence,'',[]],...items.map((node,j)=>[
   node.label+' · '+node.evidence,
   '关联历史事件 '+related[j].length+' / '+frames.length+' · '+(related[j].includes(i)?'当前事件相关':'当前事件不在关联索引中'),
-]));
+  related[j],
+])]);
 const anchors=spatialAnchors(frames[0].projection.kind);
 const bend={'durable-turn':-104,outbox:104,'effect-ledger':-152}[kind];
 const point=(t:number)=>56+bend*t*(1-t);
 ---
-<section class="engineering-stage" data-knowledge-phase={kind} aria-labelledby={'phase-'+kind}>
+<section id="phase-root" class="engineering-stage" data-knowledge-phase={kind} aria-labelledby={'phase-'+kind}>
   <header><p class="eyebrow">CONTINUOUS DYNAMICS / REPLAY</p><h3 id={'phase-'+kind}>连续证据时间轴</h3><p>沿同一合法路径往返观察。游标沿各章专属曲线连续移动；事实保持最近已完成事件的状态，回看不是撤销执行。</p></header>
   <svg viewBox="0 0 360 140" width="100%" role="img" aria-label="连续观察位置；刻度代表离散事件边界，非实际运行耗时">
     <g aria-hidden="true" fill="none" stroke="#617b9d" stroke-opacity=".24"><ellipse cx="180" cy="56" rx="164" ry="48"/><ellipse cx="180" cy="56" rx="154" ry="40" stroke-dasharray="2 6"/>{frames.map((_,i)=><path d={`M${24+312*i/max} ${point(i/max)}V96`} stroke-dasharray="2 5"/>)}</g>
@@ -37,18 +40,20 @@ const point=(t:number)=>56+bend*t*(1-t);
     <div class="engineering-transport" aria-label="直接定位事件">{frames.map((frame,i)=><button type="button" class="action" style="color:inherit;padding-inline:12px" name="seek" value={i} data-phase-seek={i} aria-label={(i+1)+' · '+changes[i].label+'：'+frame.title}>{i+1} · {changes[i].label}</button>)}</div>
   </div>
   <div style="position:relative">
+  <div id="phase-frames">
   {frames.map((frame,i)=><div data-spatial-evidence={JSON.stringify(evidence[i])} data-phase-frame={frame.id} data-phase-label={frame.title+' · '+frame.facts} hidden={i!==0}><ChronologyVisual frame={frame} change={changes[i]} ordinal={i+1} total={frames.length}/><p><strong>{frame.title}</strong> · <span data-phase-facts>{frame.facts}</span></p><p>{frame.note}</p></div>)}
-    <div data-spatial-controls hidden style="position:absolute;inset:0 0 auto;aspect-ratio:360/220;pointer-events:none" role="group" aria-label="选择空间观察节点">
-      {nodes[0].map((node,j)=>{const [x,y]=anchors[node.id]!;return <button type="button" data-spatial-node={node.id} data-evidence-indices={JSON.stringify(indices.get(node.id))} name="observe" value={j} aria-label={node.label} aria-pressed="false" title={node.label} style={`position:absolute;left:${x/360*100}%;top:${y/220*100}%;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;min-width:44px;min-height:44px;pointer-events:auto;border-radius:50%;border:1px dashed #819abb;background:transparent;color:inherit;cursor:pointer`}/>;})}
+    </div>
+    <div id="spatial-nodes" data-spatial-controls hidden style="position:absolute;inset:0 0 auto;aspect-ratio:360/220;pointer-events:none" role="group" aria-label="选择空间观察节点">
+      {nodes[0].map((node,j)=>{const [x,y]=anchors[node.id]!;return <button type="button" data-spatial-node={node.id} name="observe" value={j+1} aria-label={node.label} aria-pressed="false" title={node.label} style={`position:absolute;left:${x/360*100}%;top:${y/220*100}%;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;min-width:44px;min-height:44px;pointer-events:auto;border-radius:50%;border:1px dashed #819abb;background:transparent;color:inherit;cursor:pointer`}/>;})}
     </div>
   </div>
-  <div data-spatial-panel hidden>
-    <p data-spatial-feedback role="status">选择图面节点，观察当前历史帧的证据。</p>
-    <div data-spatial-navigation hidden>
-      <p data-spatial-summary>关联历史事件</p>
+  <div id="spatial-panel" data-spatial-panel hidden>
+    <p id="spatial-feedback" data-spatial-feedback role="status">{initialEvidence}</p>
+    <div id="spatial-navigation" data-spatial-navigation hidden>
+      <p id="spatial-summary" data-spatial-summary>关联历史事件</p>
       <div class="engineering-transport" role="group" aria-label="关联历史事件">{frames.map((frame,i)=><button type="button" hidden class="action" data-spatial-seek={i} name="seek" value={i} style="color:inherit;min-height:44px;min-width:44px" aria-label={(i+1)+' · '+changes[i].label+'：'+frame.title}>{i+1} · {changes[i].label}</button>)}</div>
     </div>
-    <button type="button" class="action" data-spatial-clear name="clear" style="color:inherit;min-height:44px">清除观察选择</button>
+    <button type="button" class="action" data-spatial-clear name="observe" value="" style="color:inherit;min-height:44px">清除观察选择</button>
   </div>
   <p class="engineering-notice">关闭脚本时保留首帧及上方全部原生事件切面；减少动效时按整数事件步进。事件按钮可直接定位已完成事实，图面与游标同步；选择空间节点后，可沿关联历史事件追溯证据，观察选择本身不改变历史事实。图中信号表示本事件相对上一事件的历史变化，不代表再次执行。没有自动播放，也不向真实服务发送请求。</p>
 </section>
