@@ -40,7 +40,7 @@
   :is(.scale-mark,.chapter-art)[data-motion-art][data-motion-ready]>.brand-symbol{--symbol-phase:var(--motion-phase,.6);transform:perspective(600px) translateY(calc(var(--motion-travel)*var(--motion-depth))) rotateX(calc(var(--motion-travel)*var(--motion-pitch) - var(--motion-y)*13deg)) rotateY(calc(var(--motion-travel)*var(--motion-yaw) + var(--motion-x)*20deg)) rotateZ(calc(var(--motion-travel)*var(--motion-roll))) scale(var(--motion-scale));transition:none;}
   [data-motion-art][data-motion-ready] .brand-body{transition:none;transform:none;}
   :is(.scale-mark,.chapter-art)[data-motion-art][data-motion-ready]::before{transform:translate(calc(var(--motion-x)*-6px),calc(var(--motion-y)*-4px)) rotate(calc(-24deg + var(--motion-travel)*24deg)) scaleY(.7);}
-  [data-motion-art][data-motion-ready] .scale-orbit{transform:rotate(calc(var(--motion-travel)*42deg + var(--motion-x)*12deg)) scaleX(calc(.88 + var(--motion-phase)*.12));}
+  [data-portal-scale=macrocosm] [data-motion-ready] .scale-orbit{transform:rotate(calc(var(--motion-travel)*42deg + var(--motion-x)*12deg)) scaleX(calc(.88 + var(--motion-phase)*.12));}
   [data-motion-art][data-motion-ready] .scale-horizon{transform:translateY(calc(var(--motion-travel)*-12px)) rotate(calc(-12deg + var(--motion-travel)*16deg));}
   .chapter:focus-visible :is(.scale-mark,.chapter-art)[data-motion-art][data-motion-ready]>.brand-symbol,.scale-portal:focus-within :is(.scale-mark,.chapter-art)[data-motion-art][data-motion-ready]>.brand-symbol{--symbol-phase:.94;}
   .action:active{transform:scale(.98);}

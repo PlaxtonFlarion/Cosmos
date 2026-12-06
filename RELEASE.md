@@ -74,6 +74,8 @@ World Atmosphere V.2 · Material Depth：V.1 [实际预算](https://github.com/P
 
 World Atmosphere V.3 · Ambient Fields：V.1 [发布证据](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47689116344/artifacts/16004711083) 18 份布局档案共 216 组合，差异、跨尺度与往返均无超限；审阅 24 张门户光学截图。V.2 [实测预算](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47689469981/artifacts/16003738367) 30,595 / 148,874 / 12,261 / 24,053 B，普通及安全候选四项通过；最大 HTML 较 V.1 增 56 B，不能以渐变数量减少代替实测传输收益。此轮宏观页底色世界墨色混合由 40% 降为 32%，将门户光晕集中于标识附近（26% 中心、58% 衰减边缘，复用 17% 世界 trace），增强深空背景与局部光晕对比。微观门户纸色、校准纹理及全部布局属性不变。增加四宽度三引擎实际六套宏观光晕唯一性与微观纸色隔离断言，原坐标门禁不变。V.2 发布审计、完整回归及 V.3 独立构建、人工对比度仍待验收。
 
+World Atmosphere V.4 · Visual Continuity：V.2 发布审计通过（[证据](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47689469981/artifacts/16005005258)），V.3 普通及安全候选四项预算通过。检查发现微观方形校准框沿用宏观圆环的滚动旋转，混淆参考系与被观察实体。本轮将轨道旋转限定在宏观门户，微观校准框保持静止，内部标识仍响应原滚动/指针姿态，原生链接、尺寸与文字布局不变。新增动效/减少动效切换及 0、660、1000、1001 叙事相位真实双向导航测试；叙事 URL 相位与局部观察姿态是不同契约，不强行混用。无新增生产 JS、无预算放宽；V.3 发布审计及 V.4 最新回归、人工对比度仍待验收。
+
 ## 自动化验收
 
 - [ ] 最新 main 完整 CI 通过（包含新发布审计任务）。

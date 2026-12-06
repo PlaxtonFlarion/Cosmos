@@ -44,3 +44,40 @@ test('双尺度共享门户保留即时链接，不依赖动效完成',async({pa
   await portal.locator('a.action').click();
   await expect(page).toHaveURL(/\/macrocosm\/memrix\/$/);
 });
+
+test('宏观轨道响应观察，微观校准框保持固定参考坐标',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  for(const mode of ['macrocosm','microcosm']){
+    await page.goto('/'+mode+'/memrix/');
+    const art=page.locator('.scale-mark');
+    await art.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await expect(art).toHaveAttribute('data-motion-ready','');
+    const rim=art.locator('.scale-orbit');
+    if(mode==='microcosm')await expect(rim).toHaveCSS('transform','none');
+    else await expect(rim).not.toHaveCSS('transform','none');
+    const before=await art.evaluate(el=>el.style.getPropertyValue('--motion-phase'));
+    await page.evaluate(()=>scrollBy({top:120,behavior:'instant'}));
+    await expect.poll(()=>art.evaluate(el=>el.style.getPropertyValue('--motion-phase'))).not.toBe(before);
+    await expect(art.locator('.brand-symbol')).not.toHaveCSS('transform','none');
+    if(mode==='microcosm')await expect(rim).toHaveCSS('transform','none');
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await expect(rim).toHaveCSS('transform','none');
+    await expect(art.locator('.brand-symbol')).toHaveCSS('transform','none');
+    await page.emulateMedia({reducedMotion:'no-preference'});
+  }
+});
+
+test('叙事相位跨尺度往返保留零值和端点，非法值不接管入口',async({page})=>{
+  for(const token of ['0','660','1000','1001']){
+    await page.goto('/macrocosm/memrix/?phase='+token);
+    const action=page.getByRole('navigation',{name:'尺度跃迁'}).locator('a.action');
+    const valid=token!=='1001';
+    if(valid)await expect(action).toHaveAttribute('data-phase-ready',token);
+    else await expect(action).not.toHaveAttribute('data-phase-ready',/./);
+    await action.click();
+    await expect(page).toHaveURL(valid?'/microcosm/memrix/?phase='+token:'/microcosm/memrix/');
+    if(valid)await expect(action).toHaveAttribute('data-phase-ready',token);
+    await action.click();
+    await expect(page).toHaveURL(valid?'/macrocosm/memrix/?phase='+token:'/macrocosm/memrix/');
+  }
+});
