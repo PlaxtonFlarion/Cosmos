@@ -8,6 +8,7 @@ uniform float uReveal;
 uniform float uFocus;
 uniform float uDetail;
 uniform vec3 uTrace;
+uniform float uLens;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+vec2(13.1,7.7);a*=.5;}return v;}
@@ -54,7 +55,8 @@ float traceSegment(vec2 uv,vec2 a,vec2 b,float progress,float aspect){
   float t=clamp(dot(p,v)/max(dot(v,v),.000001),0.,1.);
   float d=length(p-v*t);
   float aa=1./uSize.y;
-  float head=1.-smoothstep(max(0.,progress-.10),progress,t);
+  // 柔化前缘延伸至目标点，满相位时端点完整连接，不在星核前留下暗缝。
+  float head=(1.-smoothstep(progress,progress+.08,t))*smoothstep(0.,.08,progress);
   float line=1.-smoothstep(.2*aa,1.15*aa,d);
   return head*(line+.15*exp(-d*d*36000.));
 }
@@ -75,6 +77,13 @@ float constellation(vec2 uv,float aspect){
   float second=traceSegment(uv,b,c,max(0.,2.*uTrace.y-1.),aspect);
   return uTrace.z*max(first,second);
 }
+// 局部解析折射：采用紧支撑的径向采样偏移，不求解真实广义相对论透镜。
+// 核心无奇点，外边界位移及一阶变化归零；星域信标和地平线不参与折射。
+vec2 gravityBend(vec2 delta,float strength){
+  float r=length(delta);
+  float envelope=1.-smoothstep(.035,.18,r);
+  return delta*(.022*strength*envelope/(r+.035));
+}
 void main(){
   vec2 uv=gl_FragCoord.xy/uSize;float aspect=uSize.x/uSize.y;
   vec2 p=(uv-vec2(.5,.5))*vec2(aspect,1.);
@@ -84,6 +93,13 @@ void main(){
   float x=.5+(uv.x-.5)*uSize.x/(1440.*cover);
   float horizon=(85.+290.*x*(1.-x))*cover/uSize.y;
   float height=uv.y-horizon;
+  vec2 shield=(uv-vec2(.5,.52))/vec2(.34,.31);
+  float safe=1.-.88*exp(-dot(shield,shield));
+  float detail=smoothstep(.45,.95,uDetail);
+  // 与金色主星共享观察坐标；使用等比例物理坐标避免宽屏与窄屏扭曲。
+  vec2 lensDelta=(uv-beaconPosition(vec2(.39,.89),2.2))*vec2(aspect,1.);
+  float lensStrength=uLens*reveal(1.2,4.8,0.)*(.65+.35*detail)*safe;
+  vec2 bend=gravityBend(lensDelta,lensStrength)*uSize.y/(900.*cover);
   vec3 night=vec3(.025,.04,.075);
   vec3 dusk=vec3(.20,.23,.33);
   vec3 color=mix(dusk,night,smoothstep(0.,.65,height));
@@ -92,7 +108,7 @@ void main(){
   color+=vec3(.28,.17,.11)*glow;
   // 星云沿静态素材的斜向光带展开，保持参考画布裁切一致。
   vec2 ref=vec2((x-.5)*1.6,uv.y*uSize.y/(900.*cover)-.5);
-  vec2 q=ref-vec2(.28,.233)+uLook*.014;
+  vec2 q=ref-vec2(.28,.233)+uLook*.014+bend*.32;
   vec2 lane=vec2(.92*q.x+.39*q.y,-.39*q.x+.92*q.y);
   // 保留两次 FBM 采样，以宽光晕、细尘带和暗隙塑造层次。
   // 低频密度改变高频采样坐标，形成内部剪切、褶皱与层间呼吸，而非整片平移。
@@ -110,7 +126,6 @@ void main(){
   float strand=(band+.028)*14.;
   float filament=pow(max(0.,ridge),5.)*exp(-strand*strand);
   float cavity=smoothstep(.24,.60,haze)*(1.-.78*gap);
-  float detail=smoothstep(.45,.95,uDetail);
   float cloudArrival=reveal(.2,3.1,.4*clamp(lane.x+.5,0.,1.));
   float filamentArrival=reveal(.8,3.8,.35*dust);
   // 以现有密度采样细分暖冷光带，无额外 FBM 或纹理请求。
@@ -119,17 +134,15 @@ void main(){
   vec2 focusDelta=(uv-(.5+.5*uLook))*vec2(aspect,1.);
   // 观察仅增强已有密度和光学细节，不绘制跟随指针的实体光圈。
   float observation=uFocus*exp(-dot(focusDelta,focusDelta)*13.);
-  vec2 shield=(uv-vec2(.5,.52))/vec2(.34,.31);
-  float safe=1.-.88*exp(-dot(shield,shield));
   float response=observation*safe;
   float breath=.96+.04*sin(uTime*.13+lane.x*2.5+haze*4.);
   color+=envelope*(cloudTint*broad*mix(.22,1.,cloudArrival)+filamentTint*core*cavity*filamentArrival*breath);
   color+=safe*envelope*filamentArrival*vec3(.18,.16,.19)*filament*(.12+.24*detail)*(1.+.45*response);
   // 星野基底固定，视差与周期性漂移按深度递增；地平线不跟随观察输入。
   vec2 drift=vec2(sin(uTime*.025),cos(uTime*.019)-1.);
-  float farStars=stars(ref+vec2(3.,5.)+uLook*.006,154.);
-  float midStars=stars(ref+uLook*.018+drift*.006,78.);
-  float nearStars=stars(ref+vec2(7.,9.)+uLook*.036+drift*.014,39.);
+  float farStars=stars(ref+vec2(3.,5.)+uLook*.006+bend,154.);
+  float midStars=stars(ref+uLook*.018+drift*.006+bend*.48,78.);
+  float nearStars=stars(ref+vec2(7.,9.)+uLook*.036+drift*.014+bend*.12,39.);
   float extinction=smoothstep(.035,.29,height);
   float shimmer=.94+.06*sin(uTime*.65+hash(floor(ref*39.))*6.28);
   float delay=.38*clamp(uv.x+.3*(1.-uv.y),0.,1.);
@@ -159,6 +172,12 @@ void main(){
   // 中央正文保持安静，瞬息光路只在天顶及左右外围显现。
   float perimeter=max(smoothstep(.72,.83,uv.y),smoothstep(.24,.38,abs(ax)));
   color+=extinction*safe*perimeter*constellation(uv,aspect)*vec3(.26,.37,.52)*(.12+.08*detail+.04*response);
+  // 不闭合的淡金折射弧只在主星外围若隐若现；不覆盖正文或地平线。
+  float lensR=length(lensDelta);
+  float rim=(lensR-.052)*95.;
+  float angleWeight=smoothstep(.15,.85,abs(dot(lensDelta,vec2(.89,.45)))/max(lensR,.001));
+  float arcLight=exp(-rim*rim)*angleWeight*(1.-smoothstep(.08,.18,lensR));
+  color+=extinction*lensStrength*detail*vec3(.22,.18,.14)*arcLight*.10;
   float ground=smoothstep(-.003,.001,height);
   vec3 earth=mix(vec3(.009,.014,.026),vec3(.04,.055,.08),smoothstep(-.14,0.,height));
   color=mix(earth,color,ground);

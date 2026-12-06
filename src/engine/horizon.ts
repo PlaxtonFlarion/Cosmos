@@ -24,7 +24,7 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
   const scene = new Scene();
   const camera = new OrthographicCamera(-1,1,1,-1,0,2);
   camera.position.z = 1;
-  const uniforms = {uSize:{value:new Vector2(1,1)},uTime:{value:0},uLook:{value:new Vector2()},uReveal:{value:0},uFocus:{value:0},uDetail:{value:quality.detail},uTrace:{value:new Vector3()}};
+  const uniforms = {uSize:{value:new Vector2(1,1)},uTime:{value:0},uLook:{value:new Vector2()},uReveal:{value:0},uFocus:{value:0},uDetail:{value:quality.detail},uTrace:{value:new Vector3()},uLens:{value:1}};
   const geometry = new PlaneGeometry(2,2);
   const material = new ShaderMaterial({uniforms,vertexShader:'void main(){gl_Position=vec4(position,1.);}',fragmentShader:horizonFragmentShader,depthTest:false,depthWrite:false});
   scene.add(new Mesh(geometry,material));
@@ -59,6 +59,8 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
   function draw(measure=false){
     if(!canDraw(state()))return;
     uniforms.uTrace.value.set(...horizonConstellationAt(elapsed,motion.matches));
+    // 减少动效保留静态折射构图，不引入新的时间源。
+    uniforms.uLens.value=motion.matches?.65:1;
     try {
       const gpuMs=measure?timing.begin(performance.now()):null;
       let cpuMs:number|null=null;

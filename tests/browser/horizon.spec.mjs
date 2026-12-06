@@ -264,3 +264,39 @@ test('Horizon 减少动效关闭瞬息星座光路', async ({page})=>{
   await expect(page.locator('#horizon-sky')).toBeVisible();
   await expect.poll(()=>page.evaluate(()=>window.horizonTrace)).toEqual([0,0,0]);
 });
+
+test('Horizon 引力折射仅改变主星局部像素，地平线与正文背景保持不变', async ({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.addInitScript(()=>{
+    const original=WebGL2RenderingContext.prototype.drawElements;
+    WebGL2RenderingContext.prototype.drawElements=function(...args){
+      if(this.canvas.id!=='horizon-sky'||window.horizonLensEvidence)return original.apply(this,args);
+      const w=this.drawingBufferWidth,h=this.drawingBufferHeight;
+      if(w<100||h<100)return original.apply(this,args);
+      const program=this.getParameter(this.CURRENT_PROGRAM);
+      const loc=this.getUniformLocation(program,'uLens');
+      if(!loc)return original.apply(this,args);
+      const previous=this.getUniform(program,loc);
+      // 同一帧只改变折射强度，其他时钟、视差、画质和渐显完全相同。
+      const samples=[{x:.39,y:.89},{x:.5,y:.45},{x:.5,y:.04}].map(({x,y})=>{
+        const size=Math.max(12,Math.floor(Math.min(w,h)*.12));
+        return {x:Math.max(0,Math.min(w-size,Math.floor(x*w-size/2))),
+          y:Math.max(0,Math.min(h-size,Math.floor(y*h-size/2))),size};
+      });
+      const capture=()=>samples.map(({x,y,size})=>{
+        const data=new Uint8Array(size*size*4);
+        this.readPixels(x,y,size,size,this.RGBA,this.UNSIGNED_BYTE,data);return data;
+      });
+      this.uniform1f(loc,0);original.apply(this,args);const before=capture();
+      this.uniform1f(loc,1);original.apply(this,args);const after=capture();
+      window.horizonLensEvidence=before.map((a,i)=>a.reduce((n,v,k)=>n+Number(v!==after[i][k]),0));
+      this.uniform1f(loc,previous);
+      return original.apply(this,args);
+    };
+  });
+  await page.goto('/');
+  await expect(page.locator('#horizon-sky')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>window.horizonLensEvidence?.[0]??0)).toBeGreaterThan(0);
+  const evidence=await page.evaluate(()=>window.horizonLensEvidence);
+  expect(evidence.slice(1)).toEqual([0,0]);
+});
