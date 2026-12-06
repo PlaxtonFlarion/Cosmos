@@ -22,9 +22,9 @@ test.describe('知识星图原生导航',()=>{
     await expect(page).toHaveURL(/\/microcosm\/appserver\/knowledge\/authority\/#chapter-lease$/);
     await expect(page.locator('#chapter-lease')).toBeVisible();
     await page.goto('/microcosm/appserver/#knowledge-plan');
-    const planned=page.locator('[data-knowledge-domain="persistence"]');
+    const planned=page.locator('[data-knowledge-domain="eternity"]');
     await planned.locator('summary').click();
-    await expect(planned.locator('[data-planned-chapter="checkpoint"] a')).toHaveCount(0);
+    await expect(planned.locator('[data-planned-chapter="observability"] a')).toHaveCount(0);
   });
 });
 

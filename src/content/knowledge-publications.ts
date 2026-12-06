@@ -18,13 +18,23 @@ export const dynamicsChapters=[
   {id:'lease',signature:'TIME OF AUTHORITY',question:'租约到期后旧执行者还能续约吗？',insight:'续约必须匹配当前所有者、令牌及版本，且在有效期内完成；到期后重新竞争产生新令牌。',boundary:'逻辑时间示例不模拟实际时钟误差，租约本身不能停止外部旧请求。'},
   {id:'fencing',signature:'RESOURCE BARRIER',question:'资源端何时可以拒绝旧令牌？',insight:'接收端原子维护已见最高令牌；新令牌被观察后拒绝更旧的写入。同令牌重复请求仍需幂等机制。',boundary:'若资源未观察到新令牌，旧写入仍可能被接受；不承诺跨系统 exactly-once。'},
 ] as const;
-export const appserverPublications=[...genesisChapters,...dynamicsChapters] as const;
+export const persistenceChapters=[
+  {id:'transaction',signature:'ATOMIC SPACE',question:'为什么事务提交不能只保存业务记录？',insight:'业务事实与待发布消息应在同一数据库事务内原子提交；失败时共同回滚。外部调用不属于这个本地原子边界。',boundary:'示例仅描述原子提交，不代表真实数据库隔离级别、锁或跨库事务。'},
+  {id:'checkpoint',signature:'MEMORY CRYSTAL',question:'重启应该从内存进度还是持久检查点开始？',insight:'只有已经提交且与输入身份匹配的检查点可以恢复；检查点与内部进度一致更新，未落盘计算必须重新计算或核对。',boundary:'本例检查点只保存确定性内部计算，不用它证明外部效果已执行。'},
+  {id:'outbox',signature:'SIGNAL CROSSING',question:'消息已发布但确认丢失，发送者能知道吗？',insight:'待发布记录与业务事实原子提交，发布确认独立持久化。确认丢失可能导致同一稳定消息重复投递，接收端需独立去重。',boundary:'本例只统计代理接受的消息，不把发布确认误作消费完成。'},
+  {id:'tool-lifecycle',signature:'TOOL ORBIT',question:'发出工具调用是否意味着工具已经成功？',insight:'工具意图、授权、执行、外部效果和持久回执必须分离。准备记录及未知结果不能冒充已确认结果。',boundary:'本例假设已允许的合成工具与可查询效果，不调用任何真实工具。'},
+  {id:'approval-lifecycle',signature:'AUTHORIZATION GATE',question:'一次批准能够被另一个调用或新载荷复用吗？',insight:'批准绑定调用身份、冻结载荷和当前审批版本；拒绝、过期或已消费的批准不能再次放行。',boundary:'授权消费在本地教学转换中原子完成，不等于外部执行成功。'},
+  {id:'effect-ledger',signature:'CAUSAL LEDGER',question:'为什么未知结果必须保留未知？',insight:'核对可信效果证据后才能确认；若无证据，不可盲目重试。完成账本可以阻止后续重复调用，却不能撤销历史副作用。',boundary:'核对依赖接收端可提供的权威结果；盲重试分支假设接收端不去重，不承诺跨系统 exactly-once。'},
+] as const;
+export const appserverPublications=[...genesisChapters,...dynamicsChapters,...persistenceChapters] as const;
 export function publishedChapters(world:ProductSlug){return world==='appserver'?appserverPublications:[];}
 const domains={
   'system-boundaries':'genesis','domain-model':'genesis','intent-identity':'genesis',
   'durable-turn':'lifecycle','state-machine':'lifecycle','terminal-gate':'lifecycle',
   'durable-queue':'orchestration','input-interrupt':'orchestration','worker-scheduling':'orchestration',
   cas:'authority',lease:'authority',fencing:'authority',
+  transaction:'persistence',checkpoint:'persistence',outbox:'persistence',
+  'tool-lifecycle':'causality','approval-lifecycle':'causality','effect-ledger':'causality',
 } as const satisfies Record<typeof appserverPublications[number]['id'],string>;
 export function publishedDomain(world:ProductSlug,id:string){
   return world==='appserver'&&Object.hasOwn(domains,id)?domains[id as keyof typeof domains]:undefined;

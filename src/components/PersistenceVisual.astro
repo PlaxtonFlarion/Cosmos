@@ -1,0 +1,25 @@
+---
+import {persistenceTrials,type PersistenceKind} from '../engine/persistence-causality';
+interface Props {kind:PersistenceKind;trial:typeof persistenceTrials[PersistenceKind][number];prefix:string}
+const {kind,trial:t,prefix}=Astro.props;
+const light='#bdd5f5',dim='#617b9d',accent='#eac09a';
+const edge=(active:boolean)=>active?'engineering-edge is-active':'engineering-edge';
+---
+<svg viewBox="0 0 360 190" width="100%" role="img" aria-label={t.result+'；'+t.labels.map((label,i)=>label+' '+t.values[i]).join('；')} data-authority-visual={kind}>
+  <defs><radialGradient id={prefix+'-halo'}><stop stop-color={light} stop-opacity=".23"/><stop offset="1" stop-color={light} stop-opacity="0"/></radialGradient></defs>
+  <ellipse cx="180" cy="85" rx="170" ry="82" fill={'url(#'+prefix+'-halo)'}/>
+  <g fill="none" stroke={dim} stroke-opacity=".6"><ellipse cx="180" cy="85" rx="159" ry="68"/><ellipse cx="180" cy="85" rx="149" ry="60" stroke-dasharray="2 5"/></g>
+  {kind==='transaction'?<g fill="none" stroke={light}><rect x="12" y="29" width="218" height="112" rx="24" stroke-dasharray="3 5"/><path d="M239 20V148" stroke={accent} stroke-dasharray="2 5"/><text x="120" y="22" fill={light} stroke="none" font-size="9" text-anchor="middle">ATOMIC BOUNDARY</text></g>:
+   kind==='checkpoint'?<g fill="none" stroke={light}>{[0,1,2].map(i=><path d={`M${30+110*i} 48l27 -13 27 13v74l-27 13-27-13Z`} stroke-opacity={i<=Number(t.values[1])?.7:.2}/>)}</g>:
+   kind==='outbox'?<g fill="none" stroke={light}><path d="M120 25V144M240 25V144" stroke-dasharray="2 5"/><path d="M300 47Q180 8 60 47" class={edge(t.flow[1])}/><text x="180" y="18" text-anchor="middle" fill={light} stroke="none" font-size="9">ACK RETURN</text></g>:
+   kind==='tool-lifecycle'?<g fill="none" stroke={light}><path d="M57 85Q180 -4 303 85Q180 174 57 85Z"/><path d="M180 19V151" stroke-dasharray="3 5"/></g>:
+   kind==='approval-lifecycle'?<g fill="none" stroke={t.flow[1]?light:accent}><path d="M180 29L218 85 180 141 142 85Z" stroke-width="2"/><path d="M226 29V141" stroke-dasharray="2 5"/>{!t.flow[1]&&<path d="M218 77L234 93M234 77L218 93" stroke-width="2"/>}</g>:
+   <g fill="none" stroke={light}><path d="M57 85Q180 8 303 85M57 85Q180 162 303 85" stroke-dasharray="2 4"/><path d="M180 19V151" stroke={accent} stroke-dasharray="3 5"/></g>}
+  <path d="M89 85H147" class={edge(t.flow[0])}/><path d="M213 85H271" class={edge(t.flow[1])}/>
+  {t.values.map((value,i)=><g transform={`translate(${57+i*123} 85)`}>
+    <circle r="31" fill="#111e30" stroke={i===1?light:dim}/>
+    <text y="-8" text-anchor="middle" font-size="9" fill={light}>{t.labels[i]}</text>
+    <text y="12" text-anchor="middle" font-size={value.length>6?9:12} fill="#e9edf6">{value}</text>
+  </g>)}
+  <text x="180" y="171" text-anchor="middle" font-size="12" fill={t.flow[1]?light:accent}>{t.result}</text>
+</svg>
