@@ -17,7 +17,7 @@ const {domain}=Astro.props;
   const trials=persistenceTrials[chapter.id];
   return <article id={'chapter-'+chapter.id} data-published-chapter={chapter.id}>
     <KnowledgeChapterIntro chapter={chapter} title={planned.title}/>
-    <KnowledgeScene kind={chapter.id} attributes={{'data-persistence-lab':chapter.id}} signature="EXPERIMENT / EVIDENCE" title="选择事件与条件，观察持久事实" description="每组独立从明确的合成初态计算；外部实际效果仅为教学观察者可见。" notice={chapter.boundary+' 信号动效仅为有限演示，不代表真实执行时钟。'}>
+    <KnowledgeScene kind={chapter.id} options={trials.length} attributes={{'data-persistence-lab':chapter.id}} signature="EXPERIMENT / EVIDENCE" title="选择事件与条件，观察持久事实" description="每组独立从明确的合成初态计算；外部实际效果仅为教学观察者可见。" notice={chapter.boundary+' 信号动效仅为有限演示，不代表真实执行时钟。'}>
       {trials.map((trial,i)=><KnowledgeSceneOption kind={chapter.id} value={trial.id} choice={trial.choice} selected={i===0} attributes={{'data-persistence-trial':trial.id}}>
       <PersistenceVisual kind={chapter.id} trial={trial} prefix={'trial-'+chapter.id+'-'+trial.id}/>
       <KnowledgeEvidence outcome={trial.result} explanation={trial.note} attributes={{'data-persistence-result':''}}>

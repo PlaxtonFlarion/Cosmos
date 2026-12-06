@@ -1,6 +1,7 @@
 ---
 interface Props {
   kind:string;
+  options:number;
   attributes:Record<string,string>;
   signature:string;
   title:string;
@@ -8,13 +9,14 @@ interface Props {
   notice:string;
   legend?:string;
 }
-const {kind,attributes,signature,title,description,notice,legend='实验条件（方向键切换）'}=Astro.props;
+const {kind,options,attributes,signature,title,description,notice,legend='实验条件（方向键切换）'}=Astro.props;
 ---
 <section class="engineering-stage" {...attributes} data-living-scene={kind} style="padding:clamp(8px,2vw,20px);gap:16px" aria-labelledby={'lab-'+kind}>
   <header style="width:100%;max-width:720px;margin:0 auto"><p class="eyebrow" style="margin:0">{signature}</p><h3 id={'lab-'+kind} style="margin:8px 0;font-size:clamp(19px,2.4vw,25px)">{title}</h3><p class="lead" style="margin:0">{description}</p></header>
   <fieldset style="border:0;padding:0;margin:0 auto;min-width:0;width:100%;max-width:720px">
     <legend class="eyebrow" style="letter-spacing:.08em">{legend}</legend>
-    <div class="engineering-transport" style="margin:8px 0 0;align-items:stretch"><slot/></div>
+    <!-- 控件按固定双列排列；所有切面共享末行，最长内容自然决定高度，无需测量脚本。 -->
+    <div class="engineering-transport" style={`margin:8px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));--case-row:${Math.ceil(options/2)+1}`}><slot/></div>
   </fieldset>
   <p class="engineering-notice" style="margin:0 auto;width:100%;max-width:720px;line-height:1.8">{notice}</p>
 </section>

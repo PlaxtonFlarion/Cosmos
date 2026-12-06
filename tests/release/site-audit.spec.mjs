@@ -85,7 +85,7 @@ for (const width of [390, 1440]) {
             const h2=intro.querySelector('h2'),question=intro.querySelector('.lead'),principle=intro.querySelector('.prose');
             const stage=article.querySelector('[data-living-scene]');
             const cases=[...stage.querySelectorAll('[data-scene-case]')];
-            const shown=cases.filter(el=>el.getClientRects().length>0);
+            const shown=cases.filter(el=>el.getClientRects().length>0&&getComputedStyle(el).visibility==='visible');
             const controls=[...stage.querySelectorAll('label.action')];
             const selected=controls.filter(el=>el.querySelector('input').checked);
             const canvas=shown[0]?.querySelector('svg');

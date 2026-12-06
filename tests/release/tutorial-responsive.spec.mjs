@@ -2,8 +2,8 @@ import {test,expect} from '@playwright/test';
 import {writeFile} from 'node:fs/promises';
 import {knowledgeNavigation} from '../../src/content/knowledge-navigation.ts';
 
-// 320/390 CSS px：真实单选切换、证据宽度和连续阅读位置，独立于桌面发布审计。
-for(const width of [320,390])test('教程窄屏阅读与原生条件切换 '+width,async({page},testInfo)=>{
+// 窄屏与桌面：真实单选切换，记录各切面相对于同章实验容器的稳定坐标。
+for(const width of [320,390,1440])test('教程响应式阅读与原生条件切换 '+width,async({page},testInfo)=>{
   await page.setViewportSize({width,height:844});
   await page.emulateMedia({reducedMotion:'reduce'});
   const evidence=[];
@@ -14,7 +14,8 @@ for(const width of [320,390])test('教程窄屏阅读与原生条件切换 '+wid
       const radios=scene.getByRole('radio');
       const trail=article.locator('[data-chapter-trail]');
       const links=trail.getByRole('link');
-      for(const radio of await radios.all()){
+      let reference;
+      for(const radio of [...await radios.all(),radios.first()]){
         await radio.check();
         await expect(radio).toBeChecked();
         const panel=scene.locator('[data-scene-case]:visible');
@@ -23,7 +24,11 @@ for(const width of [320,390])test('教程窄屏阅读与原生条件切换 '+wid
           const article=el.closest('[data-published-chapter]'),stage=el.closest('[data-living-scene]');
           const box=node=>node.getBoundingClientRect();
           const svg=el.querySelector('svg'),metric=el.querySelector('.engineering-metrics');
-          const canvas=box(svg),view=svg.viewBox.baseVal;
+          const canvas=box(svg),view=svg.viewBox.baseVal,stageBox=box(stage);
+          const relative=node=>{const b=box(node);return [b.left-stageBox.left,b.top-stageBox.top,b.width,b.height]};
+          const continuity=[stageBox.height,...relative(svg),...relative(stage.querySelector(':scope>.engineering-notice')),...[...stage.querySelectorAll('label.action')].flatMap(relative)];
+          const inactive=[...stage.querySelectorAll('[data-scene-case]')].filter(node=>node!==el);
+          const hidden=inactive.every(node=>getComputedStyle(node).visibility==='hidden'&&node.getClientRects().length>0&&node.getAnimations({subtree:true}).length===0);
           const readingSurfaces=[stage.querySelector(':scope>header'),stage.querySelector(':scope>fieldset'),stage.querySelector(':scope>.engineering-notice'),el.querySelector('[data-tutorial-evidence]')];
           const alignment=Math.max(...readingSurfaces.map(node=>Math.abs(box(node).left-canvas.left)));
           const widths=Math.max(...readingSurfaces.map(node=>Math.abs(box(node).width-canvas.width)));
@@ -39,7 +44,7 @@ for(const width of [320,390])test('教程窄屏阅读与原生条件切换 '+wid
           return {chapter:article.dataset.publishedChapter,condition:el.dataset.sceneCase,
             pageOverflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,
             panelOverflow:el.scrollWidth-el.clientWidth,stageOverflow:stage.scrollWidth-stage.clientWidth,
-            canvasWidth:canvas.width,cards,controls,alignment,widths,labels,
+            canvasWidth:canvas.width,cards,controls,alignment,widths,labels,continuity,hidden,
             trailOverflow:trail.scrollWidth-trail.clientWidth,
             trailOrder:(!previous||box(previous).bottom<=index.top+1)&&(!next||box(next).bottom<=index.top+1),
             indexInset:Math.abs(index.left-bounds.left)+Math.abs(index.right-bounds.right),
@@ -50,7 +55,12 @@ for(const width of [320,390])test('教程窄屏阅读与原生条件切换 '+wid
         expect.soft(record.pageOverflow,label+' 页面溢出').toBeLessThanOrEqual(1);
         expect.soft(record.panelOverflow,label+' 实验溢出').toBeLessThanOrEqual(1);
         expect.soft(record.stageOverflow,label+' 画布溢出').toBeLessThanOrEqual(1);
-        expect.soft(record.canvasWidth,label+' 图面宽度').toBeGreaterThanOrEqual(width-64);
+        expect.soft(record.canvasWidth,label+' 图面宽度').toBeGreaterThanOrEqual(Math.min(720,width-64));
+        expect.soft(record.hidden,label+' 未选中切面保留尺寸但不可见且无动画').toBe(true);
+        reference??=record.continuity;
+        const drift=Math.max(...record.continuity.map((value,i)=>Math.abs(value-reference[i])));
+        expect.soft(drift,label+' 图面、控件、边界与实验总高度偏差').toBeLessThanOrEqual(1);
+        record.drift=drift;
         expect.soft(record.alignment,label+' 实验阅读参考线').toBeLessThanOrEqual(1);
         expect.soft(record.widths,label+' 实验阅读区域同宽').toBeLessThanOrEqual(1);
         for(const text of record.labels){

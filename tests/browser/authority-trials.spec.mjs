@@ -42,6 +42,9 @@ for(const reducedMotion of ['reduce','no-preference']){
             await expect(svg.locator('[data-fencing-highest]')).toHaveAttribute('data-fencing-highest',trial.values[0]+'/'+trial.values[1]);
           }
           for(let i=0;i<3;i++)await expect(panel.locator('[data-trial-value="'+i+'"]')).toHaveText(trial.values[i]);
+          const inactive=lab.locator('[data-scene-case]:not(:visible)');
+          await expect(inactive).toHaveCount(trials.length-1);
+          expect(await inactive.evaluateAll(nodes=>nodes.flatMap(node=>node.getAnimations({subtree:true})))).toEqual([]);
           if(reducedMotion==='reduce'){
             await expect.poll(()=>panel.locator('svg').evaluate(el=>el.getAnimations({subtree:true}).map(a=>a.animationName??a.transitionProperty??a.id))).toEqual([]);
           }

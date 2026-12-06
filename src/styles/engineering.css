@@ -70,7 +70,7 @@
 .engineering-comparison .is-current{background:#172438;color:var(--chapter)}
 @media(max-width:550px){.engineering-inspector{grid-template-columns:1fr;gap:4px;padding:10px}.engineering-graph-node strong{font-size:11px}.engineering-graph{height:280px}}
 
-@media(prefers-reduced-motion:no-preference){.engineering-edge.is-active{animation:engineering-flow 240ms linear 1}@keyframes engineering-flow{from{stroke-dasharray:4 7;stroke-dashoffset:22}to{stroke-dasharray:4 7;stroke-dashoffset:0}}}
+@media(prefers-reduced-motion:no-preference){.engineering-edge.is-active{animation:var(--flow,engineering-flow 240ms linear 1)}@keyframes engineering-flow{from{stroke-dasharray:4 7;stroke-dashoffset:22}to{stroke-dasharray:4 7;stroke-dashoffset:0}}}
 
 .engineering-sandbox{border:1px solid var(--line);border-radius:12px;padding:14px;margin:16px 0;background:#101b2b}
 .engineering-sandbox-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
@@ -112,6 +112,5 @@
 
 /* 原生单选决定唯一可见结果；复用工程信号动画，减少动效时静止。 */
 .authority-option{display:contents}
-.authority-option>div{order:1;width:100%}
-.authority-option:not(:has(:checked))>div{display:none}
+.authority-option:not(:has(:checked))>div{visibility:hidden;--flow:none}
 @media(prefers-reduced-motion:reduce){[data-authority-visual] *{animation:none!important;transition:none!important}}
