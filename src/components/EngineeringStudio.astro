@@ -34,7 +34,7 @@ const isOrder=slug==='appserver';
     <p>启用后，C 场景替换为自定义参数；A、B 保持原始基准。参数变更会暂停运行，并在同一步重新计算全部状态；图表量程随新参数重新统一。这是反事实模拟，不是修改已经发生的历史。</p>
     <fieldset data-sandbox-fields disabled><legend>实验变量</legend>
       {knobs.map((knob,i)=><div class="sandbox-knob"><label for={'sandbox-'+i}>{knob.label}<output data-sandbox-value={i}>{knob.choices?.[knob.initial]??(knob.initial+knob.unit)}</output></label>
-        {knob.choices?<select id={'sandbox-'+i} data-sandbox-param={i}>{knob.choices.map((choice,j)=><option value={j} selected={j===knob.initial}>{choice}</option>)}</select>:<input id={'sandbox-'+i} data-sandbox-param={i} type="range" min={knob.min} max={knob.max} step={knob.step} value={knob.initial}/>}
+        {knob.choices?<select id={'sandbox-'+i} data-sandbox-param={i} data-initial={knob.initial} data-unit={knob.unit}>{knob.choices.map((choice,j)=><option value={j} selected={j===knob.initial}>{choice}</option>)}</select>:<input id={'sandbox-'+i} data-sandbox-param={i} data-initial={knob.initial} data-unit={knob.unit} type="range" min={knob.min} max={knob.max} step={knob.step} value={knob.initial}/>}
       </div>)}
       <button type="button" data-sandbox-defaults>恢复默认参数</button>
     </fieldset>

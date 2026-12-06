@@ -1,7 +1,7 @@
 import { mountObservation } from './engineering-observatory.ts';
 import { decodeExperiment,type Experiment } from './engineering-observation.ts';
 import { createEngineeringReplay,replayModes } from './engineering-topology.ts';
-import { engineeringSteps,sandboxControls,normalizeSandbox,type Scenario } from './engineering-model.ts';
+import { engineeringSteps,normalizeSandbox,type Scenario } from './engineering-model.ts';
 import type { LabId } from './micro-labs.ts';
 
 /** 离散事件不需要永久动画循环；图表坐标以完整当前场景为固定范围，回放不抖动。 */
@@ -53,7 +53,7 @@ export function mountEngineering(root:HTMLElement){
   const fieldset=q<HTMLFieldSetElement>('sandbox-fields');
   const knobs=all<HTMLInputElement|HTMLSelectElement>('sandbox-param');
   const outputs=all<HTMLOutputElement>('sandbox-value');
-  const spec=sandboxControls[slug];
+  const defaults=knobs.map(knob=>Number(knob.dataset.initial));
   const option=select.querySelector<HTMLOptionElement>('option[value=compare]');
   const legendName=q('engineering-legend-name=compare');
   const heading=headings[2];
@@ -75,7 +75,7 @@ export function mountEngineering(root:HTMLElement){
     pause();
     scenario=experiment.mode;select.value=scenario;step=experiment.step;
     if(sandbox)sandbox.checked=!!experiment.parameters;
-    knobs.forEach((knob,i)=>knob.value=String(experiment.parameters?.[i]??spec[i].initial));
+    knobs.forEach((knob,i)=>knob.value=String(experiment.parameters?.[i]??defaults[i]));
     syncSandbox(false);
   }
   function inspect(){
@@ -180,7 +180,7 @@ export function mountEngineering(root:HTMLElement){
     pause();
     const enabled=sandbox?.checked??false;
     const values=normalizeSandbox(slug,[Number(knobs[0]?.value),Number(knobs[1]?.value)]);
-    knobs.forEach((knob,i)=>{knob.value=String(values[i]);put(outputs[i],spec[i].choices?.[values[i]]??(values[i]+spec[i].unit));});
+    knobs.forEach((knob,i)=>{knob.value=String(values[i]);put(outputs[i],knob instanceof HTMLSelectElement?knob.selectedOptions[0]?.textContent??'':values[i]+(knob.dataset.unit??''));});
     if(fieldset)fieldset.disabled=!enabled;
     put(option,enabled?'自定义实验':original);
     put(legendName,'C / '+(enabled?'自定义实验':original));
