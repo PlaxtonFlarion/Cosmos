@@ -1,3 +1,4 @@
+import type {SceneKeyframes} from './narrative-keyframes.ts';
 import { sampleNarrativeTrack } from './narrative-progress.ts';
 
 /** 群星之间的通路为艺术隐喻，不表示实际设备拓扑。 */
@@ -18,13 +19,16 @@ export const connectionPresets = {
   collaboration: [1, 1, 1, 1, 1, 1, 1],
 } as const;
 export type ConnectionStage = keyof typeof connectionPresets;
-export const connectionStages = Object.keys(connectionPresets) as ConnectionStage[];
+export const connectionStages = /* @__PURE__ */ Object.keys(connectionPresets) as ConnectionStage[];
+
+export type ConnectionGeometry={stars:readonly {x:number;y:number}[];links:readonly {from:number;to:number;x:number;y:number}[]};
+export type ConnectionKeyframe=ConnectionGeometry & {reaches:readonly number[]};
+const geometry={stars:connectionStars,links:connectionLinks};
+export const connectionKeyframes={stages:connectionStages,frames:/* @__PURE__ */ connectionStages.map(stage=>({...geometry,reaches:connectionPresets[stage]}))};
 
 /** 在固定二次曲线上求信号前沿，保证静态与连续画面一致。 */
-function linkFrame(index: number, reach: number) {
-  const link = connectionLinks[index];
-  const a = connectionStars[link.from];
-  const b = connectionStars[link.to];
+function linkFrame(geometry:ConnectionGeometry,index:number,reach:number){
+  const link=geometry.links[index],a=geometry.stars[link.from],b=geometry.stars[link.to];
   const u = 1 - reach;
   const x = u * u * a.x + 2 * u * reach * link.x + reach * reach * b.x;
   const y = u * u * a.y + 2 * u * reach * link.y + reach * reach * b.y;
@@ -37,17 +41,21 @@ function linkFrame(index: number, reach: number) {
   };
 }
 export function connectionField(stage: ConnectionStage) {
-  return { stage, links: connectionPresets[stage].map((reach, i) => linkFrame(i, reach)) };
+  return { stage, links: connectionPresets[stage].map((reach, i) => linkFrame(geometry,i,reach)) };
 }
-export function connectionFieldAt(progress: number) {
-  const {stage,a,b,mix}=sampleNarrativeTrack(connectionStages,key=>connectionPresets[key],progress);
-  return { stage, links: a.map((reach, i) => linkFrame(i, mix(reach, b[i]))) };
+export function connectionFieldAt(progress:number){return interpolateConnection(connectionKeyframes,progress);}
+export function interpolateConnection<S extends string>(track:SceneKeyframes<ConnectionKeyframe,S>,progress:number){
+  const {stage,a,b,mix}=sampleNarrativeTrack(track.stages,(_,i)=>track.frames[i],progress);
+  return {stage,links:a.reaches.map((reach,i)=>linkFrame(a,i,mix(reach,b.reaches[i])))};
 }
 
 /** 星域收到信号时逐渐亮起；仅源星响应发出的通路。 */
 export function connectionLights(frame: { links: { reach: number }[] }) {
-  const strengths = connectionStars.map(() => 0);
-  connectionLinks.forEach((link, i) => {
+  return connectionLightsFor(geometry,frame);
+}
+export function connectionLightsFor(geometry:ConnectionGeometry,frame:{links:{reach:number}[]}){
+  const strengths=geometry.stars.map(()=>0);
+  geometry.links.forEach((link, i) => {
     const reach = frame.links[i].reach;
     strengths[link.to] = Math.max(strengths[link.to], reach ** 4);
     if (link.from === 0) strengths[0] = Math.max(strengths[0], reach);

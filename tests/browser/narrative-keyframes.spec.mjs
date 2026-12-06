@@ -22,3 +22,22 @@ for(const [slug,kind,field,track,model,selector,x] of cases)test(kind+' 构建�
     await expect(svg.locator(selector).first()).toHaveAttribute('cx',x(model(raw/max)).toFixed(3));
   }
 });
+
+import {timeKeyframes,timeFieldAt} from '../../src/engine/time-field.ts';
+import {mindKeyframes,mindFieldAt} from '../../src/engine/mind-field.ts';
+import {connectionKeyframes,connectionFieldAt} from '../../src/engine/connection-field.ts';
+for(const [slug,kind,track,model,selector,attribute,value] of [
+  ['framix','time',timeKeyframes,timeFieldAt,'[data-time-slice]','opacity',f=>f.slices[0].opacity],
+  ['mind','mind',mindKeyframes,mindFieldAt,'[data-mind-channel="signals"]','opacity',f=>f.signals],
+  ['aether','connection',connectionKeyframes,connectionFieldAt,'[data-connection-front]','cx',f=>f.links[0].x],
+])test(kind+' 序列化预设与连续图面一致',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/macrocosm/'+slug+'/');
+  const root=page.locator('[data-narrative-runtime="'+kind+'"]'),svg=root.locator('[data-'+kind+'-timeline-field]');
+  expect(JSON.parse(await svg.getAttribute('data-scene-keyframes'))).toEqual(track);
+  const slider=root.getByRole('slider'),max=Number(await slider.getAttribute('max'));
+  for(const raw of [0,Math.round(max*.37),max,Math.round(max*.19),0]){
+    await slider.fill(String(raw));
+    await expect(svg.locator(selector).first()).toHaveAttribute(attribute,value(model(raw/max)).toFixed(3));
+  }
+});

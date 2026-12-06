@@ -64,3 +64,17 @@ test('时间、概率与连接三类场域保留原有独立预设和连续数�
     if(i===0||i===1000)assert.deepEqual(cf,connectionField(connectionStages[stageIndex]));
   }
 });
+
+test('六场域构建端序列化契约：后三类场域精确保持路径、光学与往返相位',async()=>{
+  const {timeKeyframes,interpolateTime,timeTrail,timeTrailFor,timeFieldAt}=await import('../src/engine/time-field.ts');
+  const {mindKeyframes,interpolateMind,mindOptics,mindFieldAt}=await import('../src/engine/mind-field.ts');
+  const {connectionKeyframes,interpolateConnection,connectionLights,connectionLightsFor,connectionFieldAt}=await import('../src/engine/connection-field.ts');
+  const [t,m,c]=[timeKeyframes,mindKeyframes,connectionKeyframes].map(track=>JSON.parse(JSON.stringify(track)));
+  for(let i=0;i<=1000;i++){
+    const p=i/1000;
+    const tf=interpolateTime(t,p),mf=interpolateMind(m,p),cf=interpolateConnection(c,p);
+    assert.deepEqual(tf,timeFieldAt(p));assert.deepEqual(timeTrailFor(t.frames[0].points,tf),timeTrail(tf));
+    assert.deepEqual(mf,mindFieldAt(p));assert.deepEqual(mindOptics(mf),mindOptics(mindFieldAt(p)));
+    assert.deepEqual(cf,connectionFieldAt(p));assert.deepEqual(connectionLightsFor(c.frames[0],cf),connectionLights(cf));
+  }
+});

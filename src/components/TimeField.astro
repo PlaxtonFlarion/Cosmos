@@ -1,5 +1,5 @@
 ---
-import { timeField, timeFieldAt, timeTrail, type TimeStage } from '../engine/time-field';
+import { timeKeyframes, timeField, timeFieldAt, timeTrail, type TimeStage } from '../engine/time-field';
 interface Props { stage: TimeStage; timeline?: boolean; initialProgress?: number; instance?: string }
 const { stage, timeline = false, initialProgress = 0, instance = '' } = Astro.props;
 const field = timeline ? timeFieldAt(initialProgress) : timeField(stage);
@@ -8,7 +8,7 @@ const prefix = 'time-' + (timeline ? 'timeline' : stage) + (instance ? '-' + ins
 const stars = Array.from({ length: instance==='voyage'?24:70 }, (_, i) => `M${7 + (i * 139 + 17) % 466} ${7 + (i * i * 43 + i * 31) % 226}h.1`).join(' ');
 const points = field.slices.map(slice => `${slice.x},${slice.y}`).join(' ');
 ---
-<svg class="time-field" data-time-field={timeline ? undefined : stage} data-time-timeline-field={timeline ? '' : undefined} viewBox="0 0 480 240" aria-hidden="true" focusable="false">
+<svg class="time-field" data-time-field={timeline ? undefined : stage} data-time-timeline-field={timeline ? '' : undefined} data-scene-keyframes={timeline?JSON.stringify(timeKeyframes):undefined} viewBox="0 0 480 240" aria-hidden="true" focusable="false">
   <defs>
     <linearGradient id={prefix + '-slice'} x1="0" y1="0" x2="1" y2="1">
       <stop stop-color="#abc8ff" stop-opacity=".23"/>
