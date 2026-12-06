@@ -61,6 +61,8 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
         {time:10,reveal:5,look:[-.55,.22],focus:.7,detail:.45,trace:[0,1,1],lens:1,signature:1},
         {time:25.5,reveal:5,look:[.3,.6],focus:.4,detail:1,trace:[1,.5,1],lens:1,signature:1},
         {time:28,reveal:5,look:[.3,.6],focus:.4,detail:1,trace:[1,1,.7],lens:1,signature:1},
+        {time:17.5,reveal:5,look:[0,0],focus:0,detail:1,trace:[0,0,0],lens:1,signature:1,event:[.5,1,0]},
+        {time:37.5,reveal:5,look:[0,0],focus:0,detail:.75,trace:[0,0,0],lens:1,signature:1,event:[.5,1,1]},
       ];
       function draw(program,s){
         gl.useProgram(program);
@@ -68,6 +70,7 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
         gl.uniform2f(gl.getUniformLocation(program,'uSize'),w,h);
         gl.uniform2f(gl.getUniformLocation(program,'uLook'),...s.look);
         gl.uniform3f(gl.getUniformLocation(program,'uTrace'),...s.trace);
+        gl.uniform3f(gl.getUniformLocation(program,'uEvent'),...(s.event??[0,0,0]));
         f('uTime',s.time);f('uReveal',s.reveal);f('uFocus',s.focus);f('uDetail',s.detail);
         f('uLens',s.lens);f('uSignature',s.signature);f('uAtmosphere',1);
         gl.drawArrays(gl.TRIANGLES,0,3);
@@ -83,7 +86,16 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
           if(left[i]!==right[i])different++;
           if(i%4!==3){min=Math.min(min,left[i]);max=Math.max(max,left[i]);}
         }
-        return {time:s.time,pixels:w*h,different,min,max};
+        let eventPixels=0,outsidePixels=0;
+        if(s.event){
+          const quiet=draw(a,{...s,event:[0,0,0]});
+          for(let i=0;i<left.length;i+=4){
+            if(left[i]===quiet[i]&&left[i+1]===quiet[i+1]&&left[i+2]===quiet[i+2])continue;
+            eventPixels++;
+            if((Math.floor(i/4/w)+.5)/h<=.78)outsidePixels++;
+          }
+        }
+        return {time:s.time,pixels:w*h,different,min,max,eventPixels,outsidePixels,event:Boolean(s.event)};
       });
       gl.deleteVertexArray(vao);
       return result;
@@ -96,6 +108,7 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
   for(const frame of evidence){
     expect(frame.different,JSON.stringify(frame)).toBe(0);
     expect(frame.max-frame.min).toBeGreaterThan(8);
+    if(frame.event){expect(frame.eventPixels).toBeGreaterThan(0);expect(frame.outsidePixels).toBe(0);}
   }
   await info.attach('horizon-shader-parity',{body:JSON.stringify(evidence,null,2),contentType:'application/json'});
 });

@@ -11,6 +11,7 @@ uniform vec3 uTrace;
 uniform float uLens;
 uniform float uSignature;
 uniform float uAtmosphere;
+uniform vec3 uEvent;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+vec2(13.1,7.7);a*=.5;}return v;}
@@ -172,6 +173,21 @@ vec3 opticalShoulder(vec3 color){
   float mapped=.82+excess/(1.+excess/.18);
   return color*(peak>.82?mapped/peak:1.);
 }
+// 低频流光只在天顶出现，紧支撑尾迹与双重曝光包络避免闪烁和全屏扰动。
+vec3 celestialEvent(vec2 uv,float aspect){
+  if(uEvent.y<=0.||uv.y<=.78)return vec3(0.);
+  float side=1.-2.*uEvent.z;
+  vec2 center=vec2(.5+side*mix(-.32,-.14,uEvent.x),mix(.96,.87,uEvent.x));
+  vec2 q=(uv-center)*vec2(aspect,1.);
+  vec2 axis=normalize(vec2(side*.18*aspect,-.09));
+  float along=dot(q,axis),across=dot(q,vec2(-axis.y,axis.x));
+  float width=max(1./uSize.y,.001);
+  float tail=smoothstep(-.075,-.009,along)*(1.-smoothstep(0.,.006,along));
+  float line=exp(-abs(across)/width)*tail;
+  float core=exp(-dot(q,q)*46000.);
+  vec3 tint=mix(vec3(.66,.79,1.),vec3(1.,.78,.56),uEvent.z);
+  return tint*(line*.14+core*.19)*uEvent.y*smoothstep(.78,.84,uv.y);
+}
 void main(){
   vec2 uv=gl_FragCoord.xy/uSize;float aspect=uSize.x/uSize.y;
   vec2 p=(uv-vec2(.5,.5))*vec2(aspect,1.);
@@ -268,6 +284,7 @@ void main(){
   float angleWeight=smoothstep(.15,.85,abs(dot(lensDelta,vec2(.89,.45)))/max(lensR,.001));
   float arcLight=exp(-rim*rim)*angleWeight*(1.-smoothstep(.08,.18,lensR));
   color+=extinction*lensStrength*detail*vec3(.22,.18,.14)*arcLight*.10;
+  color+=extinction*safe*celestialEvent(uv,aspect)*(.55+.45*detail);
   float ground=smoothstep(-.003,.001,height);
   vec3 earth=mix(vec3(.009,.014,.026),vec3(.04,.055,.08),smoothstep(-.14,0.,height));
   color=mix(earth,color,ground);

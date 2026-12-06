@@ -1,7 +1,7 @@
 import { WebGLRenderer, Scene, OrthographicCamera, PlaneGeometry, ShaderMaterial, Mesh, Vector2, Vector3 } from 'three';
 
 import { horizonFragmentShader } from './shaders/horizon';
-import { horizonConstellationAt } from './horizon-constellation';
+import { horizonConstellationAt, horizonEventAt } from './horizon-constellation';
 import { canDraw, canAnimate, frameDelta, adaptiveQuality } from './render-policy';
 import {createGpuTiming} from './gpu-timing';
 
@@ -24,7 +24,7 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
   const scene = new Scene();
   const camera = new OrthographicCamera(-1,1,1,-1,0,2);
   camera.position.z = 1;
-  const uniforms = {uSize:{value:new Vector2(1,1)},uTime:{value:0},uLook:{value:new Vector2()},uReveal:{value:0},uFocus:{value:0},uDetail:{value:quality.detail},uTrace:{value:new Vector3()},uLens:{value:1},uSignature:{value:1},uAtmosphere:{value:1}};
+  const uniforms = {uSize:{value:new Vector2(1,1)},uTime:{value:0},uLook:{value:new Vector2()},uReveal:{value:0},uFocus:{value:0},uDetail:{value:quality.detail},uTrace:{value:new Vector3()},uLens:{value:1},uSignature:{value:1},uAtmosphere:{value:1},uEvent:{value:new Vector3()}};
   const geometry = new PlaneGeometry(2,2);
   const material = new ShaderMaterial({uniforms,vertexShader:'void main(){gl_Position=vec4(position,1.);}',fragmentShader:horizonFragmentShader,depthTest:false,depthWrite:false});
   scene.add(new Mesh(geometry,material));
@@ -59,6 +59,7 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
   function draw(measure=false){
     if(!canDraw(state()))return;
     uniforms.uTrace.value.set(...horizonConstellationAt(elapsed,motion.matches));
+    uniforms.uEvent.value.set(...horizonEventAt(elapsed,motion.matches));
     // 减少动效保留静态折射构图，不引入新的时间源。
     uniforms.uLens.value=motion.matches?.65:1;
     // 减少动效时保留星域身份，但收敛附加光学表现。
