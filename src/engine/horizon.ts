@@ -23,7 +23,7 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
   const scene = new Scene();
   const camera = new OrthographicCamera(-1,1,1,-1,0,2);
   camera.position.z = 1;
-  const uniforms = {uSize:{value:new Vector2(1,1)},uTime:{value:0},uLook:{value:new Vector2()},uReveal:{value:0}};
+  const uniforms = {uSize:{value:new Vector2(1,1)},uTime:{value:0},uLook:{value:new Vector2()},uReveal:{value:0},uFocus:{value:0},uDetail:{value:quality.detail}};
   const geometry = new PlaneGeometry(2,2);
   const material = new ShaderMaterial({uniforms,vertexShader:'void main(){gl_Position=vec4(position,1.);}',fragmentShader:horizonFragmentShader,depthTest:false,depthWrite:false});
   scene.add(new Mesh(geometry,material));
@@ -36,11 +36,14 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
   const target = new Vector2();
   // 画布不接收事件；观察输入只来自首屏，绝不阻止滚动或链接操作。
   const look = uniforms.uLook.value;
-  function resetLook(){target.set(0,0);}
+  let focusTarget=0;
+  function resetLook(){target.set(0,0);focusTarget=0;}
+  function clearLook(){resetLook();look.set(0,0);uniforms.uFocus.value=0;}
   function observe(event: PointerEvent){
     if(!event.isPrimary||!canAnimate(state()))return;
     const rect=host!.getBoundingClientRect();
     if(!rect.width||!rect.height)return;
+    focusTarget=1;
     target.set(Math.max(-1,Math.min(1,2*(event.clientX-rect.left)/rect.width-1)),
       Math.max(-1,Math.min(1,1-2*(event.clientY-rect.top)/rect.height)));
   }
@@ -81,14 +84,18 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
     advanceReveal(dt);
     previous=now;uniforms.uTime.value=elapsed;
     // 指数阻尼不依赖刷新率；直接跟踪最新输入，不建立缓动队列。
-    look.lerp(target,1-Math.exp(-18*dt));
+    const response=1-Math.exp(-18*dt);
+    look.lerp(target,response);
+    uniforms.uFocus.value+=(focusTarget-uniforms.uFocus.value)*(1-Math.exp(-9*dt));
+    // 画质改变仅影响附加光学细节，连续收束而非切换构图。
+    uniforms.uDetail.value+=(quality.detail-uniforms.uDetail.value)*(1-Math.exp(-5*dt));
     if(qualityDirty){qualityDirty=false;resize(false);}
     draw(true);
     if(canAnimate(state()))frame=requestAnimationFrame(tick);
   }
   function reconcile(){
     stop();quality.reset();timing.reset();
-    if(!canAnimate(state())){resetLook();look.set(0,0);}
+    if(!canAnimate(state())){clearLook();uniforms.uDetail.value=quality.detail;}
     if(motion.matches)uniforms.uReveal.value=revealDuration;
     if(!canDraw(state()))return;
     draw();
@@ -110,7 +117,7 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
   }
   const sizeObserver=new ResizeObserver(()=>resize());sizeObserver.observe(host);
   const intersection=new IntersectionObserver(([entry])=>{visible=entry?.isIntersecting??false;reconcile();});intersection.observe(host);
-  const contextLost=(event:Event)=>{event.preventDefault();lost=true;resetLook();look.set(0,0);stop();timing.reset();quality.reset();canvas.hidden=true;};
+  const contextLost=(event:Event)=>{event.preventDefault();lost=true;clearLook();stop();timing.reset();quality.reset();canvas.hidden=true;};
   const contextRestored=()=>{lost=false;timing.reset();quality.reset();lastWidth=0;resize();reconcile();};
   canvas.addEventListener('webglcontextlost',contextLost);canvas.addEventListener('webglcontextrestored',contextRestored);
   motion.addEventListener('change',reconcile);document.addEventListener('visibilitychange',reconcile);
@@ -119,7 +126,7 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
   host.addEventListener('pointercancel',release);
   host.addEventListener('pointerup',release);
   window.addEventListener('blur',resetLook);
-  function onHide(event:PageTransitionEvent){if(event.persisted){suspended=true;resetLook();look.set(0,0);stop();timing.reset();quality.reset();}else dispose();}
+  function onHide(event:PageTransitionEvent){if(event.persisted){suspended=true;clearLook();stop();timing.reset();quality.reset();}else dispose();}
   function onShow(){suspended=false;resize();reconcile();}
   function dispose(){
     if(disposed)return;disposed=true;canvas.hidden=true;stop();sizeObserver.disconnect();intersection.disconnect();

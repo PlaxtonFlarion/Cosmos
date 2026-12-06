@@ -5,6 +5,8 @@ uniform vec2 uSize;
 uniform float uTime;
 uniform vec2 uLook;
 uniform float uReveal;
+uniform float uFocus;
+uniform float uDetail;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+vec2(13.1,7.7);a*=.5;}return v;}
@@ -28,7 +30,17 @@ vec3 beacon(vec2 uv,vec2 at,vec3 tint,float phase,float aspect){
   float arrival=reveal(1.05,2.85,phase*.23);
   // 柔光先到达，星核随后凝聚；稳定后仅保留克制的光学呼吸。
   float corona=exp(-d*d*1550.);
-  return tint*(corona*.045*reveal(.65,2.4,phase*.23)+halo*.14*arrival+nucleus*.62*reveal(1.5,3.25,phase*.23))*breath;
+  float coreArrival=reveal(1.5,3.25,phase*.23);
+  vec3 light=tint*(corona*.045*reveal(.65,2.4,phase*.23)+halo*.14*arrival+nucleus*.62*coreArrival)*breath;
+  // 仅两颗主星出现光学衍射；细长星芒沿观察角轻微偏转，避免满天十字。
+  if(phase<.3||abs(phase-2.2)<.1){
+    float detail=smoothstep(.45,.95,uDetail);
+    vec2 ray=abs(vec2(p.x+.18*p.y,p.y-.18*p.x));
+    float width=max(aa*.65,.00045);
+    float spike=exp(-ray.y/width-ray.x*105.)+exp(-ray.x/width-ray.y*155.);
+    light+=detail*coreArrival*breath*spike*mix(tint,vec3(.83,.91,1.),.4)*.085;
+  }
+  return light;
 }
 void main(){
   vec2 uv=gl_FragCoord.xy/uSize;float aspect=uSize.x/uSize.y;
@@ -50,20 +62,36 @@ void main(){
   vec2 q=ref-vec2(.28,.233)+uLook*.014;
   vec2 lane=vec2(.92*q.x+.39*q.y,-.39*q.x+.92*q.y);
   // 保留两次 FBM 采样，以宽光晕、细尘带和暗隙塑造层次。
+  // 低频密度改变高频采样坐标，形成内部剪切、褶皱与层间呼吸，而非整片平移。
   float haze=fbm(lane*vec2(4.,10.)+vec2(.16*sin(uTime*.034),.04*cos(uTime*.027)));
-  float dust=fbm(lane*vec2(15.,28.)+3.);
-  float band=lane.y+(haze-.5)*.075;
+  vec2 fold=lane+vec2((haze-.5)*.07,.018*sin(lane.x*9.+uTime*.042));
+  float dust=fbm(fold*vec2(15.,28.)+3.);
+  float band=lane.y+(haze-.5)*.12+.012*sin(lane.x*12.+dust*3.);
   float envelope=exp(-lane.x*lane.x*1.5)*smoothstep(.04,.22,height);
   float broad=exp(-band*band*27.)*haze;
   float core=exp(-band*band*125.)*haze*(.3+.7*dust);
-  float gapOffset=(band-.025)*21.;
-  float gap=exp(-gapOffset*gapOffset)*smoothstep(.36,.66,dust);
+  float gapOffset=(band-.025-.025*(haze-.5))*24.;
+  float gap=exp(-gapOffset*gapOffset)*smoothstep(.30,.65,dust);
+  // 同一密度场雕刻细丝、半透明背光层及尘埃遮挡，不新增 FBM 或光线步进。
+  float ridge=1.-abs(2.*dust-1.);
+  float strand=(band+.028)*14.;
+  float filament=pow(max(0.,ridge),5.)*exp(-strand*strand);
+  float cavity=smoothstep(.24,.60,haze)*(1.-.78*gap);
+  float detail=smoothstep(.45,.95,uDetail);
   float cloudArrival=reveal(.2,3.1,.4*clamp(lane.x+.5,0.,1.));
   float filamentArrival=reveal(.8,3.8,.35*dust);
   // 以现有密度采样细分暖冷光带，无额外 FBM 或纹理请求。
   vec3 cloudTint=mix(vec3(.075,.115,.22),vec3(.14,.19,.28),dust);
   vec3 filamentTint=mix(vec3(.14,.15,.24),vec3(.24,.19,.17),haze);
-  color+=envelope*(cloudTint*broad*mix(.22,1.,cloudArrival)+filamentTint*core*(1.-.75*gap)*filamentArrival);
+  vec2 focusDelta=(uv-(.5+.5*uLook))*vec2(aspect,1.);
+  // 观察仅增强已有密度和光学细节，不绘制跟随指针的实体光圈。
+  float observation=uFocus*exp(-dot(focusDelta,focusDelta)*13.);
+  vec2 shield=(uv-vec2(.5,.52))/vec2(.34,.31);
+  float safe=1.-.88*exp(-dot(shield,shield));
+  float response=observation*safe;
+  float breath=.96+.04*sin(uTime*.13+lane.x*2.5+haze*4.);
+  color+=envelope*(cloudTint*broad*mix(.22,1.,cloudArrival)+filamentTint*core*cavity*filamentArrival*breath);
+  color+=safe*envelope*filamentArrival*vec3(.18,.16,.19)*filament*(.12+.24*detail)*(1.+.45*response);
   // 星野基底固定，视差与周期性漂移按深度递增；地平线不跟随观察输入。
   vec2 drift=vec2(sin(uTime*.025),cos(uTime*.019)-1.);
   float farStars=stars(ref+vec2(3.,5.)+uLook*.006,154.);
@@ -77,8 +105,6 @@ void main(){
   float nearArrival=reveal(.75,3.4,delay);
   color+=extinction*(vec3(.45,.60,.86)*farStars*.35*farArrival+vec3(.66,.79,1.)*midStars*.48*midArrival+vec3(1.,.88,.72)*nearStars*.68*shimmer*nearArrival);
   // 居中正文保持低对比背景；星域集中在天穹外围，不新增 DOM 标记。
-  vec2 shield=(uv-vec2(.5,.52))/vec2(.34,.31);
-  float safe=1.-.88*exp(-dot(shield,shield));
   vec3 atlas=beacon(uv,vec2(.10,.66),vec3(.72,.84,1.),.2,aspect)
     +beacon(uv,vec2(.22,.80),vec3(.88,.96,1.),1.1,aspect)
     +beacon(uv,vec2(.39,.89),vec3(.96,.82,.64),2.2,aspect)
@@ -96,7 +122,7 @@ void main(){
   float arcArrival=reveal(1.5,3.65,arcDelay);
   float echoArrival=reveal(2.,4.35,arcDelay);
   float pulse=.94+.06*cos(uTime*.24-ax*5.);
-  color+=extinction*safe*(atlas+vec3(.16,.23,.34)*(arc*.20*arcArrival+echo*.09*echoArrival)*pulse);
+  color+=extinction*safe*(atlas*(1.+.16*response)+vec3(.16,.23,.34)*(arc*.20*arcArrival+echo*.09*echoArrival)*pulse);
   float ground=smoothstep(-.003,.001,height);
   vec3 earth=mix(vec3(.009,.014,.026),vec3(.04,.055,.08),smoothstep(-.14,0.,height));
   color=mix(earth,color,ground);

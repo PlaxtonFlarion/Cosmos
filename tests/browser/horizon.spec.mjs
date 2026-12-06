@@ -164,12 +164,18 @@ test('Horizon 实际绘制的地平线与静态 SVG 裁切构图一致', async (
 test('Horizon 观察输入只改变光学视角，首屏和下方结构保持稳定', async ({page})=>{
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.addInitScript(()=>{
-    const locations=new WeakSet();
+    const locations=new WeakSet(), focusLocations=new WeakSet();
     const get=WebGL2RenderingContext.prototype.getUniformLocation;
     const set=WebGL2RenderingContext.prototype.uniform2f;
+    const setFloat=WebGL2RenderingContext.prototype.uniform1f;
+    WebGL2RenderingContext.prototype.uniform1f=function(loc,value){
+      if(loc&&focusLocations.has(loc))window.horizonFocus=value;
+      return setFloat.call(this,loc,value);
+    };
     WebGL2RenderingContext.prototype.getUniformLocation=function(program,name){
       const loc=get.call(this,program,name);
       if(loc&&this.canvas.id==='horizon-sky'&&name==='uLook')locations.add(loc);
+      if(loc&&this.canvas.id==='horizon-sky'&&name==='uFocus')focusLocations.add(loc);
       return loc;
     };
     WebGL2RenderingContext.prototype.uniform2f=function(loc,x,y){
@@ -187,9 +193,13 @@ test('Horizon 观察输入只改变光学视角，首屏和下方结构保持稳
   await page.mouse.move(hero.x+hero.width*.8,hero.y+hero.height*.35);
   await expect.poll(()=>page.evaluate(()=>window.horizonLook?.[0]??0)).toBeGreaterThan(.15);
   await expect.poll(()=>page.evaluate(()=>window.horizonLook?.[1]??0)).toBeGreaterThan(.05);
+  await expect.poll(()=>page.evaluate(()=>window.horizonFocus??0)).toBeGreaterThan(.2);
   expect(await layout()).toEqual(before);
+  await page.evaluate(()=>document.querySelector('.hero').dispatchEvent(new PointerEvent('pointerleave')));
+  await expect.poll(()=>page.evaluate(()=>window.horizonFocus)).toBeLessThan(.08);
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect.poll(()=>page.evaluate(()=>window.horizonLook)).toEqual([0,0]);
+  await expect.poll(()=>page.evaluate(()=>window.horizonFocus)).toBe(0);
   await page.mouse.move(hero.x+hero.width*.2,hero.y+hero.height*.4);
   expect(await page.evaluate(()=>window.horizonLook)).toEqual([0,0]);
   expect(await layout()).toEqual(before);
