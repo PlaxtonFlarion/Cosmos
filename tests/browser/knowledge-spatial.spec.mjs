@@ -89,3 +89,33 @@ test('关联证据导航支持往返定位、保留选择及键盘退出',async(
     }
   }
 });
+
+
+test('摄影变换与空间热区共享坐标，连续相位及反向回看不提前切换事实',async({page})=>{
+  const {cinematicTrack,cinematicSample}=await import('../../src/engine/knowledge-cinematic.ts');
+  const {spatialAnchors}=await import('../../src/engine/knowledge-spatial.ts');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  for(const width of [360,1440]){
+    await page.setViewportSize({width,height:900});
+    for(const [kind,frames] of Object.entries(knowledgeChronologies)){
+      await page.goto(publishedChapterHref('appserver',kind));
+      const root=page.locator('[data-knowledge-phase]'),slider=root.getByRole('slider'),track=cinematicTrack(kind),anchors=spatialAnchors(frames[0].projection.kind);
+      const phases=[0,.25,.75,1,frames.length-1,.75,0];
+      for(const phase of phases){
+        await slider.evaluate((input,v)=>{input.value=String(v);input.dispatchEvent(new Event('input',{bubbles:true}));},phase);
+        const sample=cinematicSample(track,phase);
+        await expect(root.locator('[data-phase-frame]:visible [data-phase-facts]')).toHaveText(frames[sample.index].facts);
+        const values=await root.evaluate(node=>['x','y','scale'].map(key=>parseFloat(node.style.getPropertyValue('--camera-'+key))));
+        [sample.pose.x/3.6,sample.pose.y/2.2,sample.pose.scale/1.08].forEach((v,i)=>expect(values[i]).toBeCloseTo(v,8));
+        const world=root.locator('[data-phase-frame]:visible [data-cinematic-world]');
+        for(const [id,anchor] of Object.entries(anchors)){
+          const button=root.locator('[data-spatial-node="'+id+'"]'),rect=await button.boundingBox();
+          const point=await world.evaluate((node,[x,y])=>{const p=new DOMPoint(x,y).matrixTransform(node.getScreenCTM());return [p.x,p.y]},anchor);
+          expect(Math.abs(rect.x+rect.width/2-point[0])).toBeLessThan(2);
+          expect(Math.abs(rect.y+rect.height/2-point[1])).toBeLessThan(2);
+          expect(rect.width).toBeGreaterThanOrEqual(44);expect(rect.height).toBeGreaterThanOrEqual(44);
+        }
+      }
+    }
+  }
+});

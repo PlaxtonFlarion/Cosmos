@@ -1,4 +1,5 @@
 ---
+import {cinematicTrack} from '../engine/knowledge-cinematic';
 import ChronologyVisual from './ChronologyVisual.astro';
 import {knowledgeChronologies,chronologyChange,chronologyFocus,type ChronologyKind} from '../engine/knowledge-continuum';
 import {spatialNodes,spatialAnchors,spatialEvidenceIndices} from '../engine/knowledge-spatial';
@@ -19,12 +20,13 @@ const evidence=nodes.map((items,i)=>[[initialEvidence,'',[]],...items.map((node,
   '关联历史事件 '+related[j].length+' / '+frames.length+' · '+(related[j].includes(i)?'当前事件相关':'当前事件不在关联索引中'),
   related[j],
 ])]);
+const shots=cinematicTrack(kind).map(({pose})=>[pose.x/3.6,pose.y/2.2,pose.scale/1.08]);
 const anchors=spatialAnchors(frames[0].projection.kind);
 const bend={'durable-turn':-104,outbox:104,'effect-ledger':-152}[kind];
 const point=(t:number)=>56+bend*t*(1-t);
 ---
 <section id="phase-root" class="engineering-stage" data-knowledge-phase={kind} aria-labelledby={'phase-'+kind}>
-  <header><p class="eyebrow">CONTINUOUS DYNAMICS / REPLAY</p><h3 id={'phase-'+kind}>连续证据时间轴</h3><p>沿同一合法路径往返观察。游标沿各章专属曲线连续移动；事实保持最近已完成事件的状态，回看不是撤销执行。</p></header>
+  <header><p class="eyebrow">CONTINUOUS DYNAMICS / REPLAY</p><h3 id={'phase-'+kind}>连续证据时间轴</h3><p>沿同一合法路径往返观察。游标沿各章专属曲线连续移动；镜头沿空间焦域连续移动，事实保持最近已完成事件的状态，回看不是撤销执行。</p></header>
   <svg viewBox="0 0 360 140" width="100%" role="img" aria-label="连续观察位置；刻度代表离散事件边界，非实际运行耗时">
     <g aria-hidden="true" fill="none" stroke="#617b9d" stroke-opacity=".24"><ellipse cx="180" cy="56" rx="164" ry="48"/><ellipse cx="180" cy="56" rx="154" ry="40" stroke-dasharray="2 6"/>{frames.map((_,i)=><path d={`M${24+312*i/max} ${point(i/max)}V96`} stroke-dasharray="2 5"/>)}</g>
     <path d={`M24 56Q180 ${56+bend/2} 336 56`} fill="none" stroke="#bdd5f5" stroke-width="1.6"/><path d={`M24 56Q180 ${56-bend/3} 336 56`} fill="none" stroke="#617b9d" stroke-opacity=".42"/>
@@ -40,11 +42,11 @@ const point=(t:number)=>56+bend*t*(1-t);
     <div class="engineering-transport" aria-label="直接定位事件">{frames.map((frame,i)=><button type="button" class="action" style="color:inherit;padding-inline:12px" name="seek" value={i} data-phase-seek={i} aria-label={(i+1)+' · '+changes[i].label+'：'+frame.title}>{i+1} · {changes[i].label}</button>)}</div>
   </div>
   <div style="position:relative">
-  <div id="phase-frames">
+  <div id="phase-frames" data-camera={JSON.stringify(shots)}>
   {frames.map((frame,i)=><div data-spatial-evidence={JSON.stringify(evidence[i])} data-phase-frame={frame.id} data-phase-label={frame.title+' · '+frame.facts} hidden={i!==0}><ChronologyVisual frame={frame} change={changes[i]} ordinal={i+1} total={frames.length}/><p><strong>{frame.title}</strong> · <span data-phase-facts>{frame.facts}</span></p><p>{frame.note}</p></div>)}
     </div>
-    <div id="spatial-nodes" data-spatial-controls hidden style="position:absolute;inset:0 0 auto;aspect-ratio:360/220;pointer-events:none" role="group" aria-label="选择空间观察节点">
-      {nodes[0].map((node,j)=>{const [x,y]=anchors[node.id]!;return <button type="button" data-spatial-node={node.id} name="observe" value={j+1} aria-label={node.label} aria-pressed="false" title={node.label} style={`position:absolute;left:${x/360*100}%;top:${y/220*100}%;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;min-width:44px;min-height:44px;pointer-events:auto;border-radius:50%;border:1px dashed #819abb;background:transparent;color:inherit;cursor:pointer`}/>;})}
+    <div id="spatial-nodes" data-spatial-controls hidden style="position:absolute;inset:0 0 auto;aspect-ratio:360/220;pointer-events:none;transform-origin:var(--camera-x,50%) var(--camera-y,50%);transform:scale(var(--camera-scale,1))" role="group" aria-label="选择空间观察节点">
+      {nodes[0].map((node,j)=>{const [x,y]=anchors[node.id]!;return <button type="button" data-spatial-node={node.id} name="observe" value={j+1} aria-label={node.label} aria-pressed="false" title={node.label} style={`position:absolute;left:${x/360*100}%;top:${y/220*100}%;transform:translate(-50%,-50%);width:48px;height:48px;padding:0;min-width:48px;min-height:48px;pointer-events:auto;border-radius:50%;border:1px dashed #819abb;background:transparent;color:inherit;cursor:pointer`}/>;})}
     </div>
   </div>
   <div id="spatial-panel" data-spatial-panel hidden>
