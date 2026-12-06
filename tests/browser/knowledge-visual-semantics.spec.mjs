@@ -8,6 +8,35 @@ test.describe('独立图面表达工程边界',()=>{
     await lab.locator('input[value="'+id+'"]').check();
     return lab.locator('[data-scene-case]:visible svg');
   }
+  test('教学动效区分创建、传递、回执与历史事实',async({page})=>{
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    async function motion(svg,kind,duration){
+      const node=svg.locator('[data-motion-kind="'+kind+'"]');
+      await expect(node).toHaveCount(1);
+      const style=await node.evaluate(el=>{
+        const s=getComputedStyle(el);
+        return {name:s.animationName,duration:s.animationDuration,iterations:s.animationIterationCount};
+      });
+      expect(style.name).toBe(duration?'engineering-flow':'none');
+      if(duration){expect(style.duration).toBe(duration);expect(style.iterations).toBe('1');}
+    }
+    let svg=await choose(page,'intent-identity','0');
+    await motion(svg,'creation','0.36s');
+    await page.locator('[data-living-scene="intent-identity"] input[value="1"]').check();
+    await motion(page.locator('[data-living-scene="intent-identity"] [data-scene-case]:visible svg'),'history');
+    svg=await choose(page,'outbox','resend');
+    await motion(svg,'dispatch','0.24s');
+    await motion(svg,'receipt','0.32s');
+    await page.locator('[data-living-scene="outbox"] input[value="after"]').check();
+    svg=page.locator('[data-living-scene="outbox"] [data-scene-case]:visible svg');
+    await expect(svg.locator('[data-motion-kind="history"]')).toHaveCount(2);
+    expect(await svg.evaluate(el=>el.getAnimations({subtree:true}).length)).toBe(0);
+    svg=await choose(page,'provider-stream','empty');
+    await motion(svg,'history');
+    await motion(svg,'dispatch','0.24s');
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await expect.poll(()=>svg.evaluate(el=>el.getAnimations({subtree:true}).length)).toBe(0);
+  });
   test('CAS 租约有效时不绘制提交，续约截止由模型决定，Fencing 可显式关闭',async({page})=>{
     let svg=await choose(page,'cas','1-1');
     await expect(svg.locator('[data-cas-commit]')).not.toHaveClass(/is-active/);

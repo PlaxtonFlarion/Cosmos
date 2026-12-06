@@ -23,9 +23,9 @@ const edge=(active:boolean)=>active?'engineering-edge is-active':'engineering-ed
     <text x="180" y="137" text-anchor="middle" font-size="11" fill={light}>输入 {t.values[1]} · 预留 {t.values[2]}</text><text x="180" y="157" text-anchor="middle" font-size="12" data-reading-label fill={light}>必需 {required} · {t.flow[0]?(t.flow[1]?"摘要 ":"历史 ")+(Number(t.values[1])-required):"容量不足，未发送"}</text>
   </>:kind==='provider-stream'?<>
     <g fill="none" stroke={dim}><path d="M25 71Q110 25 180 71T335 71"/><path d="M25 108Q110 62 180 108T335 108"/></g>
-    <path d="M25 71Q110 25 180 71" class={edge(Number(t.values[0])>0)}/><text x="25" y="24" font-size="10" fill={light}>原尝试 {t.values[2]}</text>
+    <path data-motion-kind="history" d="M25 71Q110 25 180 71" class={edge(Number(t.values[0])>0)} style="animation:none"/><text x="25" y="24" font-size="10" fill={light}>原尝试 {t.values[2]}</text>
     <path d="M180 71L190 89L175 101" stroke={warn} fill="none" stroke-width="2"/>
-    {t.flow[1]&&<><path data-independent-attempt="true" d="M25 108Q110 62 180 108T335 108" class={edge(true)}/><text x="25" y="135" font-size="10" fill={light}>新尝试 {Number(t.values[2])+1}</text></>}
+    {t.flow[1]&&<><path data-independent-attempt="true" data-motion-kind="dispatch" d="M25 108Q110 62 180 108T335 108" class={edge(true)}/><text x="25" y="135" font-size="10" fill={light}>新尝试 {Number(t.values[2])+1}</text></>}
     {Array.from({length:Number(t.values[0])},(_,i)=><circle cx={50+i*42} cy={59} r="4" fill={light}/>)}
     <text x="180" y="146" text-anchor="middle" font-size="12" data-reading-label fill={light}>ATTEMPT {t.values[2]} · 独立输出边界</text>
   </>:kind==='failover'?<>

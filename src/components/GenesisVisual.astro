@@ -51,8 +51,8 @@ const edge=(on:boolean)=>on?'engineering-edge is-active':'engineering-edge';
     <text x="180" y="32" text-anchor="middle" font-size="12" fill={light}>身份校验</text>
     <text x="298" y="32" text-anchor="middle" font-size="12" fill={light}>持久记录</text>
     <path d="M95 87H137" stroke={rejected?warn:light} fill="none" stroke-width="1.6"/>
-    {identityRoute==='create'?<path data-identity-route="create" d="M222 87H267m-7-4l7 4-7 4" class={edge(true)} fill="none"/>:
-      identityRoute==='reuse'?<path data-identity-route="reuse" d="M268 110Q244 140 180 130Q116 140 84 110m1 8l-1-8 8 2" stroke={light} fill="none" stroke-width="1.6" stroke-linejoin="round"/>:
+    {identityRoute==='create'?<path data-identity-route="create" data-motion-kind="creation" d="M222 87H267m-7-4l7 4-7 4" class={edge(true)} style="animation-duration:360ms;animation-timing-function:ease-out" fill="none"/>:
+      identityRoute==='reuse'?<path data-identity-route="reuse" data-motion-kind="history" d="M268 110Q244 140 180 130Q116 140 84 110m1 8l-1-8 8 2" stroke={light} fill="none" stroke-width="1.6" stroke-linejoin="round"/>:
       <g data-identity-route="conflict" stroke={warn} fill="none"><path d="M222 87H242" stroke-dasharray="3 4"/><path d="M243 81L255 93M255 81L243 93" stroke-width="2"/></g>}
     <g transform="translate(62 87)" data-identity-request={rejected?'B':'A'}><polygon points="0,-34 33,-17 33,17 0,34 -33,17 -33,-17" fill="#111e30" stroke={light}/><text y="-5" fill={light} text-anchor="middle" font-size="12">T1</text><text y="13" fill="white" text-anchor="middle" font-size="11">载荷 {rejected?'B':'A'}</text></g>
     <g transform="translate(180 87)"><path d="M0 -36L42 0L0 36L-42 0Z" fill="#111e30" stroke={rejected?warn:light}/><text y="-5" fill={light} text-anchor="middle" font-size="10">IDENTITY</text><text y="13" fill={rejected?warn:'white'} text-anchor="middle" font-size="11">{identityRoute==='create'?'新建':identityRoute==='reuse'?'匹配':'冲突'}</text></g>
@@ -62,7 +62,7 @@ const edge=(on:boolean)=>on?'engineering-edge is-active':'engineering-edge';
   </>:kind==='durable-turn'?<>
     <g transform="translate(90 87)"><ellipse rx="64" ry="47" fill="#111e30" stroke={dim}/><text y="-8" text-anchor="middle" fill={light} font-size="11">OBSERVER</text><text y="13" text-anchor="middle" fill="white" font-size="12">{s.connected?'连接':'断开'}</text></g>
     <g transform="translate(270 87)"><ellipse rx="64" ry="47" fill="#111e30" stroke={light}/><ellipse rx="54" ry="36" fill="none" stroke={dim}/><text y="-8" text-anchor="middle" fill={light} font-size="11">DURABLE TURN</text><text y="13" text-anchor="middle" fill="white" font-size="13">{active?.id??'空闲'} · {active?phaseLabels[active.phase]:'—'}</text></g>
-    {s.connected?<path d="M154 87H206" class={edge(true)}/>:<g fill="none" stroke={warn}><path d="M154 87H172M188 87H206" stroke-dasharray="2 4"/><path d="M172 79L184 95M184 79L172 95" stroke-width="2"/></g>}
+    {s.connected?<path data-motion-kind="history" d="M154 87H206" class={edge(true)} style="animation:none"/>:<g fill="none" stroke={warn}><path d="M154 87H172M188 87H206" stroke-dasharray="2 4"/><path d="M172 79L184 95M184 79L172 95" stroke-width="2"/></g>}
     <text x="180" y="151" fill={light} text-anchor="middle" font-size="12" data-reading-label>观察连接与远端生命周期独立</text>
   </>:kind==='state-machine'?<>
     {transitions.map(([id,d],i)=><path data-state-transition={id} data-transition-active={String(!rejected&&index===i)} d={d} fill="none" stroke={!rejected&&index===i?light:dim} stroke-width={!rejected&&index===i?2:1.2} stroke-linecap="round" stroke-linejoin="round"/>)}
@@ -80,7 +80,7 @@ const edge=(on:boolean)=>on?'engineering-edge is-active':'engineering-edge';
     <rect x="22" y="45" width="214" height="78" rx="18" fill="#111e30" stroke={light}/>
     <text x="129" y="37" text-anchor="middle" fill={light} font-size="10">PERSISTENT FIFO</text>
     {[0,1].map(i=><g transform={`translate(${75+i*106} 84)`}><rect x="-38" y="-25" width="76" height="50" rx="7" fill="#15243a" stroke={s.queue[i]?light:dim}/><text y="5" text-anchor="middle" font-size="16" fill={light}>{s.queue[i]??'—'}</text></g>)}
-    <path d="M236 84H264" class={edge(!!s.gate&&!rejected)}/>
+    <path data-motion-kind={!!s.gate&&!rejected?"dispatch":"idle"} d="M236 84H264" class={edge(!!s.gate&&!rejected)}/>
     <circle cx="302" cy="84" r="31" fill="#111e30" stroke={rejected?warn:light}/><text x="302" y="76" text-anchor="middle" font-size="9" fill={light}>GATE</text><text x="302" y="99" text-anchor="middle" font-size="16" fill="white">{s.gate??'空闲'}</text>
     <text x="180" y="151" text-anchor="middle" fill={light} font-size="12" data-reading-label>持久顺序保留 · 观察 {s.connected?'连接':'断开'}</text>
   </>}
