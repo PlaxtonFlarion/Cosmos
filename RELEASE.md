@@ -64,6 +64,8 @@ Layout Stability III · Spatial Continuity：II [构建报告](https://github.co
 
 Layout Stability IV · Stability Verification：III [实际构建报告](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47687331496/artifacts/16003975605) 30,595 / 148,874 / 12,245 / 23,996 B，普通及安全候选四项预算通过；发布审计与完整浏览器回归尚未完成。新增 320、760、761、1024 CSS px 四宽度三引擎发布专项，按真实星域链接及尺度门户往返六世界，采集 144 个页面组合及 72 次往返检查。每个世界保存实际同尺度、跨尺度、往返坐标、导航重叠和横向溢出证据到 responsive-layout.json，1 CSS px 容差不变，软断言失败仍为门禁失败。本轮仅测试和文档，不增加生产代码或修改预算；新增视口真实结果待 CI。
 
+Layout Stability IV.1 · Geometry Closure：实际解析 III [六份布局坐标档案](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47687331496/artifacts/16004165828)，三引擎 × 两视口 × 十二入口共 72 个页面组合，同尺度完整原始坐标最大偏差 0 CSS px；同一世界跨尺度 Logo 与主按钮四维坐标最大偏差亦为 0 CSS px，原移动 143–147 px 位移已消除。两视口 25 页各无确认 axe 违规，仍各有 25 个页面的待核查项。IV 普通与安全候选预算通过，新增四宽度往返专项未完成。强化测量工具：按尺度要求所有必需区域与正文起点，拒绝未知尺度、缺失 DOM、数组长度不一致及非有限数，新增单测保护 1 px 容差。无生产代码修改，不扩大艺术建设，完整回归与新增视口结果仍待 CI。
+
 ## 自动化验收
 
 - [ ] 最新 main 完整 CI 通过（包含新发布审计任务）。
