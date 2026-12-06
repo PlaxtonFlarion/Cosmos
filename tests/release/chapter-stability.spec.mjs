@@ -3,6 +3,45 @@ import {writeFile} from 'node:fs/promises';
 import {universes} from '../../src/content/universes.ts';
 import {measureChapterLayout,layoutDifferences} from '../chapter-layout.mjs';
 
+// 独立的 sRGB 实色契约：拒绝半透明、非数值与非 sRGB 色域，不推测底色。
+function solidLuminance(color){
+  const match=/^(rgba?|color)\((.*)\)$/.exec(color);
+  if(!match)return null;
+  const [,format,body]=match;
+  const srgb=format==='color';
+  if(srgb&&!body.startsWith('srgb '))return null;
+  const channels=(srgb?body.slice(5):body).trim().split(/[\s,\/]+/);
+  if(channels.length!==3&&channels.length!==4)return null;
+  const numeric=/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+  const parse=(token,scale)=>{
+    const percent=token.endsWith('%'),number=percent?token.slice(0,-1):token;
+    return numeric.test(number)?Number(number)/(percent?100:scale):NaN;
+  };
+  const alpha=channels.length===4?parse(channels[3],1):1;
+  const rgb=channels.slice(0,3).map(value=>parse(value,srgb?1:255));
+  if(alpha!==1||rgb.some(v=>!Number.isFinite(v)||v<0||v>1))return null;
+  return rgb.map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+    .reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+}
+function solidContrast(foreground,background){
+  const a=solidLuminance(foreground),b=solidLuminance(background);
+  return a===null||b===null?null:(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+}
+
+test('实色光学契约：等价色值与透明异常独立回归',()=>{
+  const black='rgb(0, 0, 0)',white='rgb(255, 255, 255)';
+  for(const color of [white,'rgba(255,255,255,1)','rgb(100% 100% 100% / 100%)','color(srgb 1 1 1 / 1)']){
+    expect(solidContrast(black,color)).toBeCloseTo(21,10);
+    expect(solidContrast(color,black)).toBeCloseTo(21,10);
+  }
+  expect(solidContrast(white,white)).toBe(1);
+  expect(solidContrast('rgb(110,72,24)','rgb(245,233,207)')).toBeCloseTo(6.6992533129,8);
+  expect(solidContrast('rgb(21,88,108)','rgb(214,238,243)')).toBeCloseTo(6.5738162166,8);
+  for(const color of ['rgba(13,20,32,0.996)','rgba(234,224,245,0.016)','color(srgb 1 1 1 / .999)','color(display-p3 1 1 1)','rgb(256 0 0)','rgb(none 0 0)','rgb(0 0)','transparent']){
+    expect(solidContrast(white,color),color).toBeNull();
+  }
+});
+
 // 断点两侧与窄屏同样遵守布局契约；真实导航同时验证返回路径。
 for(const width of [320,760,761,1024]){
   test('世界切换坐标与往返导航 '+width,async({page},testInfo)=>{
@@ -45,26 +84,18 @@ for(const width of [320,760,761,1024]){
         }
         return result;
       });
-      const luminance=color=>{
-        // CSSOM 对 sRGB 计算颜色使用 rgb()/rgba()，亦兼容 color(srgb ...)。
-        const srgb=color.startsWith('color(srgb ');
-        if(!srgb&&!/^rgba?\(/.test(color))return null;
-        const channels=color.slice(srgb?11:color.indexOf('(')+1,-1).trim().split(/[\s,\/]+/);
-        if(channels.length!==3&&channels.length!==4)return null;
-        const alpha=channels.length===4?Number(channels[3]):1;
-        const rgb=channels.slice(0,3).map(v=>Number(v)/(srgb?1:255));
-        if(alpha!==1||rgb.some(v=>!Number.isFinite(v)||v<0||v>1))return null;
-        return rgb.map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
-          .reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
-      };
       let contrast=[];
-      await expect.poll(async()=>{
-        contrast=(await readContrast()).map(sample=>{
-          const a=luminance(sample.foreground),b=luminance(sample.background);
-          return {...sample,ratio:a===null||b===null?null:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
-        });
-        return contrast.filter(sample=>sample.ratio===null||sample.image!=='none');
-      },{message:mode+'/'+slug+' 等待真实不透明实色底材',timeout:5000}).toEqual([]);
+      try{
+        await expect.poll(async()=>{
+          contrast=(await readContrast()).map(sample=>({...sample,ratio:solidContrast(sample.foreground,sample.background)}));
+          return contrast.filter(sample=>sample.ratio===null||sample.image!=='none');
+        },{message:mode+'/'+slug+' 等待真实不透明实色底材',timeout:5000}).toEqual([]);
+      }catch(error){
+        // 保存失败页面原始样式与既有布局证据，不把失败转换成通过。
+        worlds.push({mode,slug,geometry,rim,field,ambient,contrast,stage:'contrast'});
+        await report();
+        throw error;
+      }
       for(const sample of contrast){
         expect.soft(sample.ratio,mode+'/'+slug+' '+sample.role+' 文字对比度').toBeGreaterThanOrEqual(sample.minimum);
       }
