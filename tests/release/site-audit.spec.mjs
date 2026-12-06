@@ -50,6 +50,8 @@ for (const width of [390, 1440]) {
         const mode=await prelude.getAttribute('data-chapter-scale');
         const metal=prelude.locator('.scale-mark linearGradient[id$="-metal"] stop').last();
         await expect(metal).toHaveAttribute('stop-color',mode==='microcosm'?'#29425a':'#233245');
+        const glass=prelude.locator('.scale-mark linearGradient[id$="-glass"] stop[offset=".64"]');
+        await expect(glass).toHaveAttribute('stop-opacity',mode==='microcosm'?'.28':'.16');
         const geometry=await prelude.evaluate(measureChapterLayout);
         if(!layouts[mode])layouts[mode]=geometry;
         const differences=layoutDifferences(layouts[mode],geometry);
