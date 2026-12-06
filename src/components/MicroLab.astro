@@ -3,8 +3,10 @@ import { labs, evaluateLab, type LabId } from '../engine/micro-labs';
 interface Props { slug: LabId }
 const { slug } = Astro.props;
 const lab = labs[slug];
+// 有界整数输入的所有结果由同一纯模型在构建期计算，客户端仅按索引读取。
+const results=Array.from({length:lab.max-lab.min+1},(_,i)=>evaluateLab(slug,lab.min+i));
 ---
-<section class="micro-panel" id="experiment" aria-labelledby="experiment-title" data-micro-lab={slug}>
+<section class="micro-panel" id="experiment" aria-labelledby="experiment-title" data-micro-lab={slug} data-lab-results={JSON.stringify(results)}>
   <p class="eyebrow">LOCAL EXPERIMENT / SYNTHETIC DATA</p><h2 id="experiment-title">{lab.title}</h2>
   <p>{lab.explanation} 本实验完全在浏览器内运行，不调用软件、网络或真实设备。</p>
   <div data-lab-control hidden>
@@ -14,21 +16,4 @@ const lab = labs[slug];
   <p class="micro-result" role="status" data-lab-result>{evaluateLab(slug, lab.initial)}</p>
   <noscript><p>当前为固定示例；启用 JavaScript 后可调整参数。</p></noscript>
 </section>
-<script>
-  import { evaluateLab, type LabId } from '../engine/micro-labs';
-  const root = document.querySelector<HTMLElement>('[data-micro-lab]');
-  const control = root?.querySelector<HTMLElement>('[data-lab-control]');
-  const input = root?.querySelector<HTMLInputElement>('input');
-  const value = root?.querySelector<HTMLElement>('[data-lab-value]');
-  const result = root?.querySelector<HTMLElement>('[data-lab-result]');
-  const slug = root?.dataset.microLab as LabId | undefined;
-  if (control && input && value && result && slug) {
-    const render = () => {
-      value.textContent = input.value;
-      result.textContent = evaluateLab(slug, input.valueAsNumber);
-    };
-    input.addEventListener('input', render);
-    render();
-    control.hidden = false;
-  }
-</script>
+<script is:inline type="module" src="/knowledge-phase.js"></script>

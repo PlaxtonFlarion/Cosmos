@@ -23,3 +23,16 @@ for(const root of document.querySelectorAll('[data-knowledge-phase]')){
   motion.addEventListener('change',sync);
   sync();root.querySelector('[data-phase-controls]').hidden=false;
 }
+
+// 旧基础实验同样只消费构建端的模型结果，不在浏览器重复携带模型。
+const lab=document.querySelector('[data-micro-lab]');
+if(lab){
+  const input=lab.querySelector('input'),value=lab.querySelector('[data-lab-value]'),
+    result=lab.querySelector('[data-lab-result]'),results=JSON.parse(lab.dataset.labResults);
+  function render(){
+    value.textContent=input.value;
+    result.textContent=results[input.valueAsNumber-Number(input.min)];
+  }
+  input.addEventListener('input',render);
+  render();lab.querySelector('[data-lab-control]').hidden=false;
+}
