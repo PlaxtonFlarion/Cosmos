@@ -167,3 +167,28 @@ test('星尘盘在五个关键帧与静态参考一致，纹理固定且可逆',
   await expect(disk).toHaveAttribute('transform', initial);
   await expect(disk).toHaveAttribute('opacity', '0.080');
 });
+
+
+test('引力关键帧由构建端提供，连续插值保持原有纯模型与无效数据静态回退', async ({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/macrocosm/appserver/');
+  const timeline=page.locator('[data-gravity-timeline]'),svg=timeline.locator('[data-timeline-field]');
+  const {gravityKeyframes,gravityFieldAt}=await import('../../src/engine/gravity-field.ts');
+  const raw=await svg.getAttribute('data-scene-keyframes');
+  expect(JSON.parse(raw)).toEqual(gravityKeyframes);
+  for(const value of [0,13,37,50,74,100,37,0]){
+    await timeline.getByRole('slider').fill(String(value));
+    const expected=gravityFieldAt(value/100);
+    const coordinates=await svg.locator('[data-particles] circle').evaluateAll(nodes=>nodes.map(node=>[node.getAttribute('cx'),node.getAttribute('cy')]));
+    expect(coordinates).toEqual(expected.particles.map(p=>[p.x.toFixed(3),p.y.toFixed(3)]));
+  }
+  // 在初始化前破坏数据契约，仍保留五个原生静态阶段。
+  await page.route('**/macrocosm/appserver/',async route=>{
+    const response=await route.fetch();
+    const html=(await response.text()).replace(/data-scene-keyframes="[^"]*"/,'data-scene-keyframes="invalid"');
+    await route.fulfill({response,body:html});
+  });
+  await page.reload();
+  await expect(timeline).toBeHidden();
+  await expect(page.locator('svg[data-gravity-field="chaos"]')).toBeVisible();
+});
