@@ -46,6 +46,7 @@ test('实色光学契约：等价色值与透明异常独立回归',()=>{
 for(const width of [320,760,761,1024]){
   test('世界切换坐标与往返导航 '+width,async({page},testInfo)=>{
     await page.setViewportSize({width,height:900});
+    await page.emulateMedia({reducedMotion:'reduce'});
     const reference={},worlds=[],calibrationFields=new Set(),ambientFields=new Set();
     const portalKeys=['.scale-mark','.scale-portal a.action'];
     const pick=layout=>Object.fromEntries(portalKeys.map(key=>[key,layout[key]]));
@@ -54,6 +55,13 @@ for(const width of [320,760,761,1024]){
       const prelude=page.locator('[data-chapter-prelude]');
       await expect(prelude).toHaveAttribute('data-chapter-prelude',slug);
       await expect(prelude).toHaveAttribute('data-chapter-scale',mode);
+      // 每次真实导航后显式恢复并验证静态媒体状态；不能只依赖配置继承。
+      await page.emulateMedia({reducedMotion:'reduce'});
+      await expect.poll(()=>page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),
+        {message:mode+'/'+slug+' 静态媒体前置条件'}).toBe(true);
+      const mark=prelude.locator('.scale-mark');
+      await expect(mark).not.toHaveAttribute('data-motion-ready','');
+      await expect(mark.locator('.brand-symbol')).toHaveCSS('transform','none');
       await page.evaluate(()=>document.fonts.ready);
       const geometry=await prelude.evaluate(measureChapterLayout);
       const ambient=await prelude.locator('.scale-portal').evaluate(el=>getComputedStyle(el).backgroundImage);
