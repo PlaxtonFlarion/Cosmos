@@ -25,7 +25,7 @@ const chapters=publishedChapters(world).filter(c=>publishedDomain(world,c.id)===
         <p class="notice prose">原创合成工程实验，不连接真实服务。每个案例的图形与证据由确定性模型生成。</p>
         <a class="action" href={'/microcosm/'+world+'/#knowledge-orbits'}>返回知识星图 ↗</a>
       </header>
-      <nav aria-label="领域知识章节" class="knowledge-index" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,144px),1fr));max-width:720px;margin:12px 0">
+      <nav aria-label="领域知识章节" class="knowledge-index" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,124px),1fr));max-width:720px;margin:12px 0">
         {chapters.map(c=><a href={publishedChapterHref(world,c.id)}>{getPlanChapter([world,c.id]).title}</a>)}
       </nav>
       <GenesisOrder domain={domain}/>
