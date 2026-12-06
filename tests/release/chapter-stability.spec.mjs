@@ -64,6 +64,29 @@ for(const width of [320,760,761,1024]){
         expect.soft(sample.image,mode+'/'+slug+' '+sample.role+' 实色底材').toBe('none');
         expect.soft(sample.ratio,mode+'/'+slug+' '+sample.role+' 文字对比度').toBeGreaterThanOrEqual(sample.minimum);
       }
+      // 装饰绘制与几何占位分别验收，避免移除装饰时误伤主体留白。
+      const composition=await prelude.locator('.scale-mark').evaluate(mark=>{
+        const horizon=mark.querySelector('.scale-horizon');
+        const symbol=mark.querySelector('.brand-symbol');
+        const frame=mark.getBoundingClientRect(),body=symbol.getBoundingClientRect();
+        return {
+          outer:getComputedStyle(mark,'::before').display,
+          horizon:getComputedStyle(horizon).display,
+          widthRatio:body.width/frame.width,
+          heightRatio:body.height/frame.height,
+          centerX:body.left+body.width/2-frame.left-frame.width/2,
+          centerY:body.top+body.height/2-frame.top-frame.height/2,
+        };
+      });
+      for(const layer of ['outer','horizon']){
+        const label=mode+'/'+slug+' '+layer+' 装饰隔离';
+        if(mode==='microcosm')expect.soft(composition[layer],label).toBe('none');
+        else expect.soft(composition[layer],label).not.toBe('none');
+      }
+      expect.soft(composition.widthRatio,mode+'/'+slug+' 主体宽度占比').toBeCloseTo(.7,2);
+      expect.soft(composition.heightRatio,mode+'/'+slug+' 主体高度占比').toBeCloseTo(.7,2);
+      expect.soft(Math.abs(composition.centerX),mode+'/'+slug+' 主体水平居中').toBeLessThanOrEqual(1);
+      expect.soft(Math.abs(composition.centerY),mode+'/'+slug+' 主体垂直居中').toBeLessThanOrEqual(1);
       const bounds=await prelude.evaluate(el=>{
         const header=document.querySelector('header.nav').getBoundingClientRect();
         const coordinate=el.querySelector('.chapter-coordinate').getBoundingClientRect();
@@ -71,7 +94,7 @@ for(const width of [320,760,761,1024]){
       });
       if(!reference[mode])reference[mode]=geometry;
       const differences=layoutDifferences(reference[mode],geometry);
-      worlds.push({mode,slug,geometry,bounds,differences,rim,field,ambient,contrast});
+      worlds.push({mode,slug,geometry,bounds,differences,rim,field,ambient,contrast,composition});
       await report();
       expect.soft(bounds.overflow,mode+'/'+slug+' 横向溢出').toBeLessThanOrEqual(1);
       expect.soft(bounds.navOverlap,mode+'/'+slug+' 导航重叠').toBeLessThanOrEqual(1);
