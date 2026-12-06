@@ -62,6 +62,8 @@ Layout Stability II · Typography Alignment：I [实际预算](https://github.co
 
 Layout Stability III · Spatial Continuity：II [构建报告](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47686716475/artifacts/16003590760) 实测 30,595 / 148,874 / 12,197 / 23,994 B，四项通过；[发布档案](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47686716475/artifacts/16003625774) 六份 chapter-layout.json 实际覆盖 72 个组合，同尺度全部测量偏差为 0 CSS px，桌面跨尺度 Logo 及主按钮一致，移动跨尺度 Logo/按钮纵向偏差约 143–147 px。拆分共同标题与可变阅读内容，门户在 DOM 中位于标题与正文之间；桌面仍为右栏跨两行，小屏统一在标题之后、可变描述之前，同用移动标题字号，保持阅读及键盘顺序，不用空白填补尺度差异。增加两视口跨尺度 Logo 与主按钮坐标门禁（1 CSS px 容差）。II 发布审计通过，axe 两视口 25 页各无确认违规，仍有对比度人工核查项；III 实际布局、预算及完整回归待 CI。
 
+Layout Stability IV · Stability Verification：III [实际构建报告](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47687331496/artifacts/16003975605) 30,595 / 148,874 / 12,245 / 23,996 B，普通及安全候选四项预算通过；发布审计与完整浏览器回归尚未完成。新增 320、760、761、1024 CSS px 四宽度三引擎发布专项，按真实星域链接及尺度门户往返六世界，采集 144 个页面组合及 72 次往返检查。每个世界保存实际同尺度、跨尺度、往返坐标、导航重叠和横向溢出证据到 responsive-layout.json，1 CSS px 容差不变，软断言失败仍为门禁失败。本轮仅测试和文档，不增加生产代码或修改预算；新增视口真实结果待 CI。
+
 ## 自动化验收
 
 - [ ] 最新 main 完整 CI 通过（包含新发布审计任务）。

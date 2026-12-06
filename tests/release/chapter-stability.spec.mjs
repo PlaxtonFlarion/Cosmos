@@ -1,0 +1,60 @@
+import {test,expect} from '@playwright/test';
+import {writeFile} from 'node:fs/promises';
+import {universes} from '../../src/content/universes.ts';
+import {measureChapterLayout,layoutDifferences} from '../chapter-layout.mjs';
+
+// 断点两侧与窄屏同样遵守布局契约；真实导航同时验证返回路径。
+for(const width of [320,760,761,1024]){
+  test('世界切换坐标与往返导航 '+width,async({page},testInfo)=>{
+    await page.setViewportSize({width,height:900});
+    const reference={},worlds=[];
+    const portalKeys=['.scale-mark','.scale-portal a.action'];
+    const pick=layout=>Object.fromEntries(portalKeys.map(key=>[key,layout[key]]));
+    const report=()=>writeFile(testInfo.outputPath('responsive-layout.json'),JSON.stringify({browser:testInfo.project.name,width,worlds},null,2));
+    async function measure(mode,slug){
+      const prelude=page.locator('[data-chapter-prelude]');
+      await expect(prelude).toHaveAttribute('data-chapter-prelude',slug);
+      await expect(prelude).toHaveAttribute('data-chapter-scale',mode);
+      await page.evaluate(()=>document.fonts.ready);
+      const geometry=await prelude.evaluate(measureChapterLayout);
+      const bounds=await prelude.evaluate(el=>{
+        const header=document.querySelector('header.nav').getBoundingClientRect();
+        const coordinate=el.querySelector('.chapter-coordinate').getBoundingClientRect();
+        return {overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth,navOverlap:header.bottom-coordinate.top};
+      });
+      if(!reference[mode])reference[mode]=geometry;
+      const differences=layoutDifferences(reference[mode],geometry);
+      worlds.push({mode,slug,geometry,bounds,differences});
+      await report();
+      expect.soft(bounds.overflow,mode+'/'+slug+' 横向溢出').toBeLessThanOrEqual(1);
+      expect.soft(bounds.navOverlap,mode+'/'+slug+' 导航重叠').toBeLessThanOrEqual(1);
+      expect.soft(differences,mode+'/'+slug+' 同尺度坐标偏差').toEqual([]);
+      return geometry;
+    }
+    await page.goto('/macrocosm/'+universes[0].slug+'/');
+    for(const [index,u] of universes.entries()){
+      if(index){
+        await page.getByRole('navigation',{name:'星域导航'}).getByRole('link',{name:u.name,exact:true}).click();
+        await page.waitForURL(url=>url.pathname==='/macrocosm/'+u.slug+'/');
+      }
+      const macro=await measure('macrocosm',u.slug);
+      await page.getByRole('navigation',{name:'尺度跃迁'}).locator('a.action').click();
+      await page.waitForURL(url=>url.pathname==='/microcosm/'+u.slug+'/');
+      const micro=await measure('microcosm',u.slug);
+      const crossScale=layoutDifferences(pick(macro),pick(micro));
+      worlds.at(-1).crossScale=crossScale;
+      await report();
+      expect.soft(crossScale,u.slug+' 双尺度门户偏差').toEqual([]);
+      await page.getByRole('navigation',{name:'尺度跃迁'}).locator('a.action').click();
+      await page.waitForURL(url=>url.pathname==='/macrocosm/'+u.slug+'/');
+      await expect(page.locator('[data-chapter-prelude]')).toHaveAttribute('data-chapter-prelude',u.slug);
+      await page.evaluate(()=>document.fonts.ready);
+      const returned=await page.locator('[data-chapter-prelude]').evaluate(measureChapterLayout);
+      const roundTrip=layoutDifferences(macro,returned);
+      worlds.at(-1).roundTrip=roundTrip;
+      await report();
+      expect.soft(roundTrip,u.slug+' 往返坐标偏差').toEqual([]);
+    }
+    expect(worlds).toHaveLength(12);
+  });
+}
