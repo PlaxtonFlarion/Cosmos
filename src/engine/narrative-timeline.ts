@@ -42,14 +42,14 @@ export function mountNarrativeTimeline(root: HTMLElement, segments: number, draw
     onPlaying: playing => { button.textContent = playing ? '暂停' : '播放'; },
   });
   let visible = false;
-  const lifetime=createPageLifetime(reconcile,reconcile);
+  const lifetime=createPageLifetime(()=>reconcile(),()=>reconcile());
   const {signal}=lifetime;
   const eligible=()=>visible&&lifetime.active()&&!motion.matches;
-  function reconcile(){
+  const reconcile=()=>{
     const allowed=eligible();
     if(!allowed)player.pause();
     button.disabled=!allowed;
-  }
+  };
   const observer = typeof IntersectionObserver === 'function'
     ? new IntersectionObserver(entries => {
         const entry = entries.find(item => item.target === root);
