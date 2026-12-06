@@ -23,6 +23,15 @@ for(const width of [320,390])test('教程窄屏阅读与原生条件切换 '+wid
           const article=el.closest('[data-published-chapter]'),stage=el.closest('[data-living-scene]');
           const box=node=>node.getBoundingClientRect();
           const svg=el.querySelector('svg'),metric=el.querySelector('.engineering-metrics');
+          const canvas=box(svg),view=svg.viewBox.baseVal;
+          const readingSurfaces=[stage.querySelector(':scope>header'),stage.querySelector(':scope>fieldset'),stage.querySelector(':scope>.engineering-notice'),el.querySelector('[data-tutorial-evidence]')];
+          const alignment=Math.max(...readingSurfaces.map(node=>Math.abs(box(node).left-canvas.left)));
+          const widths=Math.max(...readingSurfaces.map(node=>Math.abs(box(node).width-canvas.width)));
+          const labels=[...svg.querySelectorAll('[data-reading-label]')].map(node=>{
+            const b=node.getBBox(),ctm=node.getScreenCTM();
+            return {size:parseFloat(getComputedStyle(node).fontSize),screenSize:parseFloat(getComputedStyle(node).fontSize)*Math.hypot(ctm.a,ctm.b),
+              inside:b.x>=view.x-1&&b.y>=view.y-1&&b.x+b.width<=view.x+view.width+1&&b.y+b.height<=view.y+view.height+1};
+          });
           const trail=article.querySelector('[data-chapter-trail]'),bounds=box(trail),index=box(trail.querySelector('a[href$="#knowledge-orbits"]'));
           const previous=trail.querySelector('[data-chapter-previous]'),next=trail.querySelector('[data-chapter-next]');
           const cards=[...metric.children].map(node=>({width:box(node).width,overflow:node.scrollWidth-node.clientWidth}));
@@ -30,7 +39,7 @@ for(const width of [320,390])test('教程窄屏阅读与原生条件切换 '+wid
           return {chapter:article.dataset.publishedChapter,condition:el.dataset.sceneCase,
             pageOverflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,
             panelOverflow:el.scrollWidth-el.clientWidth,stageOverflow:stage.scrollWidth-stage.clientWidth,
-            canvasWidth:box(svg).width,cards,controls,
+            canvasWidth:canvas.width,cards,controls,alignment,widths,labels,
             trailOverflow:trail.scrollWidth-trail.clientWidth,
             trailOrder:(!previous||box(previous).bottom<=index.top+1)&&(!next||box(next).bottom<=index.top+1),
             indexInset:Math.abs(index.left-bounds.left)+Math.abs(index.right-bounds.right),
@@ -42,6 +51,12 @@ for(const width of [320,390])test('教程窄屏阅读与原生条件切换 '+wid
         expect.soft(record.panelOverflow,label+' 实验溢出').toBeLessThanOrEqual(1);
         expect.soft(record.stageOverflow,label+' 画布溢出').toBeLessThanOrEqual(1);
         expect.soft(record.canvasWidth,label+' 图面宽度').toBeGreaterThanOrEqual(width-64);
+        expect.soft(record.alignment,label+' 实验阅读参考线').toBeLessThanOrEqual(1);
+        expect.soft(record.widths,label+' 实验阅读区域同宽').toBeLessThanOrEqual(1);
+        for(const text of record.labels){
+          expect.soft(text.size,label+' 外围说明字号').toBeGreaterThanOrEqual(12);
+          expect.soft(text.inside,label+' 外围说明保持图面内').toBe(true);
+        }
         for(const card of record.cards)expect.soft(card.overflow,label+' 证据卡溢出').toBeLessThanOrEqual(1);
         for(const control of record.controls)expect.soft(Math.min(control.width,control.height),label+' 触控目标').toBeGreaterThanOrEqual(44);
         expect.soft(record.trailOverflow,label+' 连续阅读溢出').toBeLessThanOrEqual(1);
