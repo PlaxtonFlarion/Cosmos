@@ -28,7 +28,7 @@ const bend={'durable-turn':-104,outbox:104,'effect-ledger':-152}[kind];
 const point=(t:number)=>56+bend*t*(1-t);
 ---
 <section id="phase-root" class="engineering-stage" data-knowledge-phase={kind} aria-labelledby={'phase-'+kind}>
-  <header style="max-width:var(--cosmos-reading)"><p class="eyebrow" style="margin:0">CONTINUOUS DYNAMICS / REPLAY</p><h3 id={'phase-'+kind} style="margin:8px 0;font-size:clamp(19px,2.4vw,25px)">连续证据时间轴</h3><p class="lead" style="margin:0">沿同一合法路径往返观察。游标沿各章专属曲线连续移动；镜头与光照沿空间焦域连续变化，事实保持最近已完成事件的状态，回看不是撤销执行。</p></header>
+  <header style="width:100%;max-width:720px;margin:0 auto"><p class="eyebrow" style="margin:0">CONTINUOUS DYNAMICS / REPLAY</p><h3 id={'phase-'+kind} style="margin:8px 0;font-size:clamp(19px,2.4vw,25px)">连续证据时间轴</h3><p class="lead" style="margin:0">沿同一合法路径往返观察。游标沿各章专属曲线连续移动；镜头与光照沿空间焦域连续变化，事实保持最近已完成事件的状态，回看不是撤销执行。</p></header>
   <svg viewBox="0 0 360 140" width="100%" style="max-width:720px;justify-self:center;display:block" data-phase-timeline role="img" aria-label="连续观察位置；刻度代表离散事件边界，非实际运行耗时">
     <g aria-hidden="true" fill="none" stroke="#617b9d" stroke-opacity=".24"><ellipse cx="180" cy="56" rx="164" ry="48"/><ellipse cx="180" cy="56" rx="154" ry="40" stroke-dasharray="2 6"/>{frames.map((_,i)=><path d={`M${24+312*i/max} ${point(i/max)}V96`} stroke-dasharray="2 5"/>)}</g>
     <path d={`M24 56Q180 ${56+bend/2} 336 56`} fill="none" stroke="#bdd5f5" stroke-width="1.6"/><path d={`M24 56Q180 ${56-bend/3} 336 56`} fill="none" stroke="#617b9d" stroke-opacity=".42"/>
@@ -61,7 +61,7 @@ const point=(t:number)=>56+bend*t*(1-t);
     </div>
     <button type="button" class="action" data-spatial-clear name="observe" value="" style="color:inherit;min-height:44px">清除观察选择</button>
   </div>
-  <p class="engineering-notice" style="margin:0;max-width:var(--cosmos-reading);line-height:1.8">关闭脚本时保留首帧及上方全部原生事件切面；减少动效时按整数事件步进。事件按钮可直接定位已完成事实，图面与游标同步；选择空间节点后，可沿关联历史事件追溯证据，观察选择本身不改变历史事实。图中信号表示本事件相对上一事件的历史变化，不代表再次执行。仅主动点击播放；离屏或页面挂起时停止，不向真实服务发送请求。</p>
+  <p class="engineering-notice" style="margin:0 auto;width:100%;max-width:720px;font-size:14px;line-height:1.8">关闭脚本时保留首帧及上方全部原生事件切面；减少动效时按整数事件步进。事件按钮可直接定位已完成事实，图面与游标同步；选择空间节点后，可沿关联历史事件追溯证据，观察选择本身不改变历史事实。图中信号表示本事件相对上一事件的历史变化，不代表再次执行。仅主动点击播放；离屏或页面挂起时停止，不向真实服务发送请求。</p>
 </section>
 <script>
   import {mountKnowledgeRuntime} from '../engine/knowledge-runtime.js';

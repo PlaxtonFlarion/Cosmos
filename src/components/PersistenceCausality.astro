@@ -3,20 +3,16 @@ import KnowledgeEvidence from './KnowledgeEvidence.astro';
 import KnowledgeContinuum from './KnowledgeContinuum.astro';
 import KnowledgeScene from './KnowledgeScene.astro';
 import KnowledgeSceneOption from './KnowledgeSceneOption.astro';
-import KnowledgeChapterTrail from './KnowledgeChapterTrail.astro';
-import KnowledgeChapterIntro from './KnowledgeChapterIntro.astro';
+import KnowledgeChapter from './KnowledgeChapter.astro';
 import {persistenceChapters,publishedDomain} from '../content/knowledge-publications';
-import {getPlanChapter} from '../content/knowledge-plan';
 import {persistenceTrials} from '../engine/persistence-causality';
 import PersistenceVisual from './PersistenceVisual.astro';
 interface Props {domain:string}
 const {domain}=Astro.props;
 ---
 {persistenceChapters.filter(c=>publishedDomain('appserver',c.id)===domain).map(chapter=>{
-  const planned=getPlanChapter(['appserver',chapter.id]);
   const trials=persistenceTrials[chapter.id];
-  return <article id={'chapter-'+chapter.id} data-published-chapter={chapter.id}>
-    <KnowledgeChapterIntro chapter={chapter} title={planned.title}/>
+  return <KnowledgeChapter chapter={chapter}>
     <KnowledgeScene kind={chapter.id} options={trials.length} attributes={{'data-persistence-lab':chapter.id}} signature="EXPERIMENT / EVIDENCE" title="选择事件与条件，观察持久事实" description={chapter.observation} readout={chapter.readout} notice={chapter.boundary+' 外部实际效果仅为教学观察值；信号动效不代表真实执行时钟。'}>
       {trials.map((trial,i)=><KnowledgeSceneOption kind={chapter.id} value={trial.id} choice={trial.choice} selected={i===0} attributes={{'data-persistence-trial':trial.id}}>
       <PersistenceVisual kind={chapter.id} trial={trial} prefix={'trial-'+chapter.id+'-'+trial.id}/>
@@ -26,7 +22,5 @@ const {domain}=Astro.props;
       </KnowledgeSceneOption>)}
     </KnowledgeScene>
     {(chapter.id==='outbox'||chapter.id==='effect-ledger')&&<KnowledgeContinuum kind={chapter.id}/>}
-    {planned.seed&&<p><a class="action" href={'/microcosm/appserver/#knowledge-'+planned.seed}>深入已有联合实验 ↗</a></p>}
-    <KnowledgeChapterTrail chapter={chapter.id}/>
-  </article>;
+  </KnowledgeChapter>;
 })}

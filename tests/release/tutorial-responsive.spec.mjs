@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {writeFile} from 'node:fs/promises';
+import {getPlanChapter} from '../../src/content/knowledge-plan.ts';
 import {knowledgeNavigation,knowledgeConnections} from '../../src/content/knowledge-navigation.ts';
 import {appserverPublications} from '../../src/content/knowledge-publications.ts';
 
@@ -15,6 +16,22 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
     for(const chapter of domain.chapters){
       const article=page.locator('#chapter-'+chapter.id),scene=article.locator('[data-living-scene]');
       const publication=appserverPublications.find(c=>c.id===chapter.id);
+      await expect(article).toHaveAttribute('aria-labelledby','title-'+chapter.id);
+      await expect(article.locator(':scope > header h2')).toHaveText(chapter.title);
+      const editorial=await article.evaluate(el=>{
+        const rect=node=>node.getBoundingClientRect(),outer=rect(el);
+        const blocks=['[data-tutorial-intro]','[data-living-scene]','[data-chapter-connections]','[data-chapter-trail]'].map(selector=>rect(el.querySelector(selector)));
+        const center=outer.left+outer.width/2;
+        return {width:outer.width,center:Math.abs(center-document.documentElement.clientWidth/2),alignment:Math.max(...blocks.map(b=>Math.abs(b.left+b.width/2-center))),order:blocks.every((b,i)=>i===0||blocks[i-1].bottom<=b.top+1)};
+      });
+      expect(editorial.width).toBeLessThanOrEqual(762);
+      expect(editorial.center).toBeLessThanOrEqual(1);
+      expect(editorial.alignment).toBeLessThanOrEqual(1);
+      expect(editorial.order).toBe(true);
+      const seed=getPlanChapter(['appserver',chapter.id]).seed;
+      const extension=article.locator('[data-chapter-extension]');
+      await expect(extension).toHaveCount(seed?1:0);
+      if(seed)await expect(extension).toHaveAttribute('href','/microcosm/appserver/#knowledge-'+seed);
       await expect(scene.locator('[data-experiment-guide]')).toHaveText(publication.observation+' 各条件独立，不延续上一切面。');
       await expect(scene.locator('[data-evidence-guide]')).toHaveText('读数规则：'+publication.readout);
       await expect(scene.locator('[data-evidence-guide]')).toBeVisible();

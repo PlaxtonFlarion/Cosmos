@@ -1,22 +1,18 @@
 ---
 import KnowledgeEvidence from './KnowledgeEvidence.astro';
 import KnowledgeContinuum from './KnowledgeContinuum.astro';
-import KnowledgeChapterTrail from './KnowledgeChapterTrail.astro';
-import KnowledgeChapterIntro from './KnowledgeChapterIntro.astro';
+import KnowledgeChapter from './KnowledgeChapter.astro';
 import KnowledgeScene from './KnowledgeScene.astro';
 import KnowledgeSceneOption from './KnowledgeSceneOption.astro';
 import GenesisVisual from './GenesisVisual.astro';
 import {genesisChapters,publishedDomain} from '../content/knowledge-publications';
 import {genesisScenes} from '../engine/genesis-order';
-import {getPlanChapter} from '../content/knowledge-plan';
 interface Props {domain:string}
 const {domain}=Astro.props;
 ---
 <section data-genesis-order>
   {genesisChapters.filter(c=>publishedDomain('appserver',c.id)===domain).map(chapter=>{
-    const planned=getPlanChapter(['appserver',chapter.id]);
-    return <article id={'chapter-'+chapter.id} data-published-chapter={chapter.id}>
-      <KnowledgeChapterIntro chapter={chapter} title={planned.title}/>
+    return <KnowledgeChapter chapter={chapter}>
       <KnowledgeScene kind={chapter.id} options={genesisScenes[chapter.id].length} attributes={{'data-genesis-lab':chapter.id}} signature="EXPERIMENT / GENESIS" title="探索秩序的建立" description={chapter.observation} readout={chapter.readout} notice={chapter.boundary} legend="事件切面（方向键切换）">
         {genesisScenes[chapter.id].map((c,i)=><KnowledgeSceneOption kind={chapter.id} value={String(i)} choice={c.title} selected={i===0} attributes={{'data-genesis-case':String(i)}}>
           <GenesisVisual kind={chapter.id} index={i}/>
@@ -31,8 +27,6 @@ const {domain}=Astro.props;
         </KnowledgeSceneOption>)}
       </KnowledgeScene>
       {chapter.id==='durable-turn'&&<KnowledgeContinuum kind="durable-turn"/>}
-      {planned.seed&&<p><a class="action" href={'/microcosm/appserver/#knowledge-'+planned.seed}>深入已有联合实验 ↗</a></p>}
-      <KnowledgeChapterTrail chapter={chapter.id}/>
-    </article>;
+    </KnowledgeChapter>;
   })}
 </section>

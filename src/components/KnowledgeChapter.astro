@@ -1,0 +1,16 @@
+---
+import KnowledgeChapterIntro from './KnowledgeChapterIntro.astro';
+import KnowledgeChapterTrail from './KnowledgeChapterTrail.astro';
+import {getPlanChapter} from '../content/knowledge-plan';
+import type {appserverPublications} from '../content/knowledge-publications';
+interface Props {chapter:typeof appserverPublications[number]}
+const {chapter}=Astro.props;
+const planned=getPlanChapter(['appserver',chapter.id]);
+---
+<!-- AppServer 已发布教程的唯一阅读外壳；实验由调用方提供，不改变原始模型与历史。 -->
+<article id={'chapter-'+chapter.id} data-published-chapter={chapter.id} aria-labelledby={'title-'+chapter.id} style="max-width:762px;margin:0 auto;min-width:0">
+  <KnowledgeChapterIntro chapter={chapter} title={planned.title}/>
+  <slot/>
+  {planned.seed&&<p style="max-width:720px;margin:16px auto"><a class="action" data-chapter-extension href={'/microcosm/appserver/#knowledge-'+planned.seed}>深入已有联合实验 ↗</a></p>}
+  <KnowledgeChapterTrail chapter={chapter.id}/>
+</article>

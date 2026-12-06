@@ -2,20 +2,16 @@
 import KnowledgeEvidence from './KnowledgeEvidence.astro';
 import KnowledgeScene from './KnowledgeScene.astro';
 import KnowledgeSceneOption from './KnowledgeSceneOption.astro';
-import KnowledgeChapterTrail from './KnowledgeChapterTrail.astro';
-import KnowledgeChapterIntro from './KnowledgeChapterIntro.astro';
+import KnowledgeChapter from './KnowledgeChapter.astro';
 import {eternityChapters,publishedDomain} from '../content/knowledge-publications';
-import {getPlanChapter} from '../content/knowledge-plan';
 import {eternityTrials} from '../engine/continuum-eternity';
 import EternityVisual from './EternityVisual.astro';
 interface Props {domain:string}
 const {domain}=Astro.props;
 ---
 {eternityChapters.filter(c=>publishedDomain('appserver',c.id)===domain).map(chapter=>{
-  const planned=getPlanChapter(['appserver',chapter.id]);
   const trials=eternityTrials[chapter.id];
-  return <article id={'chapter-'+chapter.id} data-published-chapter={chapter.id}>
-    <KnowledgeChapterIntro chapter={chapter} title={planned.title}/>
+  return <KnowledgeChapter chapter={chapter}>
     <KnowledgeScene kind={chapter.id} options={trials.length} attributes={{'data-eternity-lab':chapter.id}} signature="EXPERIMENT / CONTINUITY" title="在断裂中寻找可靠证据" description={chapter.observation} readout={chapter.readout} notice={chapter.boundary+' 不连接真实服务；外部实际效果是教学观察值，信号不代表再次执行。'}>
       {trials.map((trial,i)=><KnowledgeSceneOption kind={chapter.id} value={trial.id} choice={trial.choice} selected={i===0} attributes={{'data-eternity-trial':trial.id}}>
       <EternityVisual kind={chapter.id} trial={trial} prefix={'trial-'+chapter.id+'-'+trial.id}/>
@@ -24,7 +20,5 @@ const {domain}=Astro.props;
       </KnowledgeEvidence>
       </KnowledgeSceneOption>)}
     </KnowledgeScene>
-    {planned.seed&&<p><a class="action" href={'/microcosm/appserver/#knowledge-'+planned.seed}>深入已有联合实验 ↗</a></p>}
-    <KnowledgeChapterTrail chapter={chapter.id}/>
-  </article>;
+  </KnowledgeChapter>;
 })}
