@@ -1,13 +1,14 @@
 import {test,expect} from '@playwright/test';
 import {writeFile} from 'node:fs/promises';
 import {knowledgeChronologies,chronologyChange} from '../../src/engine/knowledge-continuum.ts';
+import {directorTrack,directorDuration} from '../../src/engine/knowledge-director.ts';
 import {publishedChapterHref} from '../../src/content/knowledge-publications.ts';
 
 // 发布验收覆盖三个浏览器引擎；不依赖固定时钟或截图像素近似。
 for(const width of [390,1440])test('知识影片跨引擎播放与静态证据：'+width,async({page},testInfo)=>{
   await page.setViewportSize({width,height:width===390?844:900});
   await page.emulateMedia({reducedMotion:'no-preference'});
-  const errors=[],evidence=[],layoutEvidence=[];
+  const errors=[],evidence=[],layoutEvidence=[],boundaryEvidence=[];
   page.on('pageerror',error=>errors.push(error.message));
   for(const [kind,frames] of Object.entries(knowledgeChronologies)){
     await page.goto(publishedChapterHref('appserver',kind));
@@ -19,6 +20,8 @@ for(const width of [390,1440])test('知识影片跨引擎播放与静态证据�
     await expect(slider).toHaveJSProperty('step','0.01');
     await expect(slider).toHaveValue('0');
     await expect(facts).toHaveText(frames[0].facts);
+    const track=directorTrack(kind);
+    expect(JSON.parse(await root.locator('#phase-frames').getAttribute('data-director'))).toEqual(track);
     await play.focus();await expect(play).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(play).toHaveText('暂停');
@@ -84,6 +87,28 @@ for(const width of [390,1440])test('知识影片跨引擎播放与静态证据�
     await expect.poll(()=>page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(false);
     await expect(play).toBeEnabled();
     await expect(slider).toHaveJSProperty('step','0.01');
+    // 两个方向在三个引擎中直接检查历史边界两侧；同一浏览器任务内采样，避免计时竞争。
+    const positions=frames.slice(1).flatMap((_,i)=>[i+.99,i+1]);
+    const samples=await slider.evaluate((input,values)=>{
+      const root=input.closest('[data-knowledge-phase]');
+      return values.map(value=>{
+        input.value=String(value);
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+        const shown=[...root.querySelectorAll('[data-phase-frame]')].filter(node=>!node.hidden);
+        return {requested:value,phase:Number(input.value),count:shown.length,frameId:shown[0]?.dataset.phaseFrame,
+          facts:shown[0]?.querySelector('[data-phase-facts]')?.textContent,
+          camera:['--camera-x','--camera-y','--camera-scale','--camera-light'].map(key=>root.style.getPropertyValue(key))};
+      });
+    },[...positions,...positions.slice().reverse()]);
+    for(const sample of samples){
+      const frame=frames[Math.floor(sample.requested)];
+      expect(sample.phase).toBe(sample.requested);
+      expect(sample.count).toBe(1);
+      expect(sample.frameId).toBe(frame.id);
+      expect(sample.facts).toBe(frame.facts);
+    }
+    expect(samples.slice(0,positions.length)).toEqual(samples.slice(positions.length).reverse());
+    boundaryEvidence.push({kind,duration:directorDuration(track),track,samples});
     // 连续相位只用于镜头；中点仍然必须呈现前一个已经完成的历史事件。
     if(testInfo.project.name==='Chromium'){
       for(let index=0;index<frames.length-1;index++){
@@ -97,6 +122,7 @@ for(const width of [390,1440])test('知识影片跨引擎播放与静态证据�
     await expect(play).toHaveText('播放');
   }
   await writeFile(testInfo.outputPath('cinematic-layout.json'),JSON.stringify({width,browser:testInfo.project.name,frames:layoutEvidence},null,2));
+  await writeFile(testInfo.outputPath('cinematic-boundaries.json'),JSON.stringify({width,browser:testInfo.project.name,films:boundaryEvidence},null,2));
   expect(errors).toEqual([]);
   if(testInfo.project.name==='Chromium')expect(evidence.length).toBe(Object.values(knowledgeChronologies).reduce((n,frames)=>n+2*frames.length-1,0));
 });

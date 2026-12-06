@@ -5,7 +5,9 @@ import {knowledgeNavigation} from '../../src/content/knowledge-navigation.ts';
 // 窄屏与桌面：真实单选切换，记录各切面相对于同章实验容器的稳定坐标。
 for(const width of [320,390,1440])test('教程响应式阅读与原生条件切换 '+width,async({page},testInfo)=>{
   await page.setViewportSize({width,height:844});
-  await page.emulateMedia({reducedMotion:'reduce'});
+  // 桌面检查真实动效，窄屏保留减少动效验收；隐藏切面在两种模式下均不得播放。
+  const reducedMotion=width===1440?'no-preference':'reduce';
+  await page.emulateMedia({reducedMotion});
   const evidence=[];
   for(const domain of knowledgeNavigation('appserver')){
     await page.goto(domain.href);
@@ -29,6 +31,14 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
           const continuity=[stageBox.height,...relative(svg),...relative(stage.querySelector(':scope>.engineering-notice')),...[...stage.querySelectorAll('label.action')].flatMap(relative)];
           const inactive=[...stage.querySelectorAll('[data-scene-case]')].filter(node=>node!==el);
           const hidden=inactive.every(node=>getComputedStyle(node).visibility==='hidden'&&node.getClientRects().length>0&&node.getAnimations({subtree:true}).length===0);
+          const history=[...svg.querySelectorAll('[data-motion-kind="history"]')].every(node=>getComputedStyle(node).animationName==='none');
+          const motions=[...svg.querySelectorAll('*')].map(node=>getComputedStyle(node)).filter(style=>style.animationName!=='none').map(style=>({name:style.animationName,duration:style.animationDuration,iterations:style.animationIterationCount}));
+          const focus=[...svg.querySelectorAll('[data-knowledge-focus]')].map(node=>{
+            const b=box(node);
+            return {target:node.dataset.knowledgeFocus,warning:node.dataset.focusWarning,
+              inside:b.left>=canvas.left-1&&b.top>=canvas.top-1&&b.right<=canvas.right+1&&b.bottom<=canvas.bottom+1,
+              decorative:node.getAttribute('aria-hidden')==='true'&&getComputedStyle(node).pointerEvents==='none'};
+          });
           const readingSurfaces=[stage.querySelector(':scope>header'),stage.querySelector(':scope>fieldset'),stage.querySelector(':scope>.engineering-notice'),el.querySelector('[data-tutorial-evidence]')];
           const alignment=Math.max(...readingSurfaces.map(node=>Math.abs(box(node).left-canvas.left)));
           const widths=Math.max(...readingSurfaces.map(node=>Math.abs(box(node).width-canvas.width)));
@@ -44,7 +54,7 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
           return {chapter:article.dataset.publishedChapter,condition:el.dataset.sceneCase,
             pageOverflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,
             panelOverflow:el.scrollWidth-el.clientWidth,stageOverflow:stage.scrollWidth-stage.clientWidth,
-            canvasWidth:canvas.width,cards,controls,alignment,widths,labels,continuity,hidden,
+            canvasWidth:canvas.width,cards,controls,alignment,widths,labels,continuity,hidden,history,motions,focus,
             trailOverflow:trail.scrollWidth-trail.clientWidth,
             trailOrder:(!previous||box(previous).bottom<=index.top+1)&&(!next||box(next).bottom<=index.top+1),
             indexInset:Math.abs(index.left-bounds.left)+Math.abs(index.right-bounds.right),
@@ -57,6 +67,15 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
         expect.soft(record.stageOverflow,label+' 画布溢出').toBeLessThanOrEqual(1);
         expect.soft(record.canvasWidth,label+' 图面宽度').toBeGreaterThanOrEqual(Math.min(720,width-64));
         expect.soft(record.hidden,label+' 未选中切面保留尺寸但不可见且无动画').toBe(true);
+        expect.soft(record.history,label+' 历史事实不重播').toBe(true);
+        if(reducedMotion==='reduce')expect.soft(record.motions,label+' 减少动效无动画').toEqual([]);
+        for(const motion of record.motions){
+          expect.soft(motion.iterations,label+' 单次有限教学信号').toBe('1');
+          expect.soft(parseFloat(motion.duration),label+' 教学信号时长上限（秒）').toBeLessThanOrEqual(.36);
+        }
+        const focused=['cas','intent-identity','effect-ledger'].includes(chapter.id);
+        expect.soft(record.focus.length,label+' 唯一语义焦点').toBe(focused?1:0);
+        for(const focus of record.focus)expect.soft(focus.inside&&focus.decorative,label+' 焦点框边界与非交互契约').toBe(true);
         reference??=record.continuity;
         const drift=Math.max(...record.continuity.map((value,i)=>Math.abs(value-reference[i])));
         expect.soft(drift,label+' 图面、控件、边界与实验总高度偏差').toBeLessThanOrEqual(1);
@@ -78,5 +97,5 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
       for(const link of await links.all())await expect(link).toBeVisible();
     }
   }
-  await writeFile(testInfo.outputPath('tutorial-responsive.json'),JSON.stringify({width,browser:testInfo.project.name,scenes:evidence},null,2));
+  await writeFile(testInfo.outputPath('tutorial-responsive.json'),JSON.stringify({width,browser:testInfo.project.name,reducedMotion,scenes:evidence},null,2));
 });
