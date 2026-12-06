@@ -1,3 +1,4 @@
+import {createFrameQueue} from './frame-queue.ts';
 import {createPageLifetime} from './page-lifetime.ts';
 import { motionPose } from './chapter-motion-model.ts';
 
@@ -6,14 +7,10 @@ export function mountChapterMotion(){
   const items=Array.from(document.querySelectorAll<HTMLElement>('[data-motion-art]'));
   if(!items.length)return;
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
-  const life=createPageLifetime(reset,schedule),{signal}=life;
-  let pending=0;
+  const life=createPageLifetime(reset,()=>schedule()),{signal}=life;
+  const {schedule,cancel}=createFrameQueue(()=>life.active()&&!motion.matches,frame);
   let pointer:{node:HTMLElement;x:number;y:number}|undefined;
-  function cancel(){if(pending)cancelAnimationFrame(pending);pending=0;}
-  function schedule(){if(!pending&&life.active()&&!motion.matches)pending=requestAnimationFrame(frame);}
   function frame(){
-    pending=0;
-    if(!life.active()||motion.matches)return;
     const height=innerHeight;
     const poses=items.map(node=>{
       const rect=node.getBoundingClientRect();

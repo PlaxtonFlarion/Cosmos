@@ -1,3 +1,4 @@
+import {createFrameQueue} from './frame-queue.ts';
 import {createPageLifetime} from './page-lifetime.ts';
 import { mountBrandGallery } from './brand-gallery.ts';
 import { brandAct } from './brand-timeline.ts';
@@ -36,9 +37,9 @@ export function pointerAxis(value: number, start: number, size: number) {
 export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRenderer) {
   if (!scenes.length) return;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const life=createPageLifetime(suspend,schedule);
+  const life=createPageLifetime(suspend,()=>schedule());
   const {signal}=life;
-  let pending=0;
+  const {schedule,cancel}=createFrameQueue(life.active,frame);
   let active = '';
   const director=createVoyageDirector();
   const cuts = Array.from(root.querySelectorAll<HTMLElement>('[data-voyage-cut]')).flatMap(node=>{
@@ -235,8 +236,7 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
   window.addEventListener('blur',()=>items.forEach(item=>item.blur()),{signal});
   const gallery=mountBrandGallery(root,schedule,signal,motion);
   function frame(now: number) {
-    pending = 0;
-    if(!life.active())return;
+
     if(gallery?.open){
       items.forEach(item=>item.pause());
       brand?.show(gallery.frame(now),schedule);
@@ -290,10 +290,6 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
       }
     }
   }
-  function schedule() {
-    if(!pending&&life.active())pending=requestAnimationFrame(frame);
-  }
-  function cancel() { if (pending) cancelAnimationFrame(pending); pending = 0; }
   window.addEventListener('scroll', schedule, { passive: true, signal });
   window.addEventListener('resize', schedule, { passive: true, signal });
   function suspend(){cancel();gallery?.suspend();items.forEach(item=>item.pause());brand?.show(null);}
