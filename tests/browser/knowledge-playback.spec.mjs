@@ -36,7 +36,11 @@ test('离屏、页面挂起、减少动效及空间观察均撤销播放且不�
   await play.click();await page.clock.runFor(1400);
   await root.locator('[data-spatial-node="outbox"]').click();await expect(play).toHaveText('播放');
   const held=await slider.inputValue();await page.clock.runFor(500);await expect(slider).toHaveValue(held);
-  await play.click();await page.locator('footer').scrollIntoViewIfNeeded();await expect(play).toBeDisabled();
+  await play.click();await expect(play).toHaveText('暂停');
+  // 页脚可见不等于影片离屏：回到页面顶部，并先验证实际几何条件。
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+  await expect(root).not.toBeInViewport();
+  await expect(play).toBeDisabled();
   await expect(play).toHaveText('播放');const stopped=await slider.inputValue();
   await page.clock.runFor(500);await expect(slider).toHaveValue(stopped);
   await play.scrollIntoViewIfNeeded();await expect(play).toBeEnabled();await expect(play).toHaveText('播放');
@@ -56,9 +60,20 @@ test('永久离开后取消播放与所有观察输入订阅',async({page})=>{
   const root=page.locator('[data-knowledge-phase]'),play=root.locator('#phase-play'),slider=root.getByRole('slider');
   await play.scrollIntoViewIfNeeded();await expect(play).toBeEnabled();
   await play.click();await page.clock.runFor(1400);
-  const phase=await slider.inputValue(),facts=await root.locator('[data-phase-frame]:visible [data-phase-facts]').textContent();
-  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:false})));
-  await expect(play).toBeDisabled();
+  await expect(play).toHaveText('暂停');
+  // 同一个浏览器任务内采样并终止，排除读取与 pagehide 之间正常推进的动画帧。
+  const {before,after}=await root.evaluate(node=>{
+    const snapshot=()=>({
+      phase:node.querySelector('#phase-input').value,
+      facts:node.querySelector('[data-phase-frame]:not([hidden]) [data-phase-facts]').textContent,
+    });
+    const before=snapshot();
+    window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:false}));
+    return {before,after:snapshot()};
+  });
+  expect(after).toEqual(before);
+  const {phase,facts}=after;
+  await expect(play).toBeDisabled();await expect(play).toHaveText('播放');
   await page.clock.runFor(500);await expect(slider).toHaveValue(phase);
   await root.locator('[data-phase-seek="1"]').dispatchEvent('click');
   await expect(slider).toHaveValue(phase);
