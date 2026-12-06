@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {knowledgeChronologies,chronologyChange} from '../../src/engine/knowledge-continuum.ts';
+import {knowledgeChronologies,chronologyChange,chronologyFocus} from '../../src/engine/knowledge-continuum.ts';
 import {publishedChapterHref} from '../../src/content/knowledge-publications.ts';
 test.describe('连续视觉相位与离散事实',()=>{
   test.use({reducedMotion:'no-preference'});
@@ -83,6 +83,31 @@ test('因果信号与相位边界同步，反向回看只呈现历史变化',asy
       await expect(shown.locator('[data-chronology-change]')).toHaveAttribute('data-chronology-change',change.label);
       expect(await shown.locator('[data-chronology-signal]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-chronology-signal')))).toEqual(change.signals);
       expect(await shown.locator('[data-chronology-visual]').evaluate(svg=>svg.getAnimations({subtree:true}).length)).toBe(0);
+    }
+  }
+});
+
+test('空间焦域、独立材质引用及窄屏图面保持完整',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  for(const width of [360,1440]){
+    await page.setViewportSize({width,height:900});
+    for(const [kind,frames] of Object.entries(knowledgeChronologies)){
+      await page.goto(publishedChapterHref('appserver',kind));
+      const root=page.locator('[data-knowledge-phase="'+kind+'"]');
+      for(const i of frames.keys()){
+        const frame=frames[i],change=chronologyChange(frames[i-1],frame),focus=chronologyFocus(frame,change);
+        await root.locator('[data-phase-seek="'+i+'"]').click();
+        const svg=root.locator('[data-phase-frame]:visible [data-chronology-visual]');
+        await expect(svg.locator('[data-chronology-space]')).toHaveAttribute('data-chronology-space',frame.projection.kind);
+        expect(await svg.locator('[data-chronology-focus]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-chronology-focus')))).toEqual(focus);
+        const evidence=await svg.evaluate(node=>{
+          const ids=[...node.querySelectorAll('defs [id]')].map(n=>n.id);
+          const refs=[...node.querySelectorAll('[fill^="url(#"]')].map(n=>n.getAttribute('fill').slice(5,-1));
+          const rect=node.getBoundingClientRect(),stage=node.closest('[data-knowledge-phase]').getBoundingClientRect();
+          return {unique:ids.every(id=>document.querySelectorAll('[id="'+id+'"]').length===1),valid:refs.every(id=>ids.includes(id)),inside:rect.left>=stage.left-1&&rect.right<=stage.right+1,geometry:[...node.querySelectorAll('[data-chronology-focus]')].every(n=>n.getBBox().width>0&&n.getBBox().height>0)};
+        });
+        expect(evidence).toEqual({unique:true,valid:true,inside:true,geometry:true});
+      }
     }
   }
 });

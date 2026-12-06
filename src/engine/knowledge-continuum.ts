@@ -57,3 +57,16 @@ export function chronologyChange(previous:ChronologyFrame|undefined,current:Chro
   }
   return {label,detail,signals};
 }
+
+/** 焦域只突出本帧涉及的事实边界；背景材质与光照不参与工程状态。 */
+export type ChronologyFocus='observer'|'turn'|'channel'|'receipt'|'ledger'|'effect'|'boundary';
+export function chronologyFocus(frame:ChronologyFrame,change:ReturnType<typeof chronologyChange>):readonly ChronologyFocus[]{
+  const p=frame.projection,s=change.signals;
+  if(p.kind==='turn')return s.length?['observer','turn']:['turn'];
+  if(p.kind==='outbox')return s.includes('ack')?['channel','receipt']:s.includes('delivery')?['channel']:['receipt'];
+  if(s.includes('ignore'))return ['boundary'];
+  if(s.includes('effect'))return ['effect','receipt'];
+  if(s.includes('proof'))return ['receipt'];
+  if(s.includes('prepare'))return ['channel','ledger'];
+  return ['ledger'];
+}

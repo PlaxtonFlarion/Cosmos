@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {knowledgeChronologies,chronologyChange} from '../src/engine/knowledge-continuum.ts';
+import {knowledgeChronologies,chronologyChange,chronologyFocus} from '../src/engine/knowledge-continuum.ts';
 import {persistenceTrials} from '../src/engine/persistence-causality.ts';
 import {ledgerFrames} from '../src/engine/effect-ledger.ts';
 test('连续路径只从已有合法模型状态提取，不串联反事实',()=>{
@@ -36,5 +36,18 @@ test('信号只来自历史相邻事实；无变化不伪造投递或效果',()=
     assert.deepEqual(changes.map(c=>c.signals),expected[kind]);
     assert.ok(changes.every(c=>c.label&&c.detail));
     assert.deepEqual(frames.map((f,i)=>chronologyChange(frames[i-1],f)),changes);
+  }
+});
+
+test('三种空间焦域随已完成历史证据切换，不增加反事实',()=>{
+  const expected={
+    'durable-turn':[['turn'],['observer','turn'],['observer','turn']],
+    outbox:[['receipt'],['channel'],['channel','receipt'],['receipt']],
+    'effect-ledger':[['ledger'],['ledger'],['channel','ledger'],['effect','receipt'],['receipt'],['ledger'],['boundary']],
+  };
+  for(const [kind,frames] of Object.entries(knowledgeChronologies)){
+    const foci=frames.map((frame,i)=>chronologyFocus(frame,chronologyChange(frames[i-1],frame)));
+    assert.deepEqual(foci,expected[kind]);
+    assert.ok(foci.every(keys=>new Set(keys).size===keys.length));
   }
 });
