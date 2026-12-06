@@ -1,12 +1,13 @@
 import {test,expect} from '@playwright/test';
-import {knowledgeChronologies} from '../../src/engine/knowledge-continuum.ts';
+import {writeFile} from 'node:fs/promises';
+import {knowledgeChronologies,chronologyChange} from '../../src/engine/knowledge-continuum.ts';
 import {publishedChapterHref} from '../../src/content/knowledge-publications.ts';
 
 // 发布验收覆盖三个浏览器引擎；不依赖固定时钟或截图像素近似。
 for(const width of [390,1440])test('知识影片跨引擎播放与静态证据：'+width,async({page},testInfo)=>{
   await page.setViewportSize({width,height:width===390?844:900});
   await page.emulateMedia({reducedMotion:'no-preference'});
-  const errors=[];
+  const errors=[],evidence=[];
   page.on('pageerror',error=>errors.push(error.message));
   for(const [kind,frames] of Object.entries(knowledgeChronologies)){
     await page.goto(publishedChapterHref('appserver',kind));
@@ -35,17 +36,40 @@ for(const width of [390,1440])test('知识影片跨引擎播放与静态证据�
     await page.keyboard.press('Home');
     await expect(slider).toHaveValue('0');
     await expect(facts).toHaveText(frames[0].facts);
-    // 真实静态证据截图：不把截图成功误作艺术质量通过。
-    if(testInfo.project.name==='Chromium'){
-      for(const index of [0,frames.length-1]){
-        await root.locator('[data-phase-seek="'+index+'"]').click();
-        await root.locator('[data-phase-frame]:visible [data-chronology-visual]').screenshot({path:testInfo.outputPath('cinematic-'+kind+'-'+index+'.png'),animations:'disabled'});
+    // 全部离散历史帧在三个引擎中核验；Chromium 保存真实画面，不将截图成功当作艺术验收。
+    const visible=root.locator('[data-phase-frame]:visible'),svg=visible.locator('[data-chronology-visual]');
+    async function observe(value,filename){
+      const index=Math.floor(value),frame=frames[index],change=chronologyChange(frames[index-1],frame);
+      await expect(slider).toHaveValue(String(value));
+      await expect(visible).toHaveCount(1);
+      await expect(visible).toHaveAttribute('data-phase-frame',frame.id);
+      await expect(facts).toHaveText(frame.facts);
+      expect(await svg.locator('[data-chronology-signal]').evaluateAll(nodes=>nodes.map(n=>n.dataset.chronologySignal))).toEqual(change.signals);
+      await expect(svg.locator('[data-chronology-caption]')).toHaveCount(1);
+      if(testInfo.project.name==='Chromium'){
+        await svg.screenshot({path:testInfo.outputPath(filename),animations:'disabled'});
+        evidence.push({kind,phase:value,frameId:frame.id,title:frame.title,facts:frame.facts,signals:change.signals,file:filename});
+        // 逐帧持久化，失败时保留已经完成的截图与事实索引。
+        await writeFile(testInfo.outputPath('cinematic-manifest.json'),JSON.stringify({width,browser:testInfo.project.name,frames:evidence},null,2));
       }
     }
+    for(const index of frames.keys()){
+      await root.locator('[data-phase-seek="'+index+'"]').click();
+      await observe(index,'cinematic-'+kind+'-'+index+'.png');
+    }
     await page.emulateMedia({reducedMotion:'no-preference'});
+    // 连续相位只用于镜头；中点仍然必须呈现前一个已经完成的历史事件。
+    if(testInfo.project.name==='Chromium'){
+      for(let index=0;index<frames.length-1;index++){
+        const phase=index+.5;
+        await slider.evaluate((input,value)=>{input.value=String(value);input.dispatchEvent(new Event('input',{bubbles:true}));},phase);
+        await observe(phase,'cinematic-'+kind+'-'+index+'-travel.png');
+      }
+    }
     await play.scrollIntoViewIfNeeded();
     await expect(play).toBeEnabled();
     await expect(play).toHaveText('播放');
   }
   expect(errors).toEqual([]);
+  if(testInfo.project.name==='Chromium')expect(evidence.length).toBe(Object.values(knowledgeChronologies).reduce((n,frames)=>n+2*frames.length-1,0));
 });
