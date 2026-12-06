@@ -10,16 +10,17 @@ const recordLabels={absent:'未准备',prepared:'已准备',complete:'已完成'
     <h3 id="reconstruction-title">断裂之后，重新建立秩序</h3>
     <p>在五个位置注入崩溃，观察持久记录与外部真实值是否仍能对应。选择证据条件，比较恢复决策；这是离线确定性教学，不会触发真实请求。</p>
   </header>
-  {frames.map((f,i)=><details data-recovery-fault={f.id} name="recovery-fault" open={i===0}>
-    <summary>{String(i).padStart(2,'0')} · {f.title}</summary>
-    <p>{f.description}</p>
-    <svg viewBox="0 0 360 182" width="100%" role="img" aria-label={'重启后账本 '+recordLabels[f.restored.ledger]+'；外部实际效果 '+f.restored.effects+' 次（教学观察值）；内存回执不可作为持久证据'}>
-      <g fill="none" stroke="#8da9d1" stroke-opacity=".35">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><g id="recovery-static-backdrop"><g fill="none" stroke="#8da9d1" stroke-opacity=".35">
         <ellipse cx="83" cy="76" rx="53" ry="48"/><ellipse cx="277" cy="76" rx="53" ry="48"/>
         <path d="M127 76H164M196 76H233" stroke-dasharray="2 4"/>
         <path d="M180 10V158" stroke-dasharray="3 5"/>
         <path d="M83 124Q180 178 277 124" stroke-opacity=".7"/>
-      </g>
+      </g></g></defs></svg>
+  {frames.map((f,i)=><details data-recovery-fault={f.id} name="recovery-fault" open={i===0}>
+    <summary>{String(i).padStart(2,'0')} · {f.title}</summary>
+    <p>{f.description}</p>
+    <svg viewBox="0 0 360 182" width="100%" role="img" aria-label={'重启后账本 '+recordLabels[f.restored.ledger]+'；外部实际效果 '+f.restored.effects+' 次（教学观察值）；内存回执不可作为持久证据'}>
+      <use href="#recovery-static-backdrop" aria-hidden="true"/>
       <text x="180" y="17" text-anchor="middle" font-size="9" fill="#afc3df">CRASH / RESTART</text>
       <path d="M180 44L167 67L189 82L176 106" fill="none" stroke="#eac09a" stroke-width="1.5"/>
       <g transform="translate(83 76)">

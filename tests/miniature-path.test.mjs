@@ -5,10 +5,15 @@ import {brandKinds} from '../src/engine/brand-timeline.ts';
 import {miniatureFrame} from '../src/engine/voyage-miniatures.ts';
 import {compactMiniaturePath} from '../src/content/miniature-path.ts';
 function restore(path){
-  return path.replace(/M(-?\d+(?:\.\d+)? -?\d+(?:\.\d+)?)l(-?\d+(?:\.\d+)? -?\d+(?:\.\d+)?(?: -?\d+(?:\.\d+)? -?\d+(?:\.\d+)?)*)/g,(_,start,steps)=>{
-    let [x,y]=start.split(' ').map(v=>Math.round(Number(v)*10));
-    const values=steps.split(' ').map(v=>Math.round(Number(v)*10));let out='M'+start;
-    for(let i=0;i<values.length;i+=2){x+=values[i];y+=values[i+1];out+='L'+x/10+' '+y/10;}
+  // 仅解码本编码器生成的 M + 隐式 L/l 坐标序列，其他 SVG 命令原样保留。
+  const number=/-?(?:\d+(?:\.\d+)?|\.\d+)/g;
+  return path.replace(/M(-?(?:\d+(?:\.\d+)?|\.\d+)[ -]?(?:\d+(?:\.\d+)?|\.\d+))([Ll])([-\d. ]+)/g,(_,start,command,steps)=>{
+    let [x,y]=start.match(number).map(v=>Math.round(Number(v)*10));
+    const values=steps.match(number).map(v=>Math.round(Number(v)*10));let out='M'+x/10+' '+y/10;
+    for(let i=0;i<values.length;i+=2){
+      x=command==='l'?x+values[i]:values[i];y=command==='l'?y+values[i+1]:values[i+1];
+      out+='L'+x/10+' '+y/10;
+    }
     return out;
   });
 }
@@ -25,4 +30,11 @@ test('六章实际首屏相位 Gzip 路径子集节省至少 500 B，不降低�
   const bytes=values=>gzipSync(values.join('" d="')).length;
   const original=bytes(paths),packed=bytes(paths.map(compactMiniaturePath));
   assert.ok(original-packed>=500,`${original} → ${packed}`);
+});
+
+test('隐式重复、负号分隔与十分之一坐标保持准确',()=>{
+  for(const path of ['M0.1 -0.2L-0.3 0.4L0.5 -0.6Z','M10 2L10 3L10 4L10 5','M-10 -12L-11 -13L-12 -14']){
+    assert.equal(restore(compactMiniaturePath(path)),path);
+    assert.ok(compactMiniaturePath(path).length<path.length);
+  }
 });

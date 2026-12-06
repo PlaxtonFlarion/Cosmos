@@ -8,14 +8,15 @@ const frames=authorityFrames();
     <h3 id="authority-field-title">权威转移与旧令牌</h3>
     <p>选择事件，展开同一时刻的两条资源轨迹。左侧校验单调令牌，右侧不校验；输入事件完全一致。</p>
   </header>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><g id="authority-static-backdrop"><g fill="none" stroke="#7794bd" stroke-opacity=".27">
+        <ellipse cx="180" cy="66" rx="112" ry="49"/><ellipse cx="180" cy="66" rx="82" ry="38" stroke-dasharray="2 4"/>
+        <path d="M77 66H136 M224 66H283 M180 99V122 Q180 137 89 152 M180 122 Q180 137 271 152"/>
+      </g></g></defs></svg>
   {frames.map((f,i)=><details name="authority-event" data-authority-event={f.id} open={i===0}>
     <summary>{String(i).padStart(2,'0')} · {f.title}</summary>
     <p>{f.label}</p>
     <svg viewBox="0 0 360 230" width="100%" role="img" aria-label={'版本 '+f.authority.version+'；当前有效权威 '+(f.active??'无')+'；有校验资源 '+(f.protectedResource.value??'空')+'；无校验资源 '+(f.unprotectedResource.value??'空')}>
-      <g fill="none" stroke="#7794bd" stroke-opacity=".27">
-        <ellipse cx="180" cy="66" rx="112" ry="49"/><ellipse cx="180" cy="66" rx="82" ry="38" stroke-dasharray="2 4"/>
-        <path d="M77 66H136 M224 66H283 M180 99V122 Q180 137 89 152 M180 122 Q180 137 271 152"/>
-      </g>
+      <use href="#authority-static-backdrop" aria-hidden="true"/>
       {(['A','B'] as const).map((worker,j)=><g transform={`translate(${j===0?57:303} 66)`}>
         <circle r="22" fill="#101b2a" stroke={f.active===worker?'#d6e2f8':'#61768e'}/>
         <circle r="28" fill="none" stroke={f.active===worker?'#b5cdf2':'#536780'} stroke-opacity=".6" stroke-dasharray="2 3"/>

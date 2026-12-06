@@ -1,7 +1,7 @@
 import { mountObservation } from './engineering-observatory.ts';
 import { decodeExperiment,type Experiment } from './engineering-observation.ts';
 import { createEngineeringReplay,replayModes } from './engineering-topology.ts';
-import { engineeringSteps,normalizeSandbox,type Scenario } from './engineering-model.ts';
+import { engineeringSteps,replayStep,normalizeSandbox,type Scenario } from './engineering-model.ts';
 import type { LabId } from './micro-labs.ts';
 
 /** 离散事件不需要永久动画循环；图表坐标以完整当前场景为固定范围，回放不抖动。 */
@@ -31,7 +31,7 @@ export function mountEngineering(root:HTMLElement){
   }
   const route=q<HTMLElement>('engineering-route');
   const routeStatus=q<HTMLElement>('engineering-route-status');
-  const compare=q<HTMLInputElement>('engineering-compare');
+  const compare=q<HTMLInputElement>('engineering-compare')!;
   const comparisons=all<HTMLElement>('engineering-comparison');
   const otherPaths=all<SVGPathElement>('engineering-other');
   const legend=all<HTMLElement>('engineering-legend');
@@ -42,8 +42,8 @@ export function mountEngineering(root:HTMLElement){
   const inspectorNote=q<HTMLElement>('inspector-note');
   const inspectorInvariant=q<HTMLElement>('inspector-invariant');
   let replay=createEngineeringReplay(slug);
-  const sandbox=q<HTMLInputElement>('sandbox-enabled');
-  const fieldset=q<HTMLFieldSetElement>('sandbox-fields');
+  const sandbox=q<HTMLInputElement>('sandbox-enabled')!;
+  const fieldset=q<HTMLFieldSetElement>('sandbox-fields')!;
   const knobs=all<HTMLInputElement|HTMLSelectElement>('sandbox-param');
   const outputs=all<HTMLOutputElement>('sandbox-value');
   const defaults=knobs.map(knob=>Number(knob.dataset.initial));
@@ -61,13 +61,13 @@ export function mountEngineering(root:HTMLElement){
   let scenario:Scenario='normal',step=0,playing=false,timer:number|undefined,visible=false;
   const put=(node:Element|undefined|null,text:string)=>{if(node&&node.textContent!==text)node.textContent=text;};
   function readExperiment():Experiment {
-    return {mode:scenario,step,...(sandbox?.checked?{parameters:normalizeSandbox(slug,[Number(knobs[0]?.value),Number(knobs[1]?.value)])}:{})};
+    return {mode:scenario,step,...(sandbox.checked?{parameters:normalizeSandbox(slug,[Number(knobs[0].value),Number(knobs[1].value)])}:{})};
   }
   const observation=mountObservation(root,slug,()=>({experiment:readExperiment(),replay}),restoreExperiment,seek,signal);
   function restoreExperiment(experiment:Experiment){
     pause();
     scenario=experiment.mode;select.value=scenario;step=experiment.step;
-    if(sandbox)sandbox.checked=!!experiment.parameters;
+    sandbox.checked=!!experiment.parameters;
     knobs.forEach((knob,i)=>knob.value=String(experiment.parameters?.[i]??defaults[i]));
     syncSandbox(false);
   }
@@ -85,7 +85,7 @@ export function mountEngineering(root:HTMLElement){
     const selected=samples[replayModes.indexOf(scenario)];
     const f=selected.frame;
     const {lo,hi}=replay;
-    const showComparison=compare?.checked??false;
+    const showComparison=compare.checked;
     comparisons.forEach(node=>node.hidden=!showComparison);
     const y=(v:number)=>108-(v-lo)/(hi-lo)*90;
     const x=(i:number)=>24+i/engineeringSteps*440;
@@ -119,7 +119,7 @@ export function mountEngineering(root:HTMLElement){
     base.setAttribute('d','M24 '+y(f.trace[0]).toFixed(2)+' H464');
     marker.setAttribute('cx',String(x(step)));marker.setAttribute('cy',String(y(f.trace[step])));
     put(upper,hi.toFixed(1));put(lower,lo.toFixed(1));
-    chart.ownerSVGElement?.setAttribute('aria-label',f.trend+'：'+(showComparison?samples:[selected]).map(s=>s.mode+' '+s.frame.trace.join('，')).join('；'));
+    chart.ownerSVGElement!.setAttribute('aria-label',f.trend+'：'+(showComparison?samples:[selected]).map(s=>s.mode+' '+s.frame.trace.join('，')).join('；'));
     events.replaceChildren(...replay.history(scenario,step).slice(-4).map((item,i)=>{
       const li=document.createElement('li'),number=document.createElement('span');
       number.textContent=String(Math.max(0,step-3)+i).padStart(2,'0');li.append(number,item.event);return li;
@@ -134,7 +134,7 @@ export function mountEngineering(root:HTMLElement){
     if(timer!==undefined)window.clearTimeout(timer);
     timer=undefined;playing=false;phase(1);put(playButton,'运行');playButton.setAttribute('aria-pressed','false');
   }
-  function seek(value:number){pause();step=Math.max(0,Math.min(engineeringSteps,Math.round(value)));render();}
+  function seek(value:number){pause();step=replayStep(value);render();}
   function tick(){
     timer=undefined;
     if(!playing||document.hidden||!visible||motion.matches||signal.aborted){pause();return;}
@@ -149,12 +149,11 @@ export function mountEngineering(root:HTMLElement){
   },{signal});
   previous.addEventListener('click',()=>seek(step-1),{signal});
   following.addEventListener('click',()=>seek(step+1),{signal});
-  q('engineering-reset')?.addEventListener('click',()=>seek(0),{signal});
+  q('engineering-reset')!.addEventListener('click',()=>seek(0),{signal});
   input.addEventListener('input',()=>seek(input.valueAsNumber),{signal});
   // 图面拖动复用同一离散事件时钟；同一步内不重复重绘，触屏保留原生滚动。
-  const surface=chart.ownerSVGElement;
+  const surface=chart.ownerSVGElement!;
   function scrub(event:PointerEvent){
-    if(!surface)return;
     const rect=surface.getBoundingClientRect();
     if(!rect.width)return;
     const raw=Math.max(0,Math.min(engineeringSteps,((event.clientX-rect.left)/rect.width*480-24)/440*engineeringSteps));
@@ -162,35 +161,35 @@ export function mountEngineering(root:HTMLElement){
     if(target!==step)seek(target);else pause();
     if(!motion.matches)phase(Math.max(0,Math.min(1,raw-target+.5)));
   }
-  surface?.addEventListener('pointerdown',event=>{
+  surface.addEventListener('pointerdown',event=>{
     if(event.button!==0||event.pointerType==='touch')return;
     surface.setPointerCapture(event.pointerId);scrub(event);
   },{signal});
-  surface?.addEventListener('pointermove',event=>{if(surface.hasPointerCapture(event.pointerId))scrub(event);},{signal});
-  surface?.addEventListener('lostpointercapture',()=>phase(1),{signal});
+  surface.addEventListener('pointermove',event=>{if(surface.hasPointerCapture(event.pointerId))scrub(event);},{signal});
+  surface.addEventListener('lostpointercapture',()=>phase(1),{signal});
   select.addEventListener('change',()=>{scenario=select.value as Scenario;seek(0);},{signal});
   function syncSandbox(activate:boolean){
     pause();
-    const enabled=sandbox?.checked??false;
-    const values=normalizeSandbox(slug,[Number(knobs[0]?.value),Number(knobs[1]?.value)]);
+    const enabled=sandbox.checked;
+    const values=normalizeSandbox(slug,[Number(knobs[0].value),Number(knobs[1].value)]);
     knobs.forEach((knob,i)=>{knob.value=String(values[i]);put(outputs[i],knob instanceof HTMLSelectElement?knob.selectedOptions[0]?.textContent??'':values[i]+(knob.dataset.unit??''));});
-    if(fieldset)fieldset.disabled=!enabled;
+    fieldset.disabled=!enabled;
     put(option,enabled?'自定义实验':original);
     put(legendName,'C / '+(enabled?'自定义实验':original));
-    if(heading)heading.title=enabled?'自定义实验':original;
+    heading.title=enabled?'自定义实验':original;
     const key=enabled?values.join(':'):'false';
     if(key!==lastSandboxKey){replay=createEngineeringReplay(slug,enabled?values:undefined);lastSandboxKey=key;}
     if(enabled&&activate){scenario='compare';select.value='compare';}
     root.dataset.sandboxActive=String(enabled);
     render();
   }
-  sandbox?.addEventListener('change',()=>syncSandbox(true),{signal});
+  sandbox.addEventListener('change',()=>syncSandbox(true),{signal});
   knobs.forEach(knob=>knob.addEventListener(knob instanceof HTMLSelectElement?'change':'input',()=>syncSandbox(true),{signal}));
-  q('sandbox-defaults')?.addEventListener('click',()=>{
+  q('sandbox-defaults')!.addEventListener('click',()=>{
     knobs.forEach((knob,i)=>knob.value=String(defaults[i]));
     syncSandbox(true);
   },{signal});
-  compare?.addEventListener('change',()=>{pause();render();},{signal});
+  compare.addEventListener('change',()=>{pause();render();},{signal});
   nodes.forEach((node,i)=>{node.disabled=false;node.addEventListener('click',()=>{inspected=i;inspect();},{signal});});
   const observer=new IntersectionObserver(entries=>{visible=entries.some(e=>e.isIntersecting);if(!visible)pause();});
   observer.observe(root);

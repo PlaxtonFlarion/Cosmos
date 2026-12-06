@@ -10,15 +10,16 @@ const ledgerLabels={absent:'无记录',prepared:'已准备',complete:'已完成'
     <h3 id="effect-ledger-title">越过事务边界的因果</h3>
     <p>操作 OP-001 的八个事件。展开任一镜头，观察本地事务、外部效果和回执证据如何在两条路径中演化。</p>
   </header>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><g id="ledger-static-backdrop"><g fill="none" stroke="#829fc6" stroke-opacity=".35">
+        <ellipse cx="180" cy="48" rx="140" ry="34"/><ellipse cx="180" cy="48" rx="149" ry="41" stroke-dasharray="2 5"/>
+        <path d="M180 80V104Q180 114 89 135M180 104Q180 114 271 135"/>
+        <path d="M8 97H352" stroke-dasharray="3 4"/>
+      </g></g></defs></svg>
   {frames.map((f,i)=><details name="ledger-event" data-ledger-event={f.id} open={i===0}>
     <summary>{String(i).padStart(2,'0')} · {f.title}</summary>
     <p>{f.description}</p>
     <svg viewBox="0 0 360 230" width="100%" role="img" aria-label={'业务 '+(f.safe.business?'已提交':'未提交')+'，Outbox '+outboxLabels[f.safe.outbox]+'；核对分支 '+f.safe.effects+' 次效果，盲目重试分支 '+f.blind.effects+' 次效果；回执 '+receiptLabels[f.safe.receipt]}>
-      <g fill="none" stroke="#829fc6" stroke-opacity=".35">
-        <ellipse cx="180" cy="48" rx="140" ry="34"/><ellipse cx="180" cy="48" rx="149" ry="41" stroke-dasharray="2 5"/>
-        <path d="M180 80V104Q180 114 89 135M180 104Q180 114 271 135"/>
-        <path d="M8 97H352" stroke-dasharray="3 4"/>
-      </g>
+      <use href="#ledger-static-backdrop" aria-hidden="true"/>
       <text x="180" y="13" text-anchor="middle" fill="#adc4e3" font-size="8">LOCAL TRANSACTION / OP-001</text>
       {[{x:122,label:'BUSINESS',value:f.safe.business?'已提交':'未提交',active:f.safe.business},{x:238,label:'OUTBOX',value:outboxLabels[f.safe.outbox],active:f.safe.outbox!=='absent'}].map(n=><g transform={`translate(${n.x} 48)`}>
         <rect x="-46" y="-21" width="92" height="42" rx="8" fill="#111e30" stroke={n.active?'#b4cdef':'#536780'}/>
