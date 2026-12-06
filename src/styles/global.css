@@ -15,13 +15,13 @@
 [data-world=fabric]{--world-ink:#205f51;--world-paper:#d9eee5;--field:repeating-linear-gradient(45deg,transparent 0 64px,var(--trace) 65px),repeating-linear-gradient(-45deg,transparent 0 64px,var(--trace) 65px);--side:1;--ratio:1fr;--cells:3}
 [data-world=mind]{--world-ink:#61458c;--world-paper:#eae0f5;--field:conic-gradient(from 90deg at 72% 25%,transparent 0 40deg,var(--trace) 41deg,transparent 43deg 115deg,var(--trace) 116deg,transparent 118deg 230deg,var(--trace) 231deg,transparent 233deg);--node:16px}
 [data-world=aether]{--world-ink:#176075;--world-paper:#d6eef3;--field:radial-gradient(circle at 20% 30%,var(--trace),transparent 24%),radial-gradient(circle at 80% 30%,var(--trace),transparent 24%);--ratio:1fr}
-[data-world-scale]{--trace:color-mix(in srgb,var(--chapter) 17%,transparent);background:var(--field),linear-gradient(light-dark(var(--world-paper),#070a12),light-dark(#f0f4f6,#070a12));background-size:100% 900px;background-repeat:no-repeat}
+[data-world-scale]{--trace:color-mix(in srgb,var(--chapter) 17%,transparent);background:var(--field),linear-gradient(light-dark(var(--world-paper),color-mix(in srgb,var(--world-ink) 40%,#070a12)),transparent);background-size:100% 900px;background-repeat:no-repeat}
 [data-site-scale=micro]{color-scheme:light;--chapter:#28476e;background:#f0f4f6;color:var(--ink)}
 [data-site-scale=micro] [data-world]{--chapter:var(--world-ink)}
 /* 世界纸色延伸至正文与领域页，实验仪器仍保持独立暗色作用域。 */
-[data-world-scale=micro]{background-color:color-mix(in srgb,var(--world-paper) 48%,#f0f4f6)}
+[data-world-scale]{background-color:light-dark(color-mix(in srgb,var(--world-paper) 48%,#f0f4f6),color-mix(in srgb,var(--world-ink) 18%,#070a12))}
 [data-site-scale=micro] :is(.engineering,.engineering-stage,[data-micro-lab]){color-scheme:dark;--chapter:var(--world-light,#d6e2f8);color:var(--ink)}
-[data-chapter-scale=microcosm] h1{font-size:clamp(38px,5vw,64px)}
+[data-chapter-scale=microcosm] .chapter-opening-copy h1{font-size:clamp(38px,5vw,64px)}
 .world-jumps{display:flex;flex-wrap:wrap;gap:16px}
 .world-jumps a{display:flex;align-items:center;min-height:44px}
 /* 知识入口依据世界选择空间编排，保持 DOM 与键盘阅读顺序一致。 */
