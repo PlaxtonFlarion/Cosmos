@@ -1,7 +1,7 @@
 import { atlasHome,atlasTurn,atlasZoom,atlasPoint,atlasFocus,atlasFlight,atlasRoutePoint,atlasRouteFlight,routeProgress,atlasProjector,type AtlasCamera,type SpacePoint } from './atlas-space.ts';
 
 import {mountObservationGesture} from './observation-gesture.ts';
-import {wheelFactor} from './gesture-motion.ts';
+import {wheelFactor,arrowDelta} from './gesture-motion.ts';
 import {atlasHandoff,phaseHref} from './scale-journey.ts';
 
 /** 同一投影模型用于独立星图与展厅；Canvas 只绘制光场，星域仍是可操作的原生按钮。 */
@@ -14,13 +14,9 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
   const tourButton=root.querySelector<HTMLButtonElement>('[data-space-tour]');
   if(!viewport||!canvas||!summary||nodes.length!==6||picks.length!==nodes.length)return;
   const panel=summary;
-  const name=panel.querySelector<HTMLElement>('[data-space-name]');
-  const title=panel.querySelector<HTMLElement>('[data-space-title]');
-  const line=panel.querySelector<HTMLElement>('[data-space-line]');
-  const macro=panel.querySelector<HTMLAnchorElement>('[data-space-macro]');
-  const micro=panel.querySelector<HTMLAnchorElement>('[data-space-micro]');
-  const detail=panel.querySelector<HTMLAnchorElement>('[data-space-detail]');
-  const gallery=panel.querySelector<HTMLAnchorElement>('[data-space-gallery]');
+  const q=<T extends Element=HTMLElement>(name:string)=>panel.querySelector<T>('[data-space-'+name+']');
+  const name=q('name'),title=q('title'),line=q('line'),macro=q<HTMLAnchorElement>('macro'),micro=q<HTMLAnchorElement>('micro'),
+    detail=q<HTMLAnchorElement>('detail'),gallery=q<HTMLAnchorElement>('gallery');
   const stage=viewport,surface=canvas;
   const origin=stage.querySelector<HTMLElement>('.space-center');
   const points=nodes.map((node,i)=>atlasPoint(Number(node.dataset.x),Number(node.dataset.y),i));
@@ -179,9 +175,8 @@ export function mountSpatialAtlas(root:HTMLElement,schedule:()=>void,signal:Abor
   },{passive:false,signal});
   stage.addEventListener('keydown',event=>{
     if(event.target!==stage)return;
-    const deltas:Record<string,[number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
     if(event.key==='Home'){reset();event.preventDefault();return;}
-    const delta=deltas[event.key],factor=event.key==='-'?1/1.12:event.key==='+'||event.key==='='?1.12:0;
+    const delta=arrowDelta(event.key),factor=event.key==='-'?1/1.12:event.key==='+'||event.key==='='?1.12:0;
     if(!delta&&!factor)return;
     stopFlight();stopDrag();camera=delta?atlasTurn(camera,delta[0],delta[1],12):atlasZoom(camera,factor);changed();event.preventDefault();
   },{signal});

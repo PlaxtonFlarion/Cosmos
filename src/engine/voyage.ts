@@ -65,12 +65,9 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
   });
   const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-voyage-link]'));
   const items = scenes.flatMap(scene => {
-    const input = scene.section.querySelector<HTMLInputElement>('[data-voyage-progress]');
-    const button = scene.section.querySelector<HTMLButtonElement>('[data-voyage-follow]');
-    const control = scene.section.querySelector<HTMLElement>('[data-voyage-control]');
-    const play = scene.section.querySelector<HTMLButtonElement>('[data-voyage-play]');
-    const stage = scene.section.querySelector<HTMLElement>('[data-voyage-stage]');
-    const percent = scene.section.querySelector<HTMLElement>('[data-voyage-percent]');
+    const q=<T extends Element=HTMLElement>(name:string)=>scene.section.querySelector<T>('[data-voyage-'+name+']');
+    const input=q<HTMLInputElement>('progress'),button=q<HTMLButtonElement>('follow'),control=q('control'),
+      play=q<HTMLButtonElement>('play'),stage=q('stage'),percent=q('percent');
     if (!input || !button || !control || !stage || !percent) return [];
     const max = scene.segments * 100;
     let follows = true;
@@ -78,12 +75,12 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
     const playing=()=>director.owns(id);
     let last = -1;
     let current = input.valueAsNumber / max;
-    const visual = scene.section.querySelector<HTMLElement>('[data-voyage-visual]');
+    const visual=q('visual');
     let gesture: { id: number; x: number; y: number; width: number; initial: number; dragging: boolean } | undefined;
     // 滑块与指针共用一个待绘制槽位，后发生的输入覆盖前一项。
     let target: number | undefined;
     const film = Array.from(scene.section.querySelectorAll<HTMLElement>('[data-film-cue]'));
-    let lastAct = -1;
+    let lastAct=-1,lastCheckpoint=-1;
     const checkpoints = Array.from(scene.section.querySelectorAll<HTMLButtonElement>('[data-voyage-seek]'));
     let hover: { x: number; y: number } | null | undefined;
     let lookX = 0, lookY = 0;
@@ -111,9 +108,10 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
         lastAct=act;
         film.forEach((cue,index)=>{cue.hidden=index!==act;});
       }
-      for (const checkpoint of checkpoints) {
-        const selected = Number(checkpoint.dataset.voyageSeek) === Math.round(normalized * scene.segments);
-        if (checkpoint.getAttribute('aria-pressed') !== String(selected)) checkpoint.setAttribute('aria-pressed',String(selected));
+      const checkpoint=Math.round(normalized*scene.segments);
+      if(checkpoint!==lastCheckpoint){
+        lastCheckpoint=checkpoint;
+        checkpoints.forEach(node=>node.setAttribute('aria-pressed',String(Number(node.dataset.voyageSeek)===checkpoint)));
       }
     };
     const syncButton = () => {

@@ -4,27 +4,21 @@ import {syncScaleLinks} from './scale-journey.ts';
 import { isBrandKind, type BrandFrame } from './brand-stage.ts';
 import { initialInspection,inspectRotate,inspectZoom } from './brand-inspection.ts';
 import {mountObservationGesture} from './observation-gesture.ts';
-import {wheelFactor} from './gesture-motion.ts';
+import {wheelFactor,arrowDelta} from './gesture-motion.ts';
 
 /** 原生模态展厅只接管共享画布，不创建渲染器或第二个动画循环。 */
 export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:AbortSignal,motion:MediaQueryList) {
   const candidate=root.querySelector<HTMLDialogElement>('[data-brand-gallery]');
   if(!candidate||typeof candidate.showModal!=='function') return;
   const dialog=candidate;
-  const stage=dialog.querySelector<HTMLElement>('[data-gallery-stage]');
-  const phaseInput=dialog.querySelector<HTMLInputElement>('[data-gallery-phase]');
-  const zoomInput=dialog.querySelector<HTMLInputElement>('input[data-gallery-zoom]');
-  const percent=dialog.querySelector<HTMLElement>('[data-gallery-percent]');
-  const heading=dialog.querySelector<HTMLElement>('[data-gallery-title]');
-  if(!stage||!phaseInput||!zoomInput||!percent||!heading)return;
-  const host=stage,phase=phaseInput,zoom=zoomInput,phaseLabel=percent,title=heading;
+  const q=<T extends Element=HTMLElement>(name:string)=>dialog.querySelector<T>('[data-gallery-'+name+']')!;
+  const host=q('stage'),phase=q<HTMLInputElement>('phase'),zoom=q<HTMLInputElement>('zoom'),phaseLabel=q('percent'),title=q('title');
+  if(!host||!phase||!zoom||!phaseLabel||!title)return;
   const panels=Array.from(dialog.querySelectorAll<HTMLElement>('[data-gallery-panel]'));
   const marks=Array.from(host.querySelectorAll<HTMLElement>('[data-gallery-mark]'));
   const selectors=Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-gallery-select]'));
   if(!panels.length||panels.length!==marks.length||panels.length!==selectors.length)return;
-  const map=dialog.querySelector<HTMLElement>('[data-gallery-map]');
-  const body=dialog.querySelector<HTMLElement>('[data-gallery-body]');
-  const toggle=dialog.querySelector<HTMLButtonElement>('[data-gallery-map-toggle]');
+  const map=q('map'),body=q('body'),toggle=q<HTMLButtonElement>('map-toggle');
   let index=0,progress=1,view=initialInspection();
   // 仅当前模态会话有效，不写入 URL 或浏览器持久存储。
   const observations=new Map<number,{progress:number;view:ReturnType<typeof initialInspection>}>();
@@ -35,7 +29,7 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
   let borrowed:{node:SVGElement;parent:HTMLElement}|undefined;
   let deepLinked=false;
   let trigger:HTMLButtonElement|undefined;
-  let lastAct=-1,dirty=true;
+  let lastAct=-1,lastPhase=-1,dirty=true;
   function changed(){dirty=true;schedule();}
   const gesture=mountObservationGesture(host,signal,motion,{
     get:()=>view,set:next=>{view=next;changed();},rotate:inspectRotate,zoom:inspectZoom,
@@ -84,22 +78,23 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
   function update(){
     if(!dirty)return;
     dirty=false;
-    const act=brandAct(progress);
-    if(act!==lastAct){
-      lastAct=act;
-      panels[index].querySelectorAll<HTMLElement>('[data-gallery-cue]').forEach((cue,n)=>{cue.hidden=n!==act;});
-    }
-    syncScaleLinks(panels[index],progress);
-    const lab=panels[index].querySelector<HTMLAnchorElement>('[data-gallery-engineering]');
-    const p=phaseToken(progress);
-    if(lab&&lab.dataset.phaseReady!==p){
-      const slug=panels[index].dataset.galleryPanel,step=panels[index].dataset.galleryStops?.split(',')[act];
-      if(slug&&step!==undefined){
+    // 纯观察姿态变化不重新查询分镜或改写技术入口。
+    if(lastPhase!==progress||lastAct<0){
+      lastPhase=progress;
+      const panel=panels[index],act=brandAct(progress),p=phaseToken(progress);
+      if(act!==lastAct){
+        lastAct=act;
+        panel.querySelectorAll<HTMLElement>('[data-gallery-cue]').forEach((cue,n)=>{cue.hidden=n!==act;});
+      }
+      syncScaleLinks(panel,progress);
+      const lab=panel.querySelector<HTMLAnchorElement>('[data-gallery-engineering]');
+      const slug=panel.dataset.galleryPanel,step=panel.dataset.galleryStops?.split(',')[act];
+      if(lab&&slug&&step!==undefined){
         lab.href='/microcosm/'+slug+'/?phase='+p+'&experiment=v1:'+slug+':normal:'+step+'#mechanisms';
         lab.dataset.phaseReady=p;
       }
+      phase.value=p;
     }
-    if(phase.value!==p)phase.value=p;
     const z=String(Math.round(view.zoom*100));
     if(zoom.value!==z)zoom.value=z;
     const text=Math.round(progress*100)+'%';
@@ -128,10 +123,10 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
     },{signal});
   }
   selectors.forEach((button,i)=>button.addEventListener('click',()=>{if(mapOpen)spatial?.select(i);else select(i);},{signal}));
-  dialog.querySelector('[data-gallery-close]')?.addEventListener('click',()=>dialog.close(),{signal});
-  dialog.querySelector('[data-gallery-prev]')?.addEventListener('click',()=>select(index-1),{signal});
-  dialog.querySelector('[data-gallery-next]')?.addEventListener('click',()=>select(index+1),{signal});
-  dialog.querySelector('[data-gallery-reset]')?.addEventListener('click',()=>{clearPointers();view=initialInspection();changed();},{signal});
+  q('close')?.addEventListener('click',()=>dialog.close(),{signal});
+  q('prev')?.addEventListener('click',()=>select(index-1),{signal});
+  q('next')?.addEventListener('click',()=>select(index+1),{signal});
+  q('reset')?.addEventListener('click',()=>{clearPointers();view=initialInspection();changed();},{signal});
   dialog.addEventListener('close',()=>{
     returnSymbol();
     if(deepLinked){const url=new URL(location.href);url.searchParams.delete('gallery');url.searchParams.delete('phase');history.replaceState(history.state,'',url);deepLinked=false;}
@@ -144,8 +139,7 @@ export function mountBrandGallery(root:HTMLElement,schedule:()=>void,signal:Abor
   phase.addEventListener('input',()=>{clearPointers();progress=phase.valueAsNumber/1000;changed();},{signal});
   zoom.addEventListener('input',()=>{clearPointers();view=inspectZoom(view,zoom.valueAsNumber/100/view.zoom);changed();},{signal});
   function step(key:string){
-    const deltas:Record<string,[number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
-    const d=deltas[key];
+    const d=arrowDelta(key);
     if(d||['+','=','-','Home'].includes(key))clearPointers();
     if(d)view=inspectRotate(view,d[0],d[1],24);
     else if(key==='+'||key==='=')view=inspectZoom(view,1.12);

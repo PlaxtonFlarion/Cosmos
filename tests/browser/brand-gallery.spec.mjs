@@ -201,3 +201,29 @@ test('展厅会话六章各自保存观察状态，星图目标链接继承所�
   await page.locator('#voyage-memrix [data-gallery-open]').click();
   await expect(stage).toHaveAttribute('data-gallery-zoom','1.000');
 });
+
+test('独立视角变化不重复写入工程入口，同相位切换星域仍刷新分镜',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/#voyage-appserver');
+  await page.locator('#voyage-appserver [data-gallery-open]').click();
+  const dialog=page.getByRole('dialog'),stage=dialog.locator('[data-gallery-stage]'),phase=dialog.locator('[data-gallery-phase]');
+  await phase.fill('500');
+  const link=dialog.locator('[data-gallery-engineering]:visible');
+  await expect(link).toHaveAttribute('data-phase-ready','500');
+  await link.evaluate(node=>{
+    window.linkWrites=0;
+    new MutationObserver(records=>window.linkWrites+=records.length).observe(node,{attributes:true,attributeFilter:['href']});
+  });
+  const href=await link.getAttribute('href');
+  await dialog.getByRole('button',{name:'向右旋转'}).click();
+  await expect.poll(async()=>Number(await stage.getAttribute('data-gallery-yaw'))).toBeGreaterThan(.1);
+  expect(await link.getAttribute('href')).toBe(href);
+  expect(await page.evaluate(()=>window.linkWrites)).toBe(0);
+  await dialog.locator('[data-gallery-select="memrix"]').click();
+  await phase.fill('500');
+  await expect(dialog.locator('[data-gallery-engineering]:visible')).toHaveAttribute('data-phase-ready','500');
+  await expect(dialog.locator('[data-gallery-panel]:visible [data-gallery-cue]:visible')).toHaveCount(1);
+  await dialog.locator('[data-gallery-select="appserver"]').click();
+  await expect(phase).toHaveValue('500');
+  await expect(dialog.locator('[data-gallery-engineering]:visible')).toHaveAttribute('href',href);
+});

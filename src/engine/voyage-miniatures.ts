@@ -34,10 +34,11 @@ export function miniatureOptics(kind:BrandKind,raw:number){
 export function miniatureLightTransform({angle,travel}:ReturnType<typeof miniatureOptics>,index:number){
   return `translate(${travel*(index===1?-.5:1)} 0) rotate(${index===1?-angle:angle} 160 100)`;
 }
+const cameraLens={orbit:[-5,1,-2,.055],light:[-6,-2,1,.045],time:[6,2,-1.5,.035],space:[0,-4,2,.045],mind:[-5,-2,.8,.055],connection:[0,3,-1,.035]} as const;
 /** 连续的二维摄影取景：整组共用同一变换，保留物体接触点与遮挡。 */
 export function miniatureCamera(kind:BrandKind,raw:number){
   const p=clamp(raw),s=ease(p),pulse=Math.sin(Math.PI*p)**2;
-  const [dx,dy,roll,zoom]=({orbit:[-5,1,-2,.055],light:[-6,-2,1,.045],time:[6,2,-1.5,.035],space:[0,-4,2,.045],mind:[-5,-2,.8,.055],connection:[0,3,-1,.035]})[kind];
+  const [dx,dy,roll,zoom]=cameraLens[kind];
   const n=(v:number)=>Math.round(v*1000)/1000;
   return [n(dx*(2*s-1)),n(dy*pulse),n(roll*(2*s-1)),n(.94+zoom*pulse)] as const;
 }
@@ -118,8 +119,8 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
     case 'time': {
       // 五枚精密时窗沿斜向景深展开；每片保存不同的切片位置，回溯时逆序读取。
       const rewind=ease((p-.67)/.33),unfold=ease(p/.67),cursor=4*(unfold-.86*rewind);
+      const spread=28+24*unfold-14*rewind;
       for(const i of range(5)){
-        const spread=28+24*unfold-14*rewind;
         const x=160+(i-2)*spread-27,y=110-(i-2)*(10+8*unfold)+8*Math.sin(i*.9+p*3);
         const active=ease(1-Math.abs(i-cursor)/1.25),w=49+9*active,h=65+21*active,skew=13+11*unfold-8*rewind;
         const frame:Point[]=[[x,y-h/2],[x+w,y-h/2-skew],[x+w,y+h/2-skew],[x,y+h/2]];
@@ -156,9 +157,8 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
         const fn=(t:number)=>path(i,axis,t);
         // 下穿段实际断开，上穿段保持连续；同一交点恰有一条带在上方。
         const parity=(i+axis)%2;
-        for(let j=parity;j<5;j+=2)
-          out.accent+=band(t=>fn(clamp(j/4+(t-.5)*.14)),()=>5.2,8);
         for(let j=parity;j<5;j+=2){
+          out.accent+=band(t=>fn(clamp(j/4+(t-.5)*.14)),()=>5.2,8);
           const start=Math.max(0,(j-1)/4+.065),end=Math.min(1,(j+1)/4-.065);
           const segment=(t:number)=>fn(mix(start,end,t));
           out[axis?'inlay':'surface']+=band(segment,t=>4+2*Math.sin(Math.PI*mix(start,end,t)),12);

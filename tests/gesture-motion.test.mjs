@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {gestureVelocity,motionGlide,motionFrame,wheelFactor,glideDuration} from '../src/engine/gesture-motion.ts';
+import {gestureVelocity,motionGlide,motionFrame,wheelFactor,glideDuration,arrowDelta} from '../src/engine/gesture-motion.ts';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9);
 test('多种采样频率下恒速位移估算一致，惯性终点与渲染帧率无关',()=>{
   for(const hz of [60,90,120,240,500,1000]){
@@ -33,4 +33,9 @@ test('静止、停顿、无效和乱序输入不产生虚假惯性，缩放单�
   assert.equal(wheelFactor(1,1,400),wheelFactor(16,0,400));
   near(wheelFactor(100,0,400)*wheelFactor(-100,0,400),1);
   assert.equal(wheelFactor(NaN,0,400),1);
+});
+
+test('共享方向键只返回四种真实位移，其他键及原型名不产生观察动作',()=>{
+  assert.deepEqual(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].map(arrowDelta),[[-1,0],[1,0],[0,-1],[0,1]]);
+  for(const key of ['Home','+','-','toString','constructor','__proto__',''])assert.equal(arrowDelta(key),undefined);
 });

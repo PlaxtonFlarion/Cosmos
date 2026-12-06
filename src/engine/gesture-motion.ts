@@ -40,3 +40,13 @@ export function wheelFactor(delta:number,mode:number,height:number){
   const pixels=delta*(mode===1?16:mode===2?height:1);
   return Number.isFinite(pixels)?Math.exp(-Math.max(-250,Math.min(250,pixels))*.002):1;
 }
+
+/** 只识别真实方向键，避免原型属性名被当成位移。 */
+export function arrowDelta(key:string):[number,number]|undefined{
+  switch(key){
+    case 'ArrowLeft':return [-1,0];
+    case 'ArrowRight':return [1,0];
+    case 'ArrowUp':return [0,-1];
+    case 'ArrowDown':return [0,1];
+  }
+}
