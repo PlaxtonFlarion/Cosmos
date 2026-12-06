@@ -33,14 +33,15 @@ export function eventFlow(id:LabId,mode:Scenario,step:number,current:Engineering
   const edges: string[]=[];
   let attention=false;
   const route=(...nodes:number[])=>{for(let i=1;i<nodes.length;i++)edges.push(edgeKey(nodes[i-1],nodes[i]));};
+  const naive=custom?custom[1]===1:mode==='compare';
   if(step>0)switch(id){
     case 'appserver':
       if(step===1)route(0,1);
       else if(step===2)route(1,2);
       else if(step===3){route(2,3);attention=custom?custom[0]===1:mode!=='normal';}
       else if(step%3===1)route(3,0);
-      else if(step%3===2){if(custom?custom[1]===1:mode==='compare'){route(0,2);attention=true;}else route(0,1,3);}
-      else if(custom?custom[1]===1:mode==='compare')route(2,3);else route(1,3);
+      else if(step%3===2){if(naive){route(0,2);attention=true;}else route(0,1,3);}
+      else if(naive)route(2,3);else route(1,3);
       break;
     case 'memrix':
       if(step%3===0){route(2,3,1);attention=custom?custom[0]<36||custom[1]>0:mode==='fault';}

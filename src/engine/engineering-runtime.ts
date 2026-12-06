@@ -10,18 +10,11 @@ export function mountEngineering(root:HTMLElement){
   // 数据属性集中查询，避免同一选择器前缀重复进入客户端产物。
   const q=<T extends Element=HTMLElement>(key:string)=>root.querySelector<T>('[data-'+key+']');
   const all=<T extends Element=HTMLElement>(key:string)=>Array.from(root.querySelectorAll<T>('[data-'+key+']'));
-  const picker=q<HTMLSelectElement>('engineering-scenario');
-  const slider=q<HTMLInputElement>('engineering-step');
-  const play=q<HTMLButtonElement>('engineering-play');
-  const prev=q<HTMLButtonElement>('engineering-prev');
-  const next=q<HTMLButtonElement>('engineering-next');
-  const count=q<HTMLElement>('engineering-count');
-  const log=q<HTMLOListElement>('engineering-log');
-  const path=q<SVGPathElement>('engineering-chart');
-  const baseline=q<SVGPathElement>('engineering-baseline');
-  const dot=q<SVGCircleElement>('engineering-dot');
-  if(!picker||!slider||!play||!prev||!next||!count||!log||!path||!baseline||!dot)return;
-  const select=picker,input=slider,playButton=play,previous=prev,following=next,counter=count,events=log,chart=path,base=baseline,marker=dot;
+  // 这些元素是 EngineeringStudio 的固定结构，挂载入口仅传入完整场景。
+  const select=q<HTMLSelectElement>('engineering-scenario')!,input=q<HTMLInputElement>('engineering-step')!,
+    playButton=q<HTMLButtonElement>('engineering-play')!,previous=q<HTMLButtonElement>('engineering-prev')!,
+    following=q<HTMLButtonElement>('engineering-next')!,counter=q('engineering-count')!,events=q<HTMLOListElement>('engineering-log')!,
+    chart=q<SVGPathElement>('engineering-chart')!,base=q<SVGPathElement>('engineering-baseline')!,marker=q<SVGCircleElement>('engineering-dot')!;
   const states=all<HTMLElement>('engineering-state');
   const nodes=all<HTMLButtonElement>('engineering-node');
   const edges=all<SVGPathElement>('engineering-edge');

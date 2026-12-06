@@ -4,20 +4,21 @@ interface Props {kind:ChronologyKind}
 const {kind}=Astro.props;
 const frames=knowledgeChronologies[kind];
 const max=frames.length-1;
+const bend={'durable-turn':-104,outbox:104,'effect-ledger':-152}[kind];
+const point=(t:number)=>56+bend*t*(1-t);
 ---
 <section class="engineering-stage" data-knowledge-phase={kind} aria-labelledby={'phase-'+kind}>
-  <header><p class="eyebrow">CONTINUOUS DYNAMICS / REPLAY</p><h3 id={'phase-'+kind}>连续证据时间轴</h3><p>沿同一合法路径往返观察。游标之间只插值视觉位置；事实保持最近已完成事件的状态，回看不是撤销执行。</p></header>
+  <header><p class="eyebrow">CONTINUOUS DYNAMICS / REPLAY</p><h3 id={'phase-'+kind}>连续证据时间轴</h3><p>沿同一合法路径往返观察。游标沿各章专属曲线连续移动；事实保持最近已完成事件的状态，回看不是撤销执行。</p></header>
   <svg viewBox="0 0 360 118" width="100%" role="img" aria-label="连续观察位置；刻度代表离散事件边界，非实际运行耗时">
-    <path d="M24 56Q180 -10 336 56Q180 122 24 56Z" fill="none" stroke="#617b9d" stroke-opacity=".42"/>
+    <path d={`M24 56Q180 ${56+bend/2} 336 56`} fill="none" stroke="#bdd5f5" stroke-width="1.6"/><path d={`M24 56Q180 ${56-bend/3} 336 56`} fill="none" stroke="#617b9d" stroke-opacity=".42"/>
     <path d="M24 56H336" stroke="#7188a9" stroke-dasharray="2 4"/>
-    <line data-phase-line x1="24" y1="56" x2="24" y2="56" stroke="#bdd5f5" stroke-width="2"/>
-    {frames.map((frame,i)=><g transform={`translate(${24+312*i/max} 56)`}><circle r="9" fill="#111e30" stroke="#8faad0"/><text y="28" text-anchor="middle" font-size="10" fill="#bdd5f5">{i+1}</text></g>)}
-    <circle data-phase-marker cx="24" cy="56" r="5" fill="#e5efff" stroke="#a4c2e7"/>
+    {frames.map((frame,i)=><g transform={`translate(${24+312*i/max} ${point(i/max)})`}><circle r="9" fill="#111e30" stroke="#8faad0"/><text y={bend<0?20:-16} text-anchor="middle" font-size="10" fill="#bdd5f5">{i+1}</text></g>)}
+    <circle id="phase-marker" data-phase-marker data-bend={bend} cx="24" cy="56" r="5" fill="#e5efff" stroke="#a4c2e7"/>
     <text x="180" y="110" text-anchor="middle" font-size="10" fill="#afc6e6">观察相位 · 非真实执行时钟</text>
   </svg>
   <div data-phase-controls hidden>
-    <label for={'phase-input-'+kind}>拖动时间轴（方向键可回看）</label>
-    <input id={'phase-input-'+kind} type="range" min="0" max={max} step=".01" value="0" style="display:block;width:100%;min-height:44px;accent-color:var(--chapter)"/>
+    <label for="phase-input">拖动时间轴（方向键可回看）</label>
+    <input id="phase-input" type="range" min="0" max={max} step=".01" value="0" style="display:block;width:100%;min-height:44px;accent-color:var(--chapter)"/>
   </div>
   {frames.map((frame,i)=><div data-phase-frame={frame.id} hidden={i!==0}><p><strong>{frame.title}</strong> · <span data-phase-facts>{frame.facts}</span></p><p>{frame.note}</p></div>)}
   <p class="engineering-notice">关闭脚本时保留首帧及上方全部原生事件切面；减少动效时按整数事件步进。没有自动播放，也不向真实服务发送请求。</p>
