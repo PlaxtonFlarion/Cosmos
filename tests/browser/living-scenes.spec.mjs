@@ -16,6 +16,17 @@ test.describe('鲜活知识场景统一契约',()=>{
       await expect(lab.locator('[data-scene-case]:visible')).toHaveCount(1);
       await expect(panel.locator('[data-genesis-visual]')).toHaveAttribute('data-genesis-visual',kind);
       await expect(panel.locator('[data-genesis-outcome]')).toHaveText(c.outcome);
+      if(kind==='intent-identity'){
+        const svg=panel.locator('[data-genesis-visual]');
+        const route=['create','reuse','conflict'][i];
+        await expect(svg.locator('[data-identity-route]')).toHaveCount(1);
+        await expect(svg.locator('[data-identity-route]')).toHaveAttribute('data-identity-route',route);
+        await expect(svg.locator('[data-identity-request]')).toHaveAttribute('data-identity-request',i===2?'B':'A');
+        await expect(svg.locator('[data-identity-record]')).toHaveCount(c.state.turns.length);
+        const turn=c.state.turns.find(turn=>turn.id==='T1');
+        await expect(svg.locator('[data-identity-record]')).toHaveAttribute('data-identity-record',turn.id);
+        await expect(svg.locator('[data-identity-record]')).toHaveAttribute('data-identity-payload',turn.payload);
+      }
       if(kind==='state-machine'){
         const svg=panel.locator('[data-genesis-visual]');
         expect(await svg.locator('[data-state-transition]').evaluateAll(nodes=>nodes.map(n=>n.dataset.stateTransition))).toEqual(['queued-running','running-interrupting','interrupting-terminal','running-terminal']);
