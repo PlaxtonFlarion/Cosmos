@@ -39,3 +39,34 @@ test.describe('连续时间轴无脚本降级',()=>{
     await expect(page.locator('[data-living-scene="outbox"]').getByRole('radio')).toHaveCount(4);
   });
 });
+
+test('三个时间轴支持原生按钮直接定位、逆向跳转及同帧因果投影',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  for(const [kind,frames] of Object.entries(knowledgeChronologies)){
+    await page.goto(publishedChapterHref('appserver',kind));
+    const root=page.locator('[data-knowledge-phase="'+kind+'"]'),slider=root.getByRole('slider');
+    for(const i of [...frames.keys(),0]){
+      const button=root.locator('[data-phase-seek="'+i+'"]');
+      await button.focus();await page.keyboard.press('Enter');
+      await expect(slider).toHaveValue(String(i));
+      await expect(slider).toHaveAttribute('aria-valuetext',frames[i].title+' · '+frames[i].facts);
+      const shown=root.locator('[data-phase-frame]:visible');
+      await expect(shown).toHaveCount(1);
+      const svg=shown.locator('[data-chronology-visual]'),p=frames[i].projection;
+      await expect(svg).toBeVisible();
+      if(p.kind==='turn'){
+        await expect(svg.locator('[data-chronology-gate]')).toHaveAttribute('data-chronology-gate',p.gate);
+        await expect(svg.locator('[data-chronology-connection]')).toHaveAttribute('data-chronology-connection',String(p.connected));
+      }else if(p.kind==='outbox'){
+        await expect(svg.locator('[data-chronology-delivery]')).toHaveCount(p.accepted);
+        await expect(svg.locator('[data-chronology-ack]')).toHaveAttribute('data-chronology-ack',String(p.confirmed));
+      }else{
+        await expect(svg.locator('[data-chronology-effect]')).toHaveCount(p.state.effects);
+        await expect(svg.locator('[data-chronology-receipt]')).toHaveAttribute('data-chronology-receipt',p.state.receipt);
+      }
+      const box=await button.boundingBox();
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+    }
+  }
+});

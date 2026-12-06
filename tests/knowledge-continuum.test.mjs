@@ -16,3 +16,11 @@ test('连续路径只从已有合法模型状态提取，不串联反事实',()=
     assert.ok(frames.every(f=>f.title&&f.facts&&f.note));
   }
 });
+
+test('连续图面投影独立核对实际工程证据，而非依据视觉相位猜测',()=>{
+  const turns=knowledgeChronologies['durable-turn'].map(f=>f.projection);
+  assert.deepEqual(turns.map(p=>[p.gate,p.phase,p.connected]),[['T1','运行',true],['T1','运行',false],['T1','运行',true]]);
+  assert.deepEqual(knowledgeChronologies.outbox.map(f=>[f.projection.message,f.projection.accepted,f.projection.confirmed]),[['MSG-1',0,false],['MSG-1',1,false],['MSG-1',2,true],['MSG-1',2,true]]);
+  assert.deepEqual(knowledgeChronologies['effect-ledger'].map(f=>f.projection.state),ledgerFrames().filter(f=>f.id!=='rollback').map(f=>f.safe));
+  assert.deepEqual(knowledgeChronologies['effect-ledger'].map(f=>f.projection.state.receipt),['none','none','none','unknown','observed','recorded','recorded']);
+});
