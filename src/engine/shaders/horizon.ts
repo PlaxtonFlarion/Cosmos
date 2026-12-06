@@ -18,16 +18,20 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
 // 空间化渐显以局部相位错开细节，不采用全屏硬遮罩或闪烁式循环。
 float reveal(float start,float end,float delay){return smoothstep(start+delay,end+delay,uReveal);}
 // 星核按实际像素足迹过滤，降低低分辨率下的闪烁与锯齿。
-float stars(vec2 p,float scale){
+float stars(vec2 p,float scale,float twinkle){
   vec2 q=p*scale,cell=floor(q),pos=.15+.7*vec2(hash(cell+1.),hash(cell+17.));
   float d=length(fract(q)-pos),h=hash(cell+31.),r=.035+.045*h;
   float aa=max(.004,length(fwidth(q))*.5);
-  return (1.-smoothstep(max(0.,r-aa),r+aa,d))*min(1.,r*r/(aa*aa))*step(.76,h)*(.5+.5*h);
+  // 闪烁相位绑定星体所属单元，而不是屏幕像素；复用已有随机值。
+  float shimmer=1.-twinkle*(1.-sin(uTime*.65+h*6.2831853));
+  return (1.-smoothstep(max(0.,r-aa),r+aa,d))*min(1.,r*r/(aa*aa))*step(.76,h)*(.5+.5*h)*shimmer;
 }
 // 星域信标是艺术坐标，并非真实天文位置或技术依赖关系。
 // 光路与星核共用同一位置函数，观察视差不会造成端点脱离。
+// 观察方向以屏幕高度为物理单位；信标与天球弧使用相同的屏幕坐标位移。
+vec2 beaconLook(){return uLook*vec2(uSize.y/uSize.x,1.)*.006;}
 vec2 beaconPosition(vec2 at,float phase){
-  return at+vec2(.006*sin(uTime*.06+phase),.004*cos(uTime*.08+phase))+uLook*.006;
+  return at+vec2(.006*sin(uTime*.06+phase),.004*cos(uTime*.08+phase))+beaconLook();
 }
 // 六个星域共享星核坐标与曝光，仅在局部叠加不同的艺术光学印记。
 float signatureLine(float distance,float aa){
@@ -214,7 +218,9 @@ void main(){
   color+=horizonRadiance(height*uSize.y/(900.*cover),horizontal,detail);
   // 星云沿静态素材的斜向光带展开，保持参考画布裁切一致。
   vec2 ref=vec2((x-.5)*1.6,uv.y*uSize.y/(900.*cover)-.5);
-  vec2 q=ref-vec2(.28,.233)+uLook*.014+bend*.32;
+  // 逆向采样实现与信标同向的视觉位移；参考画布缩放不改变物理视差。
+  vec2 viewShift=uLook*uSize.y/(900.*cover);
+  vec2 q=ref-vec2(.28,.233)-viewShift*.014+bend*.32;
   vec2 lane=vec2(.92*q.x+.39*q.y,-.39*q.x+.92*q.y);
   // 保留两次 FBM 采样，以宽光晕、细尘带和暗隙塑造层次。
   // 低频密度改变高频采样坐标，形成内部剪切、褶皱与层间呼吸，而非整片平移。
@@ -246,16 +252,15 @@ void main(){
   color+=safe*envelope*filamentArrival*vec3(.18,.16,.19)*filament*(.12+.24*detail)*(1.+.45*response);
   // 星野基底固定，视差与周期性漂移按深度递增；地平线不跟随观察输入。
   vec2 drift=vec2(sin(uTime*.025),cos(uTime*.019)-1.);
-  float farStars=stars(ref+vec2(3.,5.)+uLook*.006+bend,154.);
-  float midStars=stars(ref+uLook*.018+drift*.006+bend*.48,78.);
-  float nearStars=stars(ref+vec2(7.,9.)+uLook*.036+drift*.014+bend*.12,39.);
+  float farStars=stars(ref+vec2(3.,5.)-viewShift*.006+bend,154.,0.);
+  float midStars=stars(ref-viewShift*.018+drift*.006+bend*.48,78.,0.);
+  float nearStars=stars(ref+vec2(7.,9.)-viewShift*.036+drift*.014+bend*.12,39.,.06);
   float extinction=smoothstep(.035,.29,height);
-  float shimmer=.94+.06*sin(uTime*.65+hash(floor(ref*39.))*6.28);
   float delay=.38*clamp(uv.x+.3*(1.-uv.y),0.,1.);
   float farArrival=mix(.35,1.,reveal(0.,1.5,delay));
   float midArrival=reveal(.25,2.5,delay);
   float nearArrival=reveal(.75,3.4,delay);
-  color+=extinction*(vec3(.45,.60,.86)*farStars*.35*farArrival+vec3(.66,.79,1.)*midStars*.48*midArrival+vec3(1.,.88,.72)*nearStars*.68*shimmer*nearArrival);
+  color+=extinction*(vec3(.45,.60,.86)*farStars*.35*farArrival+vec3(.66,.79,1.)*midStars*.48*midArrival+vec3(1.,.88,.72)*nearStars*.68*nearArrival);
   // 居中正文保持低对比背景；星域集中在天穹外围，不新增 DOM 标记。
   vec3 atlas=beacon(uv,vec2(.10,.66),vec3(.72,.84,1.),.2,aspect,0)
     +beacon(uv,vec2(.22,.80),vec3(.88,.96,1.),1.1,aspect,1)
@@ -265,15 +270,17 @@ void main(){
     +beacon(uv,vec2(.91,.63),vec3(.76,.87,1.),5.5,aspect,5);
   // 两条稀薄的天球弧线仅在上方天幕可见，避免穿越文字主体。
   float ax=uv.x-.5;
-  float arcY=.9-.95*ax*ax+uLook.y*.004;
+  vec2 arcLook=beaconLook();
+  float arcX=ax-arcLook.x;
+  float arcY=.9-.95*arcX*arcX+arcLook.y;
   float lineAA=1.25/uSize.y;
   float arc=1.-smoothstep(0.,lineAA,abs(uv.y-arcY));
   float echo=1.-smoothstep(0.,lineAA,abs(uv.y-arcY-.037));
   // 主弧从天顶向两翼展开，回声弧稍后显影；完成后仅有低幅亮度变化。
-  float arcDelay=abs(ax)*1.2;
+  float arcDelay=abs(arcX)*1.2;
   float arcArrival=reveal(1.5,3.65,arcDelay);
   float echoArrival=reveal(2.,4.35,arcDelay);
-  float pulse=.94+.06*cos(uTime*.24-ax*5.);
+  float pulse=.94+.06*cos(uTime*.24-arcX*5.);
   color+=extinction*safe*(atlas*(1.+.16*response)+vec3(.16,.23,.34)*(arc*.20*arcArrival+echo*.09*echoArrival)*pulse);
   // 中央正文保持安静，瞬息光路只在天顶及左右外围显现。
   float perimeter=max(smoothstep(.72,.83,uv.y),smoothstep(.24,.38,abs(ax)));

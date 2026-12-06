@@ -86,7 +86,17 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
           if(left[i]!==right[i])different++;
           if(i%4!==3){min=Math.min(min,left[i]);max=Math.max(max,left[i]);}
         }
-        let eventPixels=0,outsidePixels=0;
+        let eventPixels=0,outsidePixels=0,lookSkyPixels=0,lookGroundPixels=0;
+        if(s.time===10){
+          const leftLook=draw(a,{...s,look:[-1,-1],focus:0});
+          const rightLook=draw(a,{...s,look:[1,1],focus:0});
+          for(let i=0;i<leftLook.length;i+=4){
+            if(leftLook[i]===rightLook[i]&&leftLook[i+1]===rightLook[i+1]&&leftLook[i+2]===rightLook[i+2])continue;
+            const y=(Math.floor(i/4/w)+.5)/h;
+            if(y<=.04)lookGroundPixels++;
+            if(y>=.4)lookSkyPixels++;
+          }
+        }
         if(s.event){
           const quiet=draw(a,{...s,event:[0,0,0]});
           for(let i=0;i<left.length;i+=4){
@@ -95,7 +105,7 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
             if((Math.floor(i/4/w)+.5)/h<=.78)outsidePixels++;
           }
         }
-        return {time:s.time,pixels:w*h,different,min,max,eventPixels,outsidePixels,event:Boolean(s.event)};
+        return {time:s.time,pixels:w*h,different,min,max,eventPixels,outsidePixels,lookSkyPixels,lookGroundPixels,event:Boolean(s.event)};
       });
       gl.deleteVertexArray(vao);
       return result;
@@ -109,6 +119,7 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
     expect(frame.different,JSON.stringify(frame)).toBe(0);
     expect(frame.max-frame.min).toBeGreaterThan(8);
     if(frame.event){expect(frame.eventPixels).toBeGreaterThan(0);expect(frame.outsidePixels).toBe(0);}
+    if(frame.time===10){expect(frame.lookSkyPixels).toBeGreaterThan(0);expect(frame.lookGroundPixels).toBe(0);}
   }
   await info.attach('horizon-shader-parity',{body:JSON.stringify(evidence,null,2),contentType:'application/json'});
 });
