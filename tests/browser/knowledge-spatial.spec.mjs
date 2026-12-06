@@ -22,6 +22,7 @@ for(const width of [360,1440])test('空间选择独立于事实，当前证据�
       expect(await button.evaluate(b=>{const r=b.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b;})).toBe(true);
       await button.click();
       await expect(button).toHaveAttribute('aria-pressed','true');
+      await expect(button).toHaveCSS('border-top-style','solid');
       await expect(panel).toHaveText(node.label+' · '+node.evidence);
       await expect(slider).toHaveValue('0');
       await expect(root.locator('[data-phase-frame]:visible [data-phase-facts]')).toHaveText(frames[0].facts);
@@ -33,6 +34,7 @@ for(const width of [360,1440])test('空间选择独立于事实，当前证据�
       await expect(root.locator('[data-phase-frame]:visible [data-phase-facts]')).toHaveText(frame.facts);
       await button.focus();await page.keyboard.press('Escape');
       await expect(button).toHaveAttribute('aria-pressed','false');
+      await expect(button).toHaveCSS('border-top-style','dashed');
       await expect(slider).toHaveValue(String(last));
       await root.locator('[data-phase-seek="0"]').click();
       await button.focus();await page.keyboard.press('Enter');

@@ -50,3 +50,21 @@ test('离屏、页面挂起、减少动效及空间观察均撤销播放且不�
   await expect(play).toBeDisabled();await expect(play).toHaveText('播放');await expect(slider).toHaveValue('0');
   await page.emulateMedia({reducedMotion:'no-preference'});await expect(play).toBeEnabled();await expect(play).toHaveText('播放');
 });
+
+test('永久离开后取消播放与所有观察输入订阅',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.clock.install();
+  await page.goto(publishedChapterHref('appserver','outbox'));
+  const root=page.locator('[data-knowledge-phase]'),play=root.locator('#phase-play'),slider=root.getByRole('slider');
+  await play.scrollIntoViewIfNeeded();await expect(play).toBeEnabled();
+  await play.click();await page.clock.runFor(1400);
+  const phase=await slider.inputValue(),facts=await root.locator('[data-phase-frame]:visible [data-phase-facts]').textContent();
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:false})));
+  await expect(play).toBeDisabled();
+  await page.clock.runFor(500);await expect(slider).toHaveValue(phase);
+  await root.locator('[data-phase-seek="1"]').dispatchEvent('click');
+  await expect(slider).toHaveValue(phase);
+  await root.locator('[data-spatial-node]').first().dispatchEvent('click');
+  await expect(root.locator('[data-spatial-node][aria-pressed="true"]')).toHaveCount(0);
+  await expect(root.locator('[data-phase-frame]:visible [data-phase-facts]')).toHaveText(facts);
+});
