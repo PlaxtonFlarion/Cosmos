@@ -52,6 +52,12 @@ for (const width of [390, 1440]) {
         await expect(metal).toHaveAttribute('stop-color',mode==='microcosm'?'#29425a':'#233245');
         const glass=prelude.locator('.scale-mark linearGradient[id$="-glass"] stop[offset=".64"]');
         await expect(glass).toHaveAttribute('stop-opacity',mode==='microcosm'?'.28':'.16');
+        if(mode==='microcosm'){
+          const notice=page.locator('.knowledge-world>.notice');
+          const paper=await prelude.locator('.scale-portal').evaluate(el=>getComputedStyle(el).backgroundColor);
+          await expect(notice).toHaveCSS('background-color',paper);
+          await expect(page.locator('.knowledge-index a').first()).toHaveCSS('background-color',paper);
+        }
         const geometry=await prelude.evaluate(measureChapterLayout);
         if(!layouts[mode])layouts[mode]=geometry;
         const differences=layoutDifferences(layouts[mode],geometry);
