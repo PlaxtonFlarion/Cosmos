@@ -1,8 +1,9 @@
 const q=id=>document.getElementById(id),input=q('phase-input'),marker=q('phase-marker'),frames=document.querySelectorAll('[data-phase-frame]'),motion=matchMedia('(prefers-reduced-motion: reduce)'),buttons=[q('phase-back'),q('phase-play')];
 let pending=0,direction=0,last=0,value=+input.value,index=-1;
 function draw(){
-  const n=Math.floor(value),t=value/input.max;
-  input.value=value;marker.setAttribute('cx',24+312*t);marker.setAttribute('cy',56+marker.dataset.bend*t*(1-t));
+  input.value=Math.floor(value*100)/100;
+  const n=Math.floor(+input.value),t=input.value/input.max;
+  marker.setAttribute('cx',24+312*t);marker.setAttribute('cy',56+marker.dataset.bend*t*(1-t));
   if(n!==index){frames.forEach((f,j)=>f.hidden=j!==n);input.setAttribute('aria-valuetext',frames[n].textContent.trim());index=n}
 }
 function stop(){
