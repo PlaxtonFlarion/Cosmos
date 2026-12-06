@@ -1,12 +1,11 @@
 import {test,expect} from '@playwright/test';
 import {knowledgeChronologies} from '../../src/engine/knowledge-continuum.ts';
-import {directorTrack,directorDuration} from '../../src/engine/knowledge-director.ts';
+import {directorTrack,directorDuration,directorElapsed} from '../../src/engine/knowledge-director.ts';
 import {publishedChapterHref} from '../../src/content/knowledge-publications.ts';
 
-test('主动电影播放、暂停、手动接管、终点停留及重播',async({page})=>{
+for(const [kind,frames] of Object.entries(knowledgeChronologies))test('主动电影播放、暂停、手动接管、终点停留及重播：'+kind,async({page})=>{
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.clock.install();
-  for(const [kind,frames] of Object.entries(knowledgeChronologies)){
     await page.goto(publishedChapterHref('appserver',kind));
     const root=page.locator('[data-knowledge-phase]'),play=root.locator('#phase-play'),slider=root.getByRole('slider');
     await play.scrollIntoViewIfNeeded();await expect(play).toBeEnabled();
@@ -26,7 +25,6 @@ test('主动电影播放、暂停、手动接管、终点停留及重播',async(
     await expect(slider).toHaveValue(String(frames.length-1));await expect(play).toHaveText('播放');
     await play.click();await page.clock.runFor(100);await expect(slider).toHaveValue('0');
     await play.click();
-  }
 });
 
 test('离屏、页面挂起、减少动效及空间观察均撤销播放且不自行恢复',async({page})=>{
@@ -67,4 +65,34 @@ test('永久离开后取消播放与所有观察输入订阅',async({page})=>{
   await root.locator('[data-spatial-node]').first().dispatchEvent('click');
   await expect(root.locator('[data-spatial-node][aria-pressed="true"]')).toHaveCount(0);
   await expect(root.locator('[data-phase-frame]:visible [data-phase-facts]')).toHaveText(facts);
+});
+
+// 与真实点击回归互补：固定时钟专门验证导演末帧的完整阅读窗口。
+for(const [kind,frames] of Object.entries(knowledgeChronologies))test('末帧完整停留才结束播放：'+kind,async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  const start=new Date('2026-01-01T00:00:00Z');
+  await page.clock.install({time:start});
+  await page.clock.pauseAt(new Date(+start+60000));
+  await page.goto(publishedChapterHref('appserver',kind));
+  const root=page.locator('[data-knowledge-phase]'),play=root.locator('#phase-play'),slider=root.getByRole('slider');
+  await play.scrollIntoViewIfNeeded();await expect(play).toBeEnabled();
+  const track=directorTrack(kind),last=track.at(-1),phase=frames.length-1.5;
+  const elapsed=directorElapsed(track,phase);
+  await slider.evaluate((input,value)=>{input.value=String(value);input.dispatchEvent(new Event('input',{bubbles:true}));},phase);
+  await expect(slider).toHaveValue(String(phase));
+  await play.dispatchEvent('click');
+  // 最终事件到达后保留半段阅读时间，仍属于播放而非终止状态。
+  await page.clock.runFor(Math.ceil(last.start-elapsed+last.hold/2));
+  await expect(slider).toHaveValue(String(frames.length-1));
+  await expect(root.locator('[data-phase-frame]:visible [data-phase-facts]')).toHaveText(frames.at(-1).facts);
+  await expect(play).toHaveText('暂停');
+  await page.clock.runFor(last.hold+100);
+  await expect(play).toHaveText('播放');
+  await expect(slider).toHaveValue(String(frames.length-1));
+  await play.dispatchEvent('click');
+  await expect(slider).toHaveValue('0');
+  await expect(root.locator('[data-phase-frame]:visible [data-phase-facts]')).toHaveText(frames[0].facts);
+  await expect(play).toHaveText('暂停');
+  await play.dispatchEvent('click');
+  await expect(play).toHaveText('播放');
 });
