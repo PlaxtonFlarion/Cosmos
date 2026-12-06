@@ -5,7 +5,7 @@ test.describe('连续星域阅读与原生双尺度导航',()=>{
   test.use({javaScriptEnabled:false,reducedMotion:'reduce'});
   test('两个目录保留六章、12 个序章使用同一星域轨道和尺度标识',async({page})=>{
     test.setTimeout(90_000);
-    const fields={macrocosm:new Set(),microcosm:new Set()},materials={macrocosm:new Set(),microcosm:new Set()};
+    const fields={macrocosm:new Set(),microcosm:new Set()},materials={macrocosm:new Set(),microcosm:new Set()},layouts={};
     for(const mode of ['macrocosm','microcosm']){
       await page.goto('/'+mode+'/');
       await expect(page.locator('[data-chapter-index] a.chapter')).toHaveCount(6);
@@ -30,6 +30,22 @@ test.describe('连续星域阅读与原生双尺度导航',()=>{
           expect(await prelude.locator('h1').evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeLessThanOrEqual(64);
         }
         await expect(prelude.locator('[data-portal-scale]')).toHaveAttribute('data-portal-scale',mode);
+        // 同尺度切换时逐项对齐页面坐标，不依赖截图主观判断。
+        await page.evaluate(()=>document.fonts.ready);
+        const layout=await prelude.evaluate(el=>{
+          const selectors=['.chapter-coordinate','.chapter-rail','.chapter-opening-copy>.eyebrow','h1','.chapter-translation','.chapter-manifesto','.chapter-opening-story,.chapter-concepts','.art-signature,.world-jumps','.scale-mark','.scale-portal a.action'];
+          return Object.fromEntries(selectors.map(selector=>{
+            const {x,y,width,height}=el.querySelector(selector).getBoundingClientRect();
+            return [selector,[x+scrollX,y+scrollY,width,height]];
+          }));
+        });
+        if(!layouts[mode])layouts[mode]=layout;
+        for(const [selector,values] of Object.entries(layout)){
+          values.forEach((value,i)=>expect(Math.abs(value-layouts[mode][selector][i]),mode+' '+u.slug+' '+selector+' ['+i+']').toBeLessThanOrEqual(1));
+        }
+        if(micro&&(await page.viewportSize()).width>760){
+          layout['.scale-mark'].forEach((value,i)=>expect(Math.abs(value-layouts.macrocosm['.scale-mark'][i]),u.slug+' 双尺度 Logo ['+i+']').toBeLessThanOrEqual(1));
+        }
         const portal=prelude.locator('.scale-portal a.action');
         const surface=await portal.evaluate(el=>getComputedStyle(el).backgroundColor);
         if(micro)expect(surface).toBe('rgb(13, 20, 32)');else expect(surface).not.toBe('rgb(13, 20, 32)');
