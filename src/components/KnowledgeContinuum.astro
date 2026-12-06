@@ -17,10 +17,11 @@ const point=(t:number)=>56+bend*t*(1-t);
     <text x="180" y="110" text-anchor="middle" font-size="10" fill="#afc6e6">观察相位 · 非真实执行时钟</text>
   </svg>
   <div data-phase-controls hidden>
+    <div class="engineering-transport"><button type="button" id="phase-back" aria-pressed="false">反向播放 / 暂停</button><button type="button" id="phase-play" aria-pressed="false">正向播放 / 暂停</button></div>
     <label for="phase-input">拖动时间轴（方向键可回看）</label>
     <input id="phase-input" type="range" min="0" max={max} step=".01" value="0" style="display:block;width:100%;min-height:44px;accent-color:var(--chapter)"/>
   </div>
   {frames.map((frame,i)=><div data-phase-frame={frame.id} hidden={i!==0}><p><strong>{frame.title}</strong> · <span data-phase-facts>{frame.facts}</span></p><p>{frame.note}</p></div>)}
-  <p class="engineering-notice">关闭脚本时保留首帧及上方全部原生事件切面；减少动效时按整数事件步进。没有自动播放，也不向真实服务发送请求。</p>
+  <p class="engineering-notice">关闭脚本时保留首帧及上方全部原生事件切面；减少动效时按整数事件步进。主动播放可暂停、反向与手动接管；离开视口、后台及减少动效时停止，不向真实服务发送请求。</p>
 </section>
 <script is:inline type="module" src="/knowledge-phase.js"></script>

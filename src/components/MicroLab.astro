@@ -14,21 +14,3 @@ const lab = labs[slug];
   <p class="micro-result" role="status" data-lab-result>{evaluateLab(slug, lab.initial)}</p>
   <noscript><p>当前为固定示例；启用 JavaScript 后可调整参数。</p></noscript>
 </section>
-<script>
-  import { evaluateLab, type LabId } from '../engine/micro-labs';
-  const root = document.querySelector<HTMLElement>('[data-micro-lab]');
-  const control = root?.querySelector<HTMLElement>('[data-lab-control]');
-  const input = root?.querySelector<HTMLInputElement>('input');
-  const value = root?.querySelector<HTMLElement>('[data-lab-value]');
-  const result = root?.querySelector<HTMLElement>('[data-lab-result]');
-  const slug = root?.dataset.microLab as LabId | undefined;
-  if (control && input && value && result && slug) {
-    const render = () => {
-      value.textContent = input.value;
-      result.textContent = evaluateLab(slug, input.valueAsNumber);
-    };
-    input.addEventListener('input', render);
-    render();
-    control.hidden = false;
-  }
-</script>
