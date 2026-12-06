@@ -14,9 +14,11 @@ P5 以证据为准，未完成不得进入 P6 或宣称正式发布。不得修�
 
 - `4468350` 的 [发布审计 47674436355](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47674436355/job/146160830041)：17 项通过、4 项按策略跳过；三浏览器 × 两视口 × 25 路由共 150 个页面结构组合，无横向溢出、重复 ID 或无标签的可见表单控件。三部知识影片的 18 个跨引擎/视口组合通过。
 - [实际截图与无障碍证据](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47674436355/artifacts/15998835830) 已下载并审阅三部影片共 12 张首末帧截图（390/1440 CSS px）。两种视口均可辨认执行核心、消息计数与外部效果；移动端观察热区虚线环与文字叠加较明显，账本回执区和 Outbox 底部确认区偏拥挤。首末帧不代表所有中间相位或动态视觉质量。
-- axe 两视口各检查 25 页，均无 violations；各有 25 个页面级 color-contrast 待核查项和 4 个页面级 aria-prohibited-attr 待核查项，后者涉及首页六组场景分镜及三个知识影片直接定位容器。本轮为这些具名容器补充 group 语义，待重新验收；不将 incomplete 视为通过。对比度仍需人工复核。
+- axe 两视口各检查 25 页，均无 violations；各有 25 个页面级 color-contrast 待核查项和 4 个页面级 aria-prohibited-attr 待核查项，后者涉及首页六组场景分镜及三个知识影片直接定位容器。为这些具名容器补充 group 语义后，已下载并解析 [71c5686 发布证据](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47675496151/artifacts/15998187509)：两视口各 25 页无 violations，aria-prohibited-attr 待核查归零；color-contrast 各 25 页仍有待核查，主要涉及渐变背景，不将 incomplete 视为通过。发布审计 17 项通过、4 项按策略跳过。
 - [构建产物证据 47674151160](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47674151160/artifacts/15998185665)：非渲染 JS 30,595/30,720 B、WebGL JS 148,874/153,600 B、CSS 12,195/12,288 B、最大 HTML 24,430/24,576 B（Gzip）；四项达标，余量较小。
 - [完整 Chromium 回归 47673507839](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47673507839/job/146157881012)：357 通过、3 失败、26 跳过；`832fe81` 已修正离屏几何前提与永久离页原子采样，完整复测仍待结果。不可将第五阶段标记完成。
+
+局部视觉修整：未选中观察环改为较低亮度的 #718cab，选中环采用 #bdd5f5 实线，保持 48 CSS px 原始热区、焦点机制及历史证据不变。以源代码中 #263e58、#080f1c 两个参考底色计算，未选中环理论对比度分别为 3.16:1、5.52:1；实际叠层、文字对比度和新截图仍待验收，不能据此宣称 WCAG 合规。
 
 第六阶段 Definitive Edition 的视觉精修优先级（进入条件：第五阶段完整门禁通过）：先处理移动端热区与证据文字的视觉分层、回执及确认区域构图，再核查各合法中间历史相位与正反向观察；保留至少 44 CSS px 点击区、可见焦点、唯一事实来源及原四项预算。禁止用删除证据、隐藏交互或降低测试要求换取画面简化。真实设备帧率、人工对比度和生产发布仍未验收。
 

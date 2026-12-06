@@ -49,7 +49,7 @@ const point=(t:number)=>56+bend*t*(1-t);
   {frames.map((frame,i)=><div data-spatial-evidence={JSON.stringify(evidence[i])} data-phase-frame={frame.id} data-phase-label={frame.title+' · '+frame.facts} hidden={i!==0}><ChronologyVisual frame={frame} change={changes[i]} ordinal={i+1} total={frames.length}/><p><strong>{frame.title}</strong> · <span data-phase-facts>{frame.facts}</span></p><p>{frame.note}</p></div>)}
     </div>
     <div id="spatial-nodes" data-spatial-controls hidden style="position:absolute;inset:0 0 auto;aspect-ratio:360/220;pointer-events:none;transform-origin:var(--camera-x,50%) var(--camera-y,50%);transform:scale(var(--camera-scale,1))" role="group" aria-label="选择空间观察节点">
-      {nodes[0].map((node,j)=>{const [x,y]=anchors[node.id]!;return <button type="button" data-spatial-node={node.id} name="observe" value={j+1} aria-label={node.label} aria-pressed="false" title={node.label} style={`position:absolute;left:${x/360*100}%;top:${y/220*100}%;transform:translate(-50%,-50%);width:48px;height:48px;padding:0;min-width:48px;min-height:48px;pointer-events:auto;border-radius:50%;border:1px dashed #819abb;background:transparent;color:inherit;cursor:pointer`}/>;})}
+      {nodes[0].map((node,j)=>{const [x,y]=anchors[node.id]!;return <button type="button" data-spatial-node={node.id} name="observe" value={j+1} aria-label={node.label} aria-pressed="false" title={node.label} style={`position:absolute;left:${x/360*100}%;top:${y/220*100}%;transform:translate(-50%,-50%);width:48px;height:48px;padding:0;min-width:48px;min-height:48px;pointer-events:auto;border-radius:50%;border:1px dashed #718cab;background:transparent;color:inherit;cursor:pointer`}/>;})}
     </div>
   </div>
   <div id="spatial-panel" data-spatial-panel hidden>
@@ -70,5 +70,5 @@ const point=(t:number)=>56+bend*t*(1-t);
 <style>
   /* 原生 hidden 必须优先于 action 的布局规则。 */
   [data-spatial-seek][hidden]{display:none!important}
-  [data-spatial-node][aria-pressed=true]{border-style:solid!important}
+  [data-spatial-node][aria-pressed=true]{border-style:solid!important;border-color:#bdd5f5!important}
 </style>
