@@ -28,8 +28,8 @@ const bend={'durable-turn':-104,outbox:104,'effect-ledger':-152}[kind];
 const point=(t:number)=>56+bend*t*(1-t);
 ---
 <section id="phase-root" class="engineering-stage" data-knowledge-phase={kind} aria-labelledby={'phase-'+kind}>
-  <header><p class="eyebrow">CONTINUOUS DYNAMICS / REPLAY</p><h3 id={'phase-'+kind}>连续证据时间轴</h3><p>沿同一合法路径往返观察。游标沿各章专属曲线连续移动；镜头与光照沿空间焦域连续变化，事实保持最近已完成事件的状态，回看不是撤销执行。</p></header>
-  <svg viewBox="0 0 360 140" width="100%" role="img" aria-label="连续观察位置；刻度代表离散事件边界，非实际运行耗时">
+  <header style="max-width:var(--cosmos-reading)"><p class="eyebrow" style="margin:0">CONTINUOUS DYNAMICS / REPLAY</p><h3 id={'phase-'+kind} style="margin:8px 0;font-size:clamp(19px,2.4vw,25px)">连续证据时间轴</h3><p class="lead" style="margin:0">沿同一合法路径往返观察。游标沿各章专属曲线连续移动；镜头与光照沿空间焦域连续变化，事实保持最近已完成事件的状态，回看不是撤销执行。</p></header>
+  <svg viewBox="0 0 360 140" width="100%" style="max-width:720px;justify-self:center;display:block" data-phase-timeline role="img" aria-label="连续观察位置；刻度代表离散事件边界，非实际运行耗时">
     <g aria-hidden="true" fill="none" stroke="#617b9d" stroke-opacity=".24"><ellipse cx="180" cy="56" rx="164" ry="48"/><ellipse cx="180" cy="56" rx="154" ry="40" stroke-dasharray="2 6"/>{frames.map((_,i)=><path d={`M${24+312*i/max} ${point(i/max)}V96`} stroke-dasharray="2 5"/>)}</g>
     <path d={`M24 56Q180 ${56+bend/2} 336 56`} fill="none" stroke="#bdd5f5" stroke-width="1.6"/><path d={`M24 56Q180 ${56-bend/3} 336 56`} fill="none" stroke="#617b9d" stroke-opacity=".42"/>
     <path d="M24 56H336" stroke="#7188a9" stroke-dasharray="2 4"/>
@@ -38,21 +38,22 @@ const point=(t:number)=>56+bend*t*(1-t);
     {changes.map((change,i)=><text x={24+312*i/max} y="108" data-phase-event={i} text-anchor="middle" font-size="10" fill={change.signals.includes('disconnect')||change.signals.includes('effect')?'#eac09a':'#bdd5f5'}>{change.label}</text>)}
     <text x="180" y="131" text-anchor="middle" font-size="10" fill="#afc6e6">观察相位 · 非真实执行时钟</text>
   </svg>
-  <div data-phase-controls hidden>
+  <div data-phase-controls hidden style="width:100%;max-width:720px;margin:auto">
     <label for="phase-input">拖动时间轴（方向键可回看）</label>
     <input id="phase-input" type="range" min="0" max={max} step=".01" value="0" style="display:block;width:100%;min-height:44px;accent-color:var(--chapter)"/>
-    <button id="phase-play" type="button" class="action" style="color:inherit;min-height:44px" disabled>播放</button>
-    <div class="engineering-transport" role="group" aria-label="直接定位事件">{frames.map((frame,i)=><button type="button" class="action" style="color:inherit;padding-inline:12px" name="seek" value={i} data-phase-seek={i} aria-label={(i+1)+' · '+changes[i].label+'：'+frame.title}>{i+1} · {changes[i].label}</button>)}</div>
+    <button id="phase-play" type="button" class="action" style="color:inherit;min-height:44px;min-width:112px;border-radius:8px" disabled>播放</button>
+    <div class="engineering-transport" role="group" aria-label="直接定位事件">{frames.map((frame,i)=><button type="button" class="action" style="color:inherit;flex:1 1 72px;min-width:0;padding:8px;border-radius:8px" name="seek" value={i} data-phase-seek={i} aria-label={(i+1)+' · '+changes[i].label+'：'+frame.title}>{i+1} · {changes[i].label}</button>)}</div>
   </div>
-  <div style="position:relative">
+  <!-- 镜头与观察节点共享同一画幅，避免缩放后坐标错位。 -->
+  <div data-phase-canvas style="position:relative;width:100%;max-width:720px;margin:auto;min-width:0">
   <div id="phase-frames" data-camera={JSON.stringify(shots)} data-director={JSON.stringify(cues)}>
-  {frames.map((frame,i)=><div data-spatial-evidence={JSON.stringify(evidence[i])} data-phase-frame={frame.id} data-phase-label={frame.title+' · '+frame.facts} hidden={i!==0}><ChronologyVisual frame={frame} change={changes[i]} ordinal={i+1} total={frames.length}/><p><strong>{frame.title}</strong> · <span data-phase-facts>{frame.facts}</span></p><p>{frame.note}</p></div>)}
+  {frames.map((frame,i)=><div data-spatial-evidence={JSON.stringify(evidence[i])} data-phase-frame={frame.id} data-phase-label={frame.title+' · '+frame.facts} hidden={i!==0}><ChronologyVisual frame={frame} change={changes[i]} ordinal={i+1} total={frames.length}/><div data-phase-reading style="border-top:1px solid var(--line);padding-top:16px;display:grid;gap:10px"><p class="eyebrow" style="margin:0">历史事件 {i+1} / {frames.length}</p><p style="margin:0;font-size:clamp(17px,2vw,21px)"><strong>{frame.title}</strong></p><p data-phase-facts style="margin:0">{frame.facts}</p><p style="margin:0;color:var(--muted);line-height:1.8">{frame.note}</p></div></div>)}
     </div>
     <div id="spatial-nodes" data-spatial-controls hidden style="position:absolute;inset:0 0 auto;aspect-ratio:360/220;pointer-events:none;transform-origin:var(--camera-x,50%) var(--camera-y,50%);transform:scale(var(--camera-scale,1))" role="group" aria-label="选择空间观察节点">
       {nodes[0].map((node,j)=>{const [x,y]=anchors[node.id]!;return <button type="button" data-spatial-node={node.id} name="observe" value={j+1} aria-label={node.label} aria-pressed="false" title={node.label} style={`position:absolute;left:${x/360*100}%;top:${y/220*100}%;transform:translate(-50%,-50%);width:48px;height:48px;padding:0;min-width:48px;min-height:48px;pointer-events:auto;border-radius:50%;border:1px dashed #718cab;background:transparent;color:inherit;cursor:pointer`}/>;})}
     </div>
   </div>
-  <div id="spatial-panel" data-spatial-panel hidden>
+  <div id="spatial-panel" data-spatial-panel hidden style="width:100%;max-width:720px;margin:auto;border-top:1px solid var(--line);padding-top:12px">
     <p id="spatial-feedback" data-spatial-feedback role="status">{initialEvidence}</p>
     <div id="spatial-navigation" data-spatial-navigation hidden>
       <p id="spatial-summary" data-spatial-summary>关联历史事件</p>
@@ -60,7 +61,7 @@ const point=(t:number)=>56+bend*t*(1-t);
     </div>
     <button type="button" class="action" data-spatial-clear name="observe" value="" style="color:inherit;min-height:44px">清除观察选择</button>
   </div>
-  <p class="engineering-notice">关闭脚本时保留首帧及上方全部原生事件切面；减少动效时按整数事件步进。事件按钮可直接定位已完成事实，图面与游标同步；选择空间节点后，可沿关联历史事件追溯证据，观察选择本身不改变历史事实。图中信号表示本事件相对上一事件的历史变化，不代表再次执行。仅主动点击播放；离屏或页面挂起时停止，不向真实服务发送请求。</p>
+  <p class="engineering-notice" style="margin:0;max-width:var(--cosmos-reading);line-height:1.8">关闭脚本时保留首帧及上方全部原生事件切面；减少动效时按整数事件步进。事件按钮可直接定位已完成事实，图面与游标同步；选择空间节点后，可沿关联历史事件追溯证据，观察选择本身不改变历史事实。图中信号表示本事件相对上一事件的历史变化，不代表再次执行。仅主动点击播放；离屏或页面挂起时停止，不向真实服务发送请求。</p>
 </section>
 <script>
   import {mountKnowledgeRuntime} from '../engine/knowledge-runtime.js';

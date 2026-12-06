@@ -7,7 +7,7 @@ import {publishedChapterHref} from '../../src/content/knowledge-publications.ts'
 for(const width of [390,1440])test('知识影片跨引擎播放与静态证据：'+width,async({page},testInfo)=>{
   await page.setViewportSize({width,height:width===390?844:900});
   await page.emulateMedia({reducedMotion:'no-preference'});
-  const errors=[],evidence=[];
+  const errors=[],evidence=[],layoutEvidence=[];
   page.on('pageerror',error=>errors.push(error.message));
   for(const [kind,frames] of Object.entries(knowledgeChronologies)){
     await page.goto(publishedChapterHref('appserver',kind));
@@ -49,6 +49,24 @@ for(const width of [390,1440])test('知识影片跨引擎播放与静态证据�
       await expect(facts).toHaveText(frame.facts);
       expect(await svg.locator('[data-chronology-signal]').evaluateAll(nodes=>nodes.map(n=>n.dataset.chronologySignal))).toEqual(change.signals);
       await expect(svg.locator('[data-chronology-caption]')).toHaveCount(1);
+      const layout=await visible.evaluate(el=>{
+        const root=el.closest('[data-knowledge-phase]'),frame=root.querySelector('[data-phase-canvas]');
+        const rect=node=>node.getBoundingClientRect();
+        const canvas=rect(el.querySelector('[data-chronology-visual]')),surface=rect(frame);
+        const timeline=rect(root.querySelector('[data-phase-timeline]')),controls=rect(root.querySelector('[data-phase-controls]'));
+        const panel=rect(root.querySelector('[data-spatial-panel]')),reading=rect(el.querySelector('[data-phase-reading]'));
+        return {width:canvas.width,alignment:Math.max(...[timeline,controls,panel,reading].map(b=>Math.abs(b.left-surface.left))),
+          widths:Math.max(...[timeline,controls,panel,reading].map(b=>Math.abs(b.width-surface.width))),
+          center:Math.abs(canvas.left+canvas.width/2-surface.left-surface.width/2),
+          order:canvas.bottom<=reading.top+1,overflow:root.scrollWidth-root.clientWidth};
+      });
+      expect.soft(layout.width,kind+' 影片最大画幅').toBeLessThanOrEqual(720);
+      expect.soft(layout.alignment,kind+' 阅读区域左侧对齐').toBeLessThanOrEqual(1);
+      expect.soft(layout.widths,kind+' 阅读区域同宽').toBeLessThanOrEqual(1);
+      expect.soft(layout.center,kind+' 影片中心').toBeLessThanOrEqual(1);
+      expect.soft(layout.order,kind+' 图面先于事实').toBe(true);
+      expect.soft(layout.overflow,kind+' 影片横向溢出').toBeLessThanOrEqual(1);
+      layoutEvidence.push({kind,phase:value,...layout});
       if(testInfo.project.name==='Chromium'){
         await svg.screenshot({path:testInfo.outputPath(filename),animations:'disabled'});
         evidence.push({kind,phase:value,frameId:frame.id,title:frame.title,facts:frame.facts,signals:change.signals,file:filename});
@@ -60,6 +78,7 @@ for(const width of [390,1440])test('知识影片跨引擎播放与静态证据�
       await root.locator('[data-phase-seek="'+index+'"]').click();
       await observe(index,'cinematic-'+kind+'-'+index+'.png');
     }
+    if(testInfo.project.name==='Chromium')await root.screenshot({path:testInfo.outputPath('cinematic-'+kind+'-interface.png'),animations:'disabled'});
     await page.emulateMedia({reducedMotion:'no-preference'});
     // 媒体变更异步送达；滑块完成步长切换后才能写入小数相位。
     await expect.poll(()=>page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(false);
@@ -77,6 +96,7 @@ for(const width of [390,1440])test('知识影片跨引擎播放与静态证据�
     await expect(play).toBeEnabled();
     await expect(play).toHaveText('播放');
   }
+  await writeFile(testInfo.outputPath('cinematic-layout.json'),JSON.stringify({width,browser:testInfo.project.name,frames:layoutEvidence},null,2));
   expect(errors).toEqual([]);
   if(testInfo.project.name==='Chromium')expect(evidence.length).toBe(Object.values(knowledgeChronologies).reduce((n,frames)=>n+2*frames.length-1,0));
 });
