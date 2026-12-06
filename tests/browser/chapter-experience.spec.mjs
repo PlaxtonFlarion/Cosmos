@@ -22,6 +22,9 @@ test.describe('连续星域阅读与原生双尺度导航',()=>{
         const field=await shell.evaluate(node=>getComputedStyle(node).backgroundImage);
         expect(field).not.toBe('none');fields[mode].add(field);
         await expect(prelude.locator('[data-portal-scale]')).toHaveAttribute('data-portal-scale',mode);
+        const portal=prelude.locator('.scale-portal a.action');
+        const surface=await portal.evaluate(el=>getComputedStyle(el).backgroundColor);
+        if(micro)expect(surface).toBe('rgb(13, 20, 32)');else expect(surface).not.toBe('rgb(13, 20, 32)');
         if(micro){
           const jumps=prelude.getByRole('navigation',{name:'工程阅读入口'});
           for(const id of ['knowledge','mechanisms','architecture']){

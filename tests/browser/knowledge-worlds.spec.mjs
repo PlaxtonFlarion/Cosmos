@@ -20,21 +20,7 @@ test.describe('鲜活知识基座的原生阅读', () => {
         const box=await link.boundingBox();expect(box.height).toBeGreaterThanOrEqual(44);
       }
       await nav.getByRole('link').last().click();
-      await expect(page).toHaveURL(new RegExp('#knowledge-'+knowledgeWorlds[slug].chapters.at(-1)[0]+'
-      await expect(world).toContainText('非产品内部架构');
-      for (const [id,,question,insight] of knowledgeWorlds[slug].chapters) {
-        const chapter=world.locator('[data-knowledge-chapter="'+id+'"]');
-        if (!(await chapter.getAttribute('open') !== null)) await chapter.locator(':scope > summary').click();
-        await expect(chapter.getByRole('heading',{name:question})).toBeVisible();
-        await expect(chapter.getByText(insight,{exact:true})).toBeVisible();
-      }
-      await world.getByRole('link',{name:'在已有实验中观察 ↗'}).click();
-      await expect(page).toHaveURL(/#mechanisms$/);
-      await expect(page.locator('#mechanisms')).toBeVisible();
-    });
-  }
-});
-));
+      expect(new URL(page.url()).hash).toBe('#knowledge-'+knowledgeWorlds[slug].chapters.at(-1)[0]);
       await expect(world).toContainText('非产品内部架构');
       for (const [id,,question,insight] of knowledgeWorlds[slug].chapters) {
         const chapter=world.locator('[data-knowledge-chapter="'+id+'"]');

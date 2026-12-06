@@ -94,7 +94,14 @@ test('六章艺术指导在首页、双尺度与展厅保持同一品牌身份',
   await page.keyboard.press('Escape');
   for(const mode of ['macrocosm','microcosm']){
     await page.goto('/'+mode+'/appserver/');
-    await expect(page.locator('[data-chapter-prelude] [data-art-signature]')).toHaveAttribute('data-art-mode',mode);
+    const prelude=page.locator('[data-chapter-prelude]');
+    if(mode==='macrocosm')await expect(prelude.locator('[data-art-signature]')).toHaveAttribute('data-art-mode',mode);
+    else{
+      await expect(prelude.locator('[data-art-signature]')).toHaveCount(0);
+      await expect(prelude.locator('.chapter-translation')).toContainText('GRAVITY OF ORDER');
+      await expect(prelude.getByRole('navigation',{name:'工程阅读入口'})).toBeVisible();
+      await expect(prelude.locator('[data-brand-symbol]')).toHaveAttribute('data-brand-symbol','orbit');
+    }
   }
 });
 
