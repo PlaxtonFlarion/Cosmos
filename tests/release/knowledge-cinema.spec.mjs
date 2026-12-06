@@ -11,10 +11,12 @@ for(const width of [390,1440])test('知识影片跨引擎播放与静态证据�
   page.on('pageerror',error=>errors.push(error.message));
   for(const [kind,frames] of Object.entries(knowledgeChronologies)){
     await page.goto(publishedChapterHref('appserver',kind));
+    await page.emulateMedia({reducedMotion:'no-preference'});
     const root=page.locator('[data-knowledge-phase]'),play=root.locator('#phase-play'),slider=root.getByRole('slider');
     const facts=root.locator('[data-phase-frame]:visible [data-phase-facts]');
     await play.scrollIntoViewIfNeeded();
     await expect(play).toBeEnabled();
+    await expect(slider).toHaveJSProperty('step','0.01');
     await expect(slider).toHaveValue('0');
     await expect(facts).toHaveText(frames[0].facts);
     await play.focus();await expect(play).toBeFocused();
@@ -33,6 +35,7 @@ for(const width of [390,1440])test('知识影片跨引擎播放与静态证据�
     await expect(play).toHaveText('播放');
     await page.emulateMedia({reducedMotion:'reduce'});
     await expect(play).toBeDisabled();
+    await expect(slider).toHaveJSProperty('step','1');
     await page.keyboard.press('Home');
     await expect(slider).toHaveValue('0');
     await expect(facts).toHaveText(frames[0].facts);
@@ -58,6 +61,10 @@ for(const width of [390,1440])test('知识影片跨引擎播放与静态证据�
       await observe(index,'cinematic-'+kind+'-'+index+'.png');
     }
     await page.emulateMedia({reducedMotion:'no-preference'});
+    // 媒体变更异步送达；滑块完成步长切换后才能写入小数相位。
+    await expect.poll(()=>page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(false);
+    await expect(play).toBeEnabled();
+    await expect(slider).toHaveJSProperty('step','0.01');
     // 连续相位只用于镜头；中点仍然必须呈现前一个已经完成的历史事件。
     if(testInfo.project.name==='Chromium'){
       for(let index=0;index<frames.length-1;index++){
