@@ -23,7 +23,7 @@ const point=(t:number)=>56+bend*t*(1-t);
   <div data-phase-controls hidden>
     <label for="phase-input">拖动时间轴（方向键可回看）</label>
     <input id="phase-input" type="range" min="0" max={max} step=".01" value="0" style="display:block;width:100%;min-height:44px;accent-color:var(--chapter)"/>
-    <div class="engineering-transport" aria-label="直接定位事件">{frames.map((frame,i)=><button type="button" class="action" style="color:inherit;padding-inline:12px" value={i} data-phase-seek={i} aria-label={'事件 '+(i+1)+'：'+frame.title}>{i+1} · {changes[i].label}</button>)}</div>
+    <div class="engineering-transport" aria-label="直接定位事件">{frames.map((frame,i)=><button type="button" class="action" style="color:inherit;padding-inline:12px" value={i} data-phase-seek={i} aria-label={(i+1)+' · '+changes[i].label+'：'+frame.title}>{i+1} · {changes[i].label}</button>)}</div>
   </div>
   {frames.map((frame,i)=><div data-phase-frame={frame.id} data-phase-label={frame.title+' · '+frame.facts} hidden={i!==0}><ChronologyVisual frame={frame} change={changes[i]} ordinal={i+1} total={frames.length}/><p><strong>{frame.title}</strong> · <span data-phase-facts>{frame.facts}</span></p><p>{frame.note}</p></div>)}
   <p class="engineering-notice">关闭脚本时保留首帧及上方全部原生事件切面；减少动效时按整数事件步进。事件按钮可直接定位已完成事实，图面与游标同步；图中信号表示本事件相对上一事件的历史变化，不代表再次执行。没有自动播放，也不向真实服务发送请求。</p>
