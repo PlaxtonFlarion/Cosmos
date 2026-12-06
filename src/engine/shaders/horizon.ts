@@ -9,6 +9,7 @@ uniform float uFocus;
 uniform float uDetail;
 uniform vec3 uTrace;
 uniform float uLens;
+uniform float uSignature;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+vec2(13.1,7.7);a*=.5;}return v;}
@@ -26,7 +27,64 @@ float stars(vec2 p,float scale){
 vec2 beaconPosition(vec2 at,float phase){
   return at+vec2(.006*sin(uTime*.06+phase),.004*cos(uTime*.08+phase))+uLook*.006;
 }
-vec3 beacon(vec2 uv,vec2 at,vec3 tint,float phase,float aspect){
+// 六个星域共享星核坐标与曝光，仅在局部叠加不同的艺术光学印记。
+float signatureLine(float distance,float aa){
+  return 1.-smoothstep(aa*.35,aa*1.5,abs(distance));
+}
+vec3 stellarSignature(vec2 p,vec3 tint,int identity,float aa,float aspect,float phase){
+  // 窄屏按物理宽度收敛附加造型，避免相邻信标的印记重叠。
+  float scale=min(1.,aspect/.78);
+  vec2 q=p/scale;
+  float r=length(q);
+  float envelope=1.-smoothstep(.027,.046,r);
+  float detail=smoothstep(.45,.95,uDetail);
+  if(envelope<=0.||uSignature<=0.)return vec3(0.);
+  float pixel=max(aa/scale,.00055);
+  float t=uTime;
+  vec3 light=vec3(0.);
+  if(identity==0){
+    // Framix：错位时间切片，三道短光迹在同一时间基准上交换亮度。
+    vec2 v=vec2(q.x+.36*q.y,q.y);
+    float extent=1.-smoothstep(.014,.028,abs(v.x));
+    float lanes=signatureLine(v.y+.009,pixel)*(.55+.15*sin(t*.31))
+      +signatureLine(v.y-.009,pixel)*(.55-.15*sin(t*.31));
+    light=tint*extent*lanes*.085;
+  }else if(identity==1){
+    // Memrix：定向晶体折射，暖冷分离仅出现于细窄的光谱边缘。
+    float axis=q.y-.46*q.x;
+    float extent=1.-smoothstep(.012,.035,abs(q.x));
+    light=extent*(vec3(.46,.73,1.)*signatureLine(axis+.0025,pixel)
+      +vec3(1.,.68,.46)*signatureLine(axis-.0025,pixel))*.10;
+  }else if(identity==2){
+    // AppServer：倾斜的双层吸积光弧，近侧比远侧更明亮。
+    vec2 v=vec2(.94*q.x+.34*q.y,-.34*q.x+.94*q.y);
+    float radius=length(v*vec2(1.,2.3));
+    float disk=signatureLine(radius-.023,pixel*1.5)+.42*signatureLine(radius-.032,pixel);
+    light=tint*disk*(.55+.45*smoothstep(-.008,.008,v.y))*.15;
+  }else if(identity==3){
+    // Fabric：弯曲空间织纹，局部交叉处以遮挡差形成前后关系。
+    float warp=q.y+.004*sin(q.x*170.+t*.15);
+    float weft=q.x+.004*cos(q.y*150.-t*.12);
+    float a=signatureLine(abs(warp)-.010,pixel);
+    float b=signatureLine(abs(weft)-.012,pixel);
+    light=tint*(a+.6*b*(1.-.65*a))*.072;
+  }else if(identity==4){
+    // ProxyMind：稀疏概率晶面，角向聚束而非随机逐帧闪烁。
+    float facet=abs(q.x)+.85*abs(q.y);
+    float pulse=.78+.22*cos(t*.26+phase);
+    light=tint*(signatureLine(facet-.022,pixel)+.35*signatureLine(facet-.032,pixel))*pulse*.095;
+  }else{
+    // Aether：双星伴核绕同一中心，细光桥始终与两端同轴。
+    vec2 axis=vec2(cos(t*.19+.6),sin(t*.19+.6));
+    vec2 offset=axis*.012;
+    float pair=exp(-dot(q-offset,q-offset)*52000.)+exp(-dot(q+offset,q+offset)*52000.);
+    float along=dot(q,axis),across=dot(q,vec2(-axis.y,axis.x));
+    float bridge=signatureLine(across,pixel)*(1.-smoothstep(.009,.014,abs(along)));
+    light=tint*(pair*.17+bridge*.065);
+  }
+  return light*envelope*(.55+.45*detail)*uSignature*reveal(2.2,4.5,phase*.08);
+}
+vec3 beacon(vec2 uv,vec2 at,vec3 tint,float phase,float aspect,int identity){
   at=beaconPosition(at,phase);
   vec2 p=(uv-at)*vec2(aspect,1.);
   float d=length(p),aa=1./uSize.y;
@@ -46,7 +104,7 @@ vec3 beacon(vec2 uv,vec2 at,vec3 tint,float phase,float aspect){
     float spike=exp(-ray.y/width-ray.x*105.)+exp(-ray.x/width-ray.y*155.);
     light+=detail*coreArrival*breath*spike*mix(tint,vec3(.83,.91,1.),.4)*.085;
   }
-  return light;
+  return light+stellarSignature(p,tint,identity,aa,aspect,phase);
 }
 // 在物理比例坐标中绘制纤细光路，生长前缘柔化，端点不会延伸至星核之外。
 float traceSegment(vec2 uv,vec2 a,vec2 b,float progress,float aspect){
@@ -151,12 +209,12 @@ void main(){
   float nearArrival=reveal(.75,3.4,delay);
   color+=extinction*(vec3(.45,.60,.86)*farStars*.35*farArrival+vec3(.66,.79,1.)*midStars*.48*midArrival+vec3(1.,.88,.72)*nearStars*.68*shimmer*nearArrival);
   // 居中正文保持低对比背景；星域集中在天穹外围，不新增 DOM 标记。
-  vec3 atlas=beacon(uv,vec2(.10,.66),vec3(.72,.84,1.),.2,aspect)
-    +beacon(uv,vec2(.22,.80),vec3(.88,.96,1.),1.1,aspect)
-    +beacon(uv,vec2(.39,.89),vec3(.96,.82,.64),2.2,aspect)
-    +beacon(uv,vec2(.63,.86),vec3(.48,.85,.84),3.4,aspect)
-    +beacon(uv,vec2(.79,.76),vec3(.78,.65,.98),4.6,aspect)
-    +beacon(uv,vec2(.91,.63),vec3(.76,.87,1.),5.5,aspect);
+  vec3 atlas=beacon(uv,vec2(.10,.66),vec3(.72,.84,1.),.2,aspect,0)
+    +beacon(uv,vec2(.22,.80),vec3(.88,.96,1.),1.1,aspect,1)
+    +beacon(uv,vec2(.39,.89),vec3(.96,.82,.64),2.2,aspect,2)
+    +beacon(uv,vec2(.63,.86),vec3(.48,.85,.84),3.4,aspect,3)
+    +beacon(uv,vec2(.79,.76),vec3(.78,.65,.98),4.6,aspect,4)
+    +beacon(uv,vec2(.91,.63),vec3(.76,.87,1.),5.5,aspect,5);
   // 两条稀薄的天球弧线仅在上方天幕可见，避免穿越文字主体。
   float ax=uv.x-.5;
   float arcY=.9-.95*ax*ax+uLook.y*.004;

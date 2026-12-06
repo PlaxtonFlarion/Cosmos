@@ -300,3 +300,41 @@ test('Horizon 引力折射仅改变主星局部像素，地平线与正文背景
   const evidence=await page.evaluate(()=>window.horizonLensEvidence);
   expect(evidence.slice(1)).toEqual([0,0]);
 });
+
+test('Horizon 六星域印记具有独立局部像素证据并保留正文与地平线', async ({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.addInitScript(()=>{
+    const original=WebGL2RenderingContext.prototype.drawElements;
+    WebGL2RenderingContext.prototype.drawElements=function(...args){
+      if(this.canvas.id!=='horizon-sky'||window.horizonSignatureEvidence)return original.apply(this,args);
+      const w=this.drawingBufferWidth,h=this.drawingBufferHeight;
+      if(w<100||h<100)return original.apply(this,args);
+      const program=this.getParameter(this.CURRENT_PROGRAM);
+      const loc=this.getUniformLocation(program,'uSignature');
+      if(!loc)return original.apply(this,args);
+      const previous=this.getUniform(program,loc);
+      const size=Math.max(10,Math.floor(Math.min(w,h)*.10));
+      const samples=[[.10,.66],[.22,.80],[.39,.89],[.63,.86],[.79,.76],[.91,.63],[.5,.45],[.5,.04]].map(([x,y])=>({
+        x:Math.max(0,Math.min(w-size,Math.floor(x*w-size/2))),
+        y:Math.max(0,Math.min(h-size,Math.floor(y*h-size/2)))
+      }));
+      const capture=()=>samples.map(({x,y})=>{
+        const data=new Uint8Array(size*size*4);
+        this.readPixels(x,y,size,size,this.RGBA,this.UNSIGNED_BYTE,data);return data;
+      });
+      this.uniform1f(loc,0);original.apply(this,args);const before=capture();
+      this.uniform1f(loc,1);original.apply(this,args);const after=capture();
+      window.horizonSignatureEvidence=before.map((a,i)=>a.reduce((n,v,k)=>n+Number(v!==after[i][k]),0));
+      this.uniform1f(loc,previous);
+      return original.apply(this,args);
+    };
+  });
+  await page.goto('/');
+  await expect(page.locator('#horizon-sky')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>window.horizonSignatureEvidence?.length??0)).toBe(8);
+  const evidence=await page.evaluate(()=>window.horizonSignatureEvidence);
+  for(const n of evidence.slice(0,6))expect(n,JSON.stringify(evidence)).toBeGreaterThan(0);
+  expect(evidence.slice(6)).toEqual([0,0]);
+  // 保留真实绘制证据供人工审查，不将像素变化等同于艺术验收。
+  await page.locator('.hero').screenshot({path:test.info().outputPath('horizon-signatures-sculpture.png')});
+});
