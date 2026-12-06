@@ -8,9 +8,9 @@ export function submit(s:Runtime,id:string,payload:string){
   if(old)return {state:s,result:old.payload===payload?'existing':'conflict'};
   return {state:{...s,turns:[...s.turns,{id,payload,phase:'queued' as const}],queue:[...s.queue,id]},result:'accepted'};
 }
-export function transition(s:Runtime,id:string,event:'start'|'interrupt'|'finish'){
+export function transition(s:Runtime,id:string,event:'start'|'interrupt'|'finish'):{state:Runtime;result:'accepted'|'rejected'}{
   const turn=s.turns.find(t=>t.id===id);
-  const phase=event==='start'&&turn?.phase==='queued'&&s.gate===null&&s.queue[0]===id?'running':
+  const phase:Phase|null=event==='start'&&turn?.phase==='queued'&&s.gate===null&&s.queue[0]===id?'running':
     event==='interrupt'&&turn?.phase==='running'&&s.gate===id?'interrupting':
     event==='finish'&&(turn?.phase==='running'||turn?.phase==='interrupting')&&s.gate===id?'terminal':null;
   if(phase===null)return {state:s,result:'rejected'};
