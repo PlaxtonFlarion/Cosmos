@@ -109,3 +109,8 @@
 .observation-step{color:var(--chapter);font-variant-numeric:tabular-nums}
 .observation-trace button[aria-current=step]{border-color:var(--chapter)}
 .observation-trace .is-attention [data-observe-point]{color:#eac09a}
+
+/* 原生单选决定唯一可见结果；复用工程信号动画，减少动效时静止。 */
+.authority-option{display:contents}
+.authority-option>div{order:1;width:100%}
+.authority-option:not(:has(:checked))>div{display:none}

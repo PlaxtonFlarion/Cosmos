@@ -3,13 +3,14 @@ import {acquire,renew,writeResource,emptyAuthority,emptyReceiver} from './author
 
 /** 控制命令以稳定身份及固定目标去重；同一命令不重定向至新轮次。 */
 type Command=Readonly<{id:string;target:string}>;
-type Control=Readonly<{runtime:Runtime;commands:readonly Command[]}>;
+type RecordedCommand=Command&Readonly<{outcome:'接受'|'拒绝'}>;
+type Control=Readonly<{runtime:Runtime;commands:readonly RecordedCommand[]}>;
 export function interrupt(s:Control,command:Command){
   const old=s.commands.find(c=>c.id===command.id);
-  if(old)return {state:s,result:old.target===command.target?'重复':'冲突'};
+  if(old)return {state:s,result:old.target===command.target?'重复':'冲突',original:old.outcome};
   const attempt=transition(s.runtime,command.target,'interrupt');
-  if(attempt.result==='rejected')return {state:s,result:'拒绝'};
-  return {state:{runtime:attempt.state,commands:[...s.commands,command]},result:'接受'};
+  const outcome=attempt.result==='accepted'?'接受' as const:'拒绝' as const;
+  return {state:{runtime:attempt.state,commands:[...s.commands,{...command,outcome}]},result:outcome,original:outcome};
 }
 type Session='S1'|'S2';
 type Worker='A'|'B';
@@ -23,12 +24,12 @@ export function assign(s:Schedule,worker:Worker,session:Session){
   if(attempt.result==='rejected')return {state:s,result:'会话执行门占用'};
   return {state:{sessions:{...s.sessions,[session]:attempt.state},workers:{...s.workers,[worker]:session}},result:'分配成功'};
 }
-export function release(s:Schedule,worker:Worker){
-  const session=s.workers[worker];
-  if(!session)return s;
+/** 终态回执绑定领取时的会话和轮次，迟到回执不得释放新任务。 */
+export function release(s:Schedule,worker:Worker,session:Session,turn:string){
+  if(s.workers[worker]!==session)return s;
   const runtime=s.sessions[session];
-  if(!runtime.gate)return s;
-  const finished=transition(runtime,runtime.gate,'finish');
+  if(runtime.gate!==turn)return s;
+  const finished=transition(runtime,turn,'finish');
   return finished.result==='accepted'?{sessions:{...s.sessions,[session]:finished.state},workers:{...s.workers,[worker]:null}}:s;
 }
 type View=Readonly<{title:string;result:string;explanation:string;labels:readonly [string,string,string];values:readonly [string,string,string]}>;
@@ -70,7 +71,7 @@ export const dynamicsScenes={
     scheduleView('B 竞争 S1',assign(first.state,'B','S1'),'S1 已有运行轮次，B 不能领取第二轮。'),
     scheduleView('B 领取 S2',parallel,'两个会话可在不同 Worker 上并行。'),
     scheduleView('A 忙时再次领取',assign(parallel.state,'A','S2'),'一个 Worker 不能同时领取两会话。'),
-    scheduleView('A 确认终态后续领',assign(release(parallel.state,'A'),'A','S1'),'确认终态后释放执行门及 Worker，再领取 T2。'),
+    scheduleView('A 确认终态后续领',assign(release(parallel.state,'A','S1','T1'),'A','S1'),'确认终态后释放执行门及 Worker，再领取 T2。'),
   ],
   cas:[
     authorityView('A 使用 V0 获取',a,'成功','版本从 0 递增到 1。'),
