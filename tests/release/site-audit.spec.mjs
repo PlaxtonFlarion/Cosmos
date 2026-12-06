@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import { siteRoutes } from '../../src/content/site-routes.ts';
+import {measureChapterLayout,layoutDifferences} from '../chapter-layout.mjs';
 
 for (const width of [390, 1440]) {
   test('发布验收：全站结构、键盘、布局及实验室证据 ' + width, async ({ page, browser }, testInfo) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-    const evidence = [];
+    const evidence = [], layouts = {}, layoutEvidence = [];
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     for (const [index, route] of siteRoutes.entries()) {
@@ -33,6 +34,16 @@ for (const width of [390, 1440]) {
       expect(checks.duplicates, route + ' 重复 ID').toEqual([]);
       expect(checks.unlabeled, route + ' 表单缺少标签').toEqual([]);
       expect(checks.overflow, route + ' 横向溢出').toBeLessThanOrEqual(1);
+      const prelude=page.locator('[data-chapter-prelude]');
+      if(await prelude.count()===1){
+        const mode=await prelude.getAttribute('data-chapter-scale');
+        const geometry=await prelude.evaluate(measureChapterLayout);
+        if(!layouts[mode])layouts[mode]=geometry;
+        const differences=layoutDifferences(layouts[mode],geometry);
+        layoutEvidence.push({route,mode,geometry,differences});
+        // 软断言保留所有世界的完整测量，即使其中某个世界发生偏移。
+        expect.soft(differences,route+' 布局坐标偏差').toEqual([]);
+      }
       const skip = page.getByRole('link', { name: '跳至正文' });
       await skip.focus();
       await expect(skip).toBeFocused();
@@ -71,6 +82,7 @@ for (const width of [390, 1440]) {
         if (await scene.count()) await scene.screenshot({ path: testInfo.outputPath(name + '-scene.png'), animations: 'disabled' });
       }
     }
+    await writeFile(testInfo.outputPath('chapter-layout.json'),JSON.stringify({browser:testInfo.project.name,width,worlds:layoutEvidence},null,2));
     expect(errors).toEqual([]);
     await writeFile(testInfo.outputPath('navigation-metrics.json'), JSON.stringify({
       browser: testInfo.project.name, version: browser.version(), mode: 'reduced motion / laboratory',

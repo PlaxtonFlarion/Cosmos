@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {universes} from '../../src/content/universes.ts';
+import {measureChapterLayout,layoutDifferences} from '../chapter-layout.mjs';
 
 test.describe('连续星域阅读与原生双尺度导航',()=>{
   test.use({javaScriptEnabled:false,reducedMotion:'reduce'});
@@ -32,17 +33,9 @@ test.describe('连续星域阅读与原生双尺度导航',()=>{
         await expect(prelude.locator('[data-portal-scale]')).toHaveAttribute('data-portal-scale',mode);
         // 同尺度切换时逐项对齐页面坐标，不依赖截图主观判断。
         await page.evaluate(()=>document.fonts.ready);
-        const layout=await prelude.evaluate(el=>{
-          const selectors=['.chapter-coordinate','.chapter-rail','.chapter-opening-copy>.eyebrow','h1','.chapter-translation','.chapter-manifesto','.chapter-opening-story,.chapter-concepts','.art-signature,.world-jumps','.scale-mark','.scale-portal a.action'];
-          return Object.fromEntries(selectors.map(selector=>{
-            const {x,y,width,height}=el.querySelector(selector).getBoundingClientRect();
-            return [selector,[x+scrollX,y+scrollY,width,height]];
-          }));
-        });
+        const layout=await prelude.evaluate(measureChapterLayout);
         if(!layouts[mode])layouts[mode]=layout;
-        for(const [selector,values] of Object.entries(layout)){
-          values.forEach((value,i)=>expect(Math.abs(value-layouts[mode][selector][i]),mode+' '+u.slug+' '+selector+' ['+i+']').toBeLessThanOrEqual(1));
-        }
+        expect.soft(layoutDifferences(layouts[mode],layout),mode+' '+u.slug+' 布局坐标差异').toEqual([]);
         if(micro&&(await page.viewportSize()).width>760){
           layout['.scale-mark'].forEach((value,i)=>expect(Math.abs(value-layouts.macrocosm['.scale-mark'][i]),u.slug+' 双尺度 Logo ['+i+']').toBeLessThanOrEqual(1));
         }

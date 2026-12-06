@@ -2,8 +2,8 @@
 
 /* 星域序章：双尺度共享导航身份，不依赖跨文档过渡。 */
 .chapter-prelude{padding-bottom:clamp(44px,7vw,84px);}
-.chapter-coordinate{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;color:var(--muted);font-size:11px;letter-spacing:.12em;}
-.chapter-coordinate a{display:inline-flex;align-items:center;min-height:44px;white-space:normal;letter-spacing:normal;}
+.chapter-coordinate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:4px;color:var(--muted);font-size:11px;letter-spacing:.12em;}
+.chapter-coordinate a{display:inline-flex;align-items:center;min-height:44px;white-space:normal;letter-spacing:normal;justify-self:start}.chapter-coordinate span{text-align:center;overflow-wrap:anywhere}.chapter-coordinate a:last-child{justify-self:end}
 .chapter-rail{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:10px 0 clamp(16px,4vw,48px);border-block:1px solid var(--line);padding:6px 0;}
 .chapter-rail a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:0;padding:4px;border-bottom:1px solid transparent;color:var(--muted);font-size:clamp(11px,1.25vw,14px);overflow-wrap:anywhere;}
 .chapter-rail a[aria-current=page],.chapter-rail a:hover{color:var(--sector);border-color:var(--sector);background:color-mix(in srgb,var(--sector) 7%,transparent);}
@@ -36,15 +36,17 @@
 .chapter-opening-copy>.eyebrow,.scale-copy>.eyebrow{line-height:1.5;min-height:2lh}
 .chapter-opening-copy h1{min-height:1lh}
 .chapter-translation,.chapter-manifesto{min-height:2lh}
-[data-chapter-scale=microcosm] .chapter-manifesto,.chapter-opening-story{min-height:3lh}
+[data-chapter-scale=microcosm] .chapter-manifesto{min-height:3lh}
+.chapter-opening-story{min-height:4lh}
 .chapter-concepts{min-height:72px}
-.chapter-opening-copy .art-signature{min-height:132px}
+.chapter-opening-copy .art-coordinate,.chapter-opening-copy .art-signature strong{min-height:2lh}
+.chapter-opening-copy .art-reading{min-height:3lh}
 .chapter-opening-copy h1{font-size:clamp(40px,6.8vw,92px);line-height:1.06;overflow-wrap:anywhere;margin:16px 0;}
 .chapter-translation{color:var(--muted);font-size:13px;letter-spacing:.055em;line-height:1.6;}
  .chapter-manifesto{font-size:clamp(20px,3vw,32px);line-height:1.5;color:var(--chapter);margin:26px 0 14px;}
  .chapter-opening-story{font-size:clamp(16px,2vw,21px);line-height:var(--cosmos-measure);color:var(--muted)}
-.chapter-concepts{display:flex;flex-wrap:wrap;gap:8px 18px;list-style:none;padding:0;margin:20px 0;color:var(--muted);}
-.chapter-concepts li{padding:8px 0;border-bottom:1px solid var(--chapter);font-size:13px;}
+.chapter-concepts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;list-style:none;padding:0;margin:20px 0;color:var(--muted);}
+ .chapter-concepts li{padding:8px 0;border-bottom:1px solid var(--chapter);font-size:13px;line-height:1.6;overflow-wrap:anywhere}
 /* 章节目录由卡片网格改为连续的展览长卷，保持整行原生点击。 */
 .chapter-index{display:block;border-top:1px solid var(--line)}
 .chapter-index .chapter{display:grid;grid-template-columns:minmax(108px,.65fr) minmax(0,1.55fr) auto;align-items:center;gap:clamp(12px,3vw,32px);padding:clamp(16px,3vw,32px) 0;border-bottom:1px solid var(--line);}
@@ -111,8 +113,8 @@
   .scale-portal:focus-within .scale-mark:not([data-motion-ready]) .symbol,.scale-portal:hover .scale-mark:not([data-motion-ready]) .symbol{--symbol-phase:.9;}
    .scale-copy{min-width:0;width:min(100%,390px);}
   .scale-copy p{margin:0 0 10px;}
-  .scale-direction{font-size:clamp(18px,2.4vw,26px);color:var(--chapter);}
-  .scale-note{font-size:14px;line-height:1.8;color:var(--muted);}
+  .scale-direction{font-size:clamp(18px,2.4vw,26px);line-height:1.5;min-height:1lh;color:var(--chapter)}
+   .scale-note{font-size:14px;line-height:1.8;min-height:2lh;color:var(--muted)}
   .scale-actions{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:center;}
    .scale-portal .scale-actions .action{width:100%;padding-inline:16px;text-align:center;background:light-dark(#0d1420,var(--world-paper));color:light-dark(var(--world-light,#d6e2f8),var(--world-ink,#28476e));border-color:transparent;}
   .scale-portal .scale-actions .action:is(:hover,:focus-visible){border-color:var(--chapter)}
