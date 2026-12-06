@@ -23,13 +23,16 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
   const scene = new Scene();
   const camera = new OrthographicCamera(-1,1,1,-1,0,2);
   camera.position.z = 1;
-  const uniforms = {uSize:{value:new Vector2(1,1)},uTime:{value:0},uLook:{value:new Vector2()}};
+  const uniforms = {uSize:{value:new Vector2(1,1)},uTime:{value:0},uLook:{value:new Vector2()},uReveal:{value:0}};
   const geometry = new PlaneGeometry(2,2);
   const material = new ShaderMaterial({uniforms,vertexShader:'void main(){gl_Position=vec4(position,1.);}',fragmentShader:horizonFragmentShader,depthTest:false,depthWrite:false});
   scene.add(new Mesh(geometry,material));
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0, disposed = false, visible = false, lost = false, suspended = false, elapsed = 0;
   let previous: number | null = null;
+  // 渐显仅在首次观测时推进；挂起不累计时间，减少动效直接到达完整画面。
+  const revealDuration=5;
+  function advanceReveal(dt:number){uniforms.uReveal.value=Math.min(revealDuration,uniforms.uReveal.value+dt);}
   const target = new Vector2();
   // 画布不接收事件；观察输入只来自首屏，绝不阻止滚动或链接操作。
   const look = uniforms.uLook.value;
@@ -41,7 +44,7 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
     target.set(Math.max(-1,Math.min(1,2*(event.clientX-rect.left)/rect.width-1)),
       Math.max(-1,Math.min(1,1-2*(event.clientY-rect.top)/rect.height)));
   }
-  function release(event: PointerEvent){if(event.isPrimary&&event.pointerType!=='mouse')resetLook();}
+  function release(event: PointerEvent){if(event.isPrimary&&(event.pointerType!=='mouse'||event.type==='pointercancel'))resetLook();}
   let qualityDirty=false;
   let lastWidth = 0, lastHeight = 0, lastRatio = 0;
   const state = () => ({
@@ -60,6 +63,10 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
       canvas.dataset.renderTiming=timing.source;
       if(shaderFailed)throw new Error('Horizon Shader 编译或链接失败。');
       // 首次绘制或上下文恢复前始终保留静态背景。
+      // 只交叉淡入背景画布，正文与静态地平线始终可用。
+      const fade=Math.min(1,uniforms.uReveal.value/.8);
+      const opacity=String(fade*fade*(3-2*fade));
+      if(canvas.style.opacity!==opacity)canvas.style.opacity=opacity;
       canvas.hidden=false;
     } catch(error) {
       console.warn('Horizon 渲染失败，保留静态背景。',error);
@@ -71,6 +78,7 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
     if(!canAnimate(state()))return;
     const dt=frameDelta(previous,now);
     elapsed+=dt;
+    advanceReveal(dt);
     previous=now;uniforms.uTime.value=elapsed;
     // 指数阻尼不依赖刷新率；直接跟踪最新输入，不建立缓动队列。
     look.lerp(target,1-Math.exp(-18*dt));
@@ -81,6 +89,7 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
   function reconcile(){
     stop();quality.reset();timing.reset();
     if(!canAnimate(state())){resetLook();look.set(0,0);}
+    if(motion.matches)uniforms.uReveal.value=revealDuration;
     if(!canDraw(state()))return;
     draw();
     if(canAnimate(state()))frame=requestAnimationFrame(tick);

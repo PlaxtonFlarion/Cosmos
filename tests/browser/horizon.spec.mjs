@@ -194,3 +194,42 @@ test('Horizon 观察输入只改变光学视角，首屏和下方结构保持稳
   expect(await page.evaluate(()=>window.horizonLook)).toEqual([0,0]);
   expect(await layout()).toEqual(before);
 });
+
+test('Horizon 渐显共享渲染时钟，减少动效直接完成且恢复不重播', async ({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.addInitScript(()=>{
+    const locations=new WeakSet();
+    const get=WebGL2RenderingContext.prototype.getUniformLocation;
+    const set=WebGL2RenderingContext.prototype.uniform1f;
+    window.horizonReveal=[];
+    WebGL2RenderingContext.prototype.getUniformLocation=function(program,name){
+      const loc=get.call(this,program,name);
+      if(loc&&this.canvas.id==='horizon-sky'&&name==='uReveal')locations.add(loc);
+      return loc;
+    };
+    WebGL2RenderingContext.prototype.uniform1f=function(loc,value){
+      if(loc&&locations.has(loc))window.horizonReveal.push(value);
+      return set.call(this,loc,value);
+    };
+  });
+  await page.goto('/');
+  const canvas=page.locator('#horizon-sky');
+  await expect(canvas).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>window.horizonReveal.length)).toBeGreaterThan(1);
+  const initial=await page.evaluate(()=>window.horizonReveal.slice());
+  expect(initial[0]).toBe(0);
+  expect(initial.every((v,i)=>i===0||v>=initial[i-1])).toBe(true);
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+  const suspended=await page.evaluate(()=>window.horizonReveal.slice());
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  expect(await page.evaluate(()=>window.horizonReveal)).toEqual(suspended);
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect.poll(()=>page.evaluate(()=>window.horizonReveal.at(-1))).toBe(5);
+  await expect(canvas).toHaveCSS('opacity','1');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  const final=await page.evaluate(()=>window.horizonReveal);
+  expect(final.every((v,i)=>i===0||v>=final[i-1])).toBe(true);
+  expect(final.at(-1)).toBe(5);
+});

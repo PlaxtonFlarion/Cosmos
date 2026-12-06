@@ -4,9 +4,12 @@ precision highp float;
 uniform vec2 uSize;
 uniform float uTime;
 uniform vec2 uLook;
+uniform float uReveal;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+vec2(13.1,7.7);a*=.5;}return v;}
+// 空间化渐显以局部相位错开细节，不采用全屏硬遮罩或闪烁式循环。
+float reveal(float start,float end,float delay){return smoothstep(start+delay,end+delay,uReveal);}
 // 星核按实际像素足迹过滤，降低低分辨率下的闪烁与锯齿。
 float stars(vec2 p,float scale){
   vec2 q=p*scale,cell=floor(q),pos=.15+.7*vec2(hash(cell+1.),hash(cell+17.));
@@ -22,7 +25,10 @@ vec3 beacon(vec2 uv,vec2 at,vec3 tint,float phase,float aspect){
   float nucleus=1.-smoothstep(.0015,.0035+aa,d);
   float halo=exp(-d*d*6500.);
   float breath=.86+.14*sin(uTime*.36+phase);
-  return tint*(nucleus*.62+halo*.13)*breath;
+  float arrival=reveal(1.05,2.85,phase*.23);
+  // 柔光先到达，星核随后凝聚；稳定后仅保留克制的光学呼吸。
+  float corona=exp(-d*d*1550.);
+  return tint*(corona*.045*reveal(.65,2.4,phase*.23)+halo*.14*arrival+nucleus*.62*reveal(1.5,3.25,phase*.23))*breath;
 }
 void main(){
   vec2 uv=gl_FragCoord.xy/uSize;float aspect=uSize.x/uSize.y;
@@ -52,7 +58,12 @@ void main(){
   float core=exp(-band*band*125.)*haze*(.3+.7*dust);
   float gapOffset=(band-.025)*21.;
   float gap=exp(-gapOffset*gapOffset)*smoothstep(.36,.66,dust);
-  color+=envelope*(vec3(.09,.13,.24)*broad+vec3(.18,.16,.23)*core*(1.-.65*gap));
+  float cloudArrival=reveal(.2,3.1,.4*clamp(lane.x+.5,0.,1.));
+  float filamentArrival=reveal(.8,3.8,.35*dust);
+  // 以现有密度采样细分暖冷光带，无额外 FBM 或纹理请求。
+  vec3 cloudTint=mix(vec3(.075,.115,.22),vec3(.14,.19,.28),dust);
+  vec3 filamentTint=mix(vec3(.14,.15,.24),vec3(.24,.19,.17),haze);
+  color+=envelope*(cloudTint*broad*mix(.22,1.,cloudArrival)+filamentTint*core*(1.-.75*gap)*filamentArrival);
   // 星野基底固定，视差与周期性漂移按深度递增；地平线不跟随观察输入。
   vec2 drift=vec2(sin(uTime*.025),cos(uTime*.019)-1.);
   float farStars=stars(ref+vec2(3.,5.)+uLook*.006,154.);
@@ -60,7 +71,11 @@ void main(){
   float nearStars=stars(ref+vec2(7.,9.)+uLook*.036+drift*.014,39.);
   float extinction=smoothstep(.035,.29,height);
   float shimmer=.94+.06*sin(uTime*.65+hash(floor(ref*39.))*6.28);
-  color+=extinction*(vec3(.45,.60,.86)*farStars*.35+vec3(.66,.79,1.)*midStars*.48+vec3(1.,.88,.72)*nearStars*.68*shimmer);
+  float delay=.38*clamp(uv.x+.3*(1.-uv.y),0.,1.);
+  float farArrival=mix(.35,1.,reveal(0.,1.5,delay));
+  float midArrival=reveal(.25,2.5,delay);
+  float nearArrival=reveal(.75,3.4,delay);
+  color+=extinction*(vec3(.45,.60,.86)*farStars*.35*farArrival+vec3(.66,.79,1.)*midStars*.48*midArrival+vec3(1.,.88,.72)*nearStars*.68*shimmer*nearArrival);
   // 居中正文保持低对比背景；星域集中在天穹外围，不新增 DOM 标记。
   vec2 shield=(uv-vec2(.5,.52))/vec2(.34,.31);
   float safe=1.-.88*exp(-dot(shield,shield));
@@ -76,7 +91,12 @@ void main(){
   float lineAA=1.25/uSize.y;
   float arc=1.-smoothstep(0.,lineAA,abs(uv.y-arcY));
   float echo=1.-smoothstep(0.,lineAA,abs(uv.y-arcY-.037));
-  color+=extinction*safe*(atlas+vec3(.16,.23,.34)*(arc*.20+echo*.09));
+  // 主弧从天顶向两翼展开，回声弧稍后显影；完成后仅有低幅亮度变化。
+  float arcDelay=abs(ax)*1.2;
+  float arcArrival=reveal(1.5,3.65,arcDelay);
+  float echoArrival=reveal(2.,4.35,arcDelay);
+  float pulse=.94+.06*cos(uTime*.24-ax*5.);
+  color+=extinction*safe*(atlas+vec3(.16,.23,.34)*(arc*.20*arcArrival+echo*.09*echoArrival)*pulse);
   float ground=smoothstep(-.003,.001,height);
   vec3 earth=mix(vec3(.009,.014,.026),vec3(.04,.055,.08),smoothstep(-.14,0.,height));
   color=mix(earth,color,ground);
