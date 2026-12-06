@@ -1,13 +1,15 @@
 ---
 import KnowledgeEvidence from './KnowledgeEvidence.astro';
+import {dynamicsChapters} from '../content/knowledge-publications';
 import {authorityTrials,type TrialKind} from '../engine/authority-trials';
 import AuthorityTrialVisual from './AuthorityTrialVisual.astro';
 import KnowledgeScene from './KnowledgeScene.astro';
 import KnowledgeSceneOption from './KnowledgeSceneOption.astro';
 interface Props {kind:TrialKind}
 const {kind}=Astro.props;
+const chapter=dynamicsChapters.find(c=>c.id===kind)!;
 ---
-<KnowledgeScene kind={kind} options={authorityTrials[kind].length} attributes={{'data-authority-lab':kind}} signature="EXPERIMENT / COUNTERFACTUAL" title="改变条件，观察权威边界" description="选择一组条件。每组从指定初始状态独立计算，不会延续上一组写入；图形与结果即时切换。" notice="信号动画只表示所选条件的有限演示，不是运行时间或新的执行事件。减少动效时保留全部静态证据。">
+<KnowledgeScene kind={kind} options={authorityTrials[kind].length} attributes={{'data-authority-lab':kind}} signature="EXPERIMENT / COUNTERFACTUAL" title="改变条件，观察权威边界" description={chapter.observation} notice="信号动画只表示所选条件的有限演示，不是运行时间或新的执行事件。减少动效时保留全部静态证据。">
   {authorityTrials[kind].map((trial,i)=><KnowledgeSceneOption kind={kind} value={trial.id} choice={trial.choice} selected={i===0} attributes={{'data-authority-trial':trial.id}}>
     <AuthorityTrialVisual kind={kind} trial={trial} prefix={'trial-'+kind+'-'+trial.id}/>
     <KnowledgeEvidence outcome={trial.result} explanation={trial.note} attributes={{'data-trial-result':''}}>

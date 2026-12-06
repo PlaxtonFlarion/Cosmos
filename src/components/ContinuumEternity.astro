@@ -24,7 +24,7 @@ const related={
   const trials=eternityTrials[chapter.id];
   return <article id={'chapter-'+chapter.id} data-published-chapter={chapter.id}>
     <KnowledgeChapterIntro chapter={chapter} title={planned.title}/>
-    <KnowledgeScene kind={chapter.id} options={trials.length} attributes={{'data-eternity-lab':chapter.id}} signature="EXPERIMENT / CONTINUITY" title="在断裂中寻找可靠证据" description="选择独立条件，比较模型事实；不延续前一个条件，不连接真实服务。" notice={chapter.boundary+' 图中的外部实际效果是教学观察值，信号不代表再次执行。'}>
+    <KnowledgeScene kind={chapter.id} options={trials.length} attributes={{'data-eternity-lab':chapter.id}} signature="EXPERIMENT / CONTINUITY" title="在断裂中寻找可靠证据" description={chapter.observation} notice={chapter.boundary+' 不连接真实服务；外部实际效果是教学观察值，信号不代表再次执行。'}>
       {trials.map((trial,i)=><KnowledgeSceneOption kind={chapter.id} value={trial.id} choice={trial.choice} selected={i===0} attributes={{'data-eternity-trial':trial.id}}>
       <EternityVisual kind={chapter.id} trial={trial} prefix={'trial-'+chapter.id+'-'+trial.id}/>
       <KnowledgeEvidence outcome={trial.result} explanation={trial.note} attributes={{'data-eternity-result':''}}>

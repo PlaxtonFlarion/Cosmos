@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {writeFile} from 'node:fs/promises';
 import {knowledgeNavigation} from '../../src/content/knowledge-navigation.ts';
+import {appserverPublications} from '../../src/content/knowledge-publications.ts';
 
 // 窄屏与桌面：真实单选切换，记录各切面相对于同章实验容器的稳定坐标。
 for(const width of [320,390,1440])test('教程响应式阅读与原生条件切换 '+width,async({page},testInfo)=>{
@@ -13,6 +14,8 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
     await page.goto(domain.href);
     for(const chapter of domain.chapters){
       const article=page.locator('#chapter-'+chapter.id),scene=article.locator('[data-living-scene]');
+      const publication=appserverPublications.find(c=>c.id===chapter.id);
+      await expect(scene.locator('[data-experiment-guide]')).toHaveText(publication.observation+' 各条件独立，不延续上一切面。');
       const radios=scene.getByRole('radio');
       const trail=article.locator('[data-chapter-trail]');
       const links=trail.getByRole('link');

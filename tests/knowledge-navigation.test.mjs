@@ -32,3 +32,10 @@ test('连续阅读覆盖 24 章，跨域前后互逆，首尾不环绕',()=>{
   }
   assert.throws(()=>chapterTrail('fabric','compute-run'),/未发布章节/);
 });
+
+test('24章各有独立观察任务，且与已发布章节一一对应',()=>{
+  const chapters=publishedChapters('appserver');
+  assert.equal(chapters.length,24);
+  assert.equal(new Set(chapters.map(c=>c.observation)).size,24);
+  for(const chapter of chapters){assert.ok(chapter.observation.length>=20);assert.ok(chapter.observation.endsWith('。'));}
+});
