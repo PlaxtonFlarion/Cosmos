@@ -42,7 +42,7 @@ export function observeEvidence(operation:string,events:readonly Observation[]){
   const confirmed=unique.some(e=>e.kind==='receipt'&&e.confirmed);
   return {samples:unique.length,duplicates:matched.length-unique.length,confirmed};
 }
-type Trial=Readonly<{id:string;choice:string;result:string;note:string;labels:readonly [string,string,string];values:readonly [string,string,string];flow:readonly [boolean,boolean]}>;
+type Trial=Readonly<{id:string;choice:string;result:string;note:string;labels:readonly [string,string,string];values:readonly [string,string,string];flow:readonly [boolean,boolean];required?:number;observations?:readonly string[]}>;
 const event=(seq:number,value:string,turn='T1'):Event=>({seq,value,turn});
 const first=replay(initialProjection,event(1,'已登记')).state;
 const second=replay(first,event(2,'运行中')).state;
@@ -51,7 +51,7 @@ function replayView(id:string,choice:string,r:ReturnType<typeof replay>,note:str
 }
 function budgetView(id:string,choice:string,limit:number,required:number,note:string):Trial{
   const r=contextBudget(limit,required,40,12,20);
-  return {id,choice,result:r.result,note,labels:['总预算','输入占用','输出预留'],values:[String(limit),String(r.input),String(r.reserve)],flow:[r.mode!=='blocked',r.mode==='summary']};
+  return {id,choice,result:r.result,note,labels:['总预算','输入占用','输出预留'],values:[String(limit),String(r.input),String(r.reserve)],required,flow:[r.mode!=='blocked',r.mode==='summary']};
 }
 function streamView(id:string,choice:string,published:number,unknown:boolean,attempt:number,note:string):Trial{
   const result=streamRetry(published,unknown,attempt,3);
@@ -70,7 +70,7 @@ const metric:Observation={id:'M1',operation:'OP-1',kind:'metric',confirmed:false
 const receipt:Observation={id:'R1',operation:'OP-1',kind:'receipt',confirmed:true};
 function observationView(id:string,choice:string,events:readonly Observation[],note:string):Trial{
   const r=observeEvidence('OP-1',events);
-  return {id,choice,result:r.confirmed?'权威确认可见':'完成事实未证实',note,labels:['有效观察','重复观察','持久确认'],values:[String(r.samples),String(r.duplicates),r.confirmed?'可见':'未知'],flow:[r.samples>0,r.confirmed]};
+  return {id,choice,result:r.confirmed?'权威确认可见':'完成事实未证实',note,labels:['有效观察','重复观察','持久确认'],values:[String(r.samples),String(r.duplicates),r.confirmed?'可见':'未知'],observations:[...new Map(events.filter(e=>e.operation==='OP-1').map(e=>[e.id,e])).values()].map(e=>e.kind),flow:[r.samples>0,r.confirmed]};
 }
 export const eternityTrials={
   'event-replay':[

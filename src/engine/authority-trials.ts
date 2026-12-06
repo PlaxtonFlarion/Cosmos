@@ -48,7 +48,7 @@ function cas():Trial[]{
     const ok=r.grant!==null;
     return {id:now+'-'+expected,choice:`t=${now} · 预期 V${expected}`,result:reason[r.reason],accepted:ok,
       note:r.reason==='version'?'版本检查先失败；即使租约到期，也不能用旧版本覆盖。':ok?'当前版本匹配且原租约到期，原子获取新权威。':'版本匹配但租约仍有效，不允许接管。',
-      labels:['预期版本','当前版本','新令牌'],values:['V'+expected,'V'+r.authority.version,'T'+r.authority.token],
+      labels:['预期版本','更新后版本','当前令牌'],values:['V'+expected,'V'+r.authority.version,'T'+r.authority.token],
       detail:['记录所有者',r.authority.owner??'无'],flow:[expected===a.authority.version,ok]};
   }));
 }
