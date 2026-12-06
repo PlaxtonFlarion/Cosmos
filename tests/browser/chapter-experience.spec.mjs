@@ -50,7 +50,14 @@ test.describe('连续星域阅读与原生双尺度导航',()=>{
           }
           await expect(page.locator('#mechanisms')).toHaveCSS('color-scheme','dark');
         }else await expect(prelude.getByRole('navigation',{name:'工程阅读入口'})).toHaveCount(0);
-        await expect(prelude.locator('h1')).toHaveText(mode==='macrocosm'?u.title:u.name);
+        const heading=prelude.locator('h1');
+        await expect(heading).toHaveText(mode==='macrocosm'?u.title:u.name);
+        if(!micro&&u.slug==='appserver'&&(await page.viewportSize()).width===1440){
+          const lines=await heading.evaluate(el=>el.getBoundingClientRect().height/parseFloat(getComputedStyle(el).lineHeight));
+          expect(lines).toBeLessThanOrEqual(1.05);
+        }
+        const navClear=await prelude.evaluate(el=>document.querySelector('header.nav').getBoundingClientRect().bottom<=el.querySelector('.chapter-coordinate').getBoundingClientRect().top);
+        expect(navClear,u.slug+' '+mode+' 导航与序章不重叠').toBe(true);
         const rail=prelude.getByRole('navigation',{name:'星域导航'});
         await expect(rail.getByRole('link')).toHaveCount(6);
         await expect(rail.locator('[aria-current="page"]')).toHaveCount(1);

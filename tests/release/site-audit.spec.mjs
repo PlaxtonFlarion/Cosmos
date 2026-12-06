@@ -59,6 +59,14 @@ for (const width of [390, 1440]) {
             await lab.locator('[data-scene-case]:visible svg').screenshot({path:testInfo.outputPath('knowledge-'+kind+'.png'),animations:'disabled'});
           }
         }
+        // 首屏之外的真实正文：宏观叙事与微观知识建筑各自归档。
+        const reading=page.locator('.chapter-essay,.knowledge-world');
+        if(await reading.count()===1){
+          await reading.evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+          await page.screenshot({path:testInfo.outputPath(name+'-reading.png'),animations:'disabled'});
+          const index=reading.getByRole('navigation',{name:'知识章节'});
+          if(await index.count()===1)await index.screenshot({path:testInfo.outputPath(name+'-index.png'),animations:'disabled'});
+        }
         const scene = page.locator('.narrative-stages details[open] svg').first();
         if (await scene.count()) await scene.screenshot({ path: testInfo.outputPath(name + '-scene.png'), animations: 'disabled' });
       }

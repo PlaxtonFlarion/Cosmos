@@ -52,6 +52,8 @@ V.3 · Visual Immersion：V.2 [实际预算](https://github.com/PlaxtonFlarion/C
 
 V.4 · Visual Signature：V.3 普通与安全候选四项预算通过（实际 30,595 / 148,874 / 12,239 / 23,993 B）；V.2 发布档案两视口 25 页均无确认 axe 违规。审阅十二入口实际截图，AppServer 微观标题发生断词，宏观底材同质。修正微观标题级联，以既有六套世界墨色生成 40% 深空光场、18% 深空正文底材；微观保持独立纸色，几何与实验仪器不变。新增十二底材唯一性及微观标题字号断言，实际构建、完整回归和新画面待 CI；CSS 余量仅 49 B，不放宽门禁。
 
+V.5 · Spatial Personality：V.4 [预算](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47685037212/artifacts/16002279778) 30,595 / 148,874 / 12,257 / 23,994 B，普通及安全候选四项均通过；[发布证据](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47685037212/artifacts/16003260196) 两视口 25 页各无确认 axe 违规，仍各 25 项待人工核查。实际 24 张首屏显示 AppServer 宏观桌面标题断行、移动端主雕塑较晚出现。此轮 AppServer 主栏等宽、Aether 加宽双星空间，缩短星轨底部及小屏序章/艺术签名留白，不改变导航触区、阅读顺序或场景模型；增加 AppServer 1440 标题单行及导航不重叠断言。发布证据增加 24 张阅读区域及 12 张知识索引截图，以实际正文验证世界差异，而非仅首屏。CSS 余量 31 B，预算不放宽；本轮新画面及完整浏览器回归待 CI。
+
 ## 自动化验收
 
 - [ ] 最新 main 完整 CI 通过（包含新发布审计任务）。
