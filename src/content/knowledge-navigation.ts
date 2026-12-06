@@ -1,5 +1,5 @@
 import {getDomains} from './knowledge-plan.ts';
-import {publishedChapters,publishedChapterHref,publishedDomain} from './knowledge-publications.ts';
+import {publishedChapters,publishedChapterHref,publishedDomain,type appserverPublications} from './knowledge-publications.ts';
 import type {ProductSlug} from './microcosm-schema.ts';
 
 /** 导航只依据真实发布记录，顺序来自知识规划；几何位置仅供阅读导航。 */
@@ -25,3 +25,43 @@ export function chapterTrail(world:ProductSlug,id:string){
 export const orderOrbit=[
   [1,2],[1,3],[2,3],[3,3],[3,2],[3,1],[2,1],[1,1],
 ] as const;
+
+type PublishedId=typeof appserverPublications[number]['id'];
+type Connection=readonly [target:PublishedId,direction:'回看'|'延伸',reason:string];
+// 教学阅读关联，不表示运行时依赖或必须按顺序学习。每章固定两个语义入口。
+const appserverConnections={
+  'system-boundaries':[['domain-model','延伸','从事实归属到一致性边界'],['durable-turn','延伸','从运行时权威到持久轮次']],
+  'domain-model':[['system-boundaries','回看','事实确认权属于哪个域'],['terminal-gate','延伸','用执行门保护会话不变量']],
+  'intent-identity':[['domain-model','回看','命令身份的作用域'],['input-interrupt','延伸','稳定身份与冻结控制目标']],
+  'durable-turn':[['intent-identity','回看','重连时复用原任务身份'],['event-replay','延伸','按原身份恢复观察']],
+  'state-machine':[['durable-turn','回看','轮次生命周期独立于连接'],['terminal-gate','延伸','终态确认与执行权释放']],
+  'terminal-gate':[['state-machine','回看','中断请求与终态迁移'],['worker-scheduling','延伸','会话不变量与资源分配']],
+  'durable-queue':[['terminal-gate','回看','领取队首的执行权条件'],['worker-scheduling','延伸','持久队列进入有限调度']],
+  'input-interrupt':[['intent-identity','回看','同一身份不得改写目标'],['approval-lifecycle','延伸','冻结载荷与授权范围']],
+  'worker-scheduling':[['durable-queue','回看','从持久队首领取任务'],['lease','延伸','执行权的时间边界']],
+  cas:[['worker-scheduling','回看','区分资源领取与会话占用'],['lease','延伸','版本校验与时间授权']],
+  lease:[['cas','回看','原子竞争当前权威版本'],['failover','延伸','到期后的执行者接管']],
+  fencing:[['lease','回看','租约不能阻止旧请求'],['failover','延伸','新权威与旧请求隔离']],
+  transaction:[['intent-identity','回看','稳定操作身份与重复提交'],['outbox','延伸','本地提交到跨边界发布']],
+  checkpoint:[['transaction','回看','内部结果与游标原子提交'],['failover','延伸','接管后恢复持久进度']],
+  outbox:[['transaction','回看','业务与待发布消息共同落盘'],['effect-ledger','延伸','确认丢失与重复效果']],
+  'tool-lifecycle':[['transaction','回看','本地持久化与外部执行分离'],['effect-ledger','延伸','未知效果的可信核对']],
+  'approval-lifecycle':[['intent-identity','回看','冻结调用身份与载荷'],['effect-ledger','延伸','授权消费不等于效果确认']],
+  'effect-ledger':[['tool-lifecycle','回看','准备记录与外部效果分离'],['reconciliation','延伸','依据权威证据恢复未知结果']],
+  'event-replay':[['durable-turn','回看','观察连接与执行生命周期'],['observability','延伸','重复观察与权威完成证据']],
+  'context-compaction':[['checkpoint','回看','保护可恢复的持久事实'],['provider-stream','延伸','预算限制下的独立尝试']],
+  'provider-stream':[['context-compaction','回看','输入和输出的预算边界'],['reconciliation','延伸','未决效果阻止盲目重试']],
+  failover:[['fencing','回看','旧请求与接收端权威'],['reconciliation','延伸','接管后的未决结果核对']],
+  reconciliation:[['effect-ledger','回看','账本与外部真值的差异'],['observability','延伸','辨认可复核的权威确认']],
+  observability:[['event-replay','回看','事件去重不是重新执行'],['reconciliation','回看','完成事实须有权威依据']],
+} as const satisfies Record<PublishedId,readonly [Connection,Connection]>;
+
+export function knowledgeConnections(world:ProductSlug,id:string){
+  if(world!=='appserver'||!Object.hasOwn(appserverConnections,id))return [];
+  const chapters=knowledgeNavigation(world).flatMap(domain=>domain.chapters);
+  return appserverConnections[id as PublishedId].map(([target,direction,reason])=>{
+    const chapter=chapters.find(c=>c.id===target);
+    if(!chapter)throw new Error('关联章节未发布：'+world+'/'+target);
+    return {...chapter,direction,reason};
+  });
+}

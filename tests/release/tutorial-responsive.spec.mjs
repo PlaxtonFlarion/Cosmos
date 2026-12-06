@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {writeFile} from 'node:fs/promises';
-import {knowledgeNavigation} from '../../src/content/knowledge-navigation.ts';
+import {knowledgeNavigation,knowledgeConnections} from '../../src/content/knowledge-navigation.ts';
 import {appserverPublications} from '../../src/content/knowledge-publications.ts';
 
 // 窄屏与桌面：真实单选切换，记录各切面相对于同章实验容器的稳定坐标。
@@ -21,6 +21,16 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
       const radios=scene.getByRole('radio');
       const trail=article.locator('[data-chapter-trail]');
       const links=trail.getByRole('link');
+      const connections=article.locator('[data-chapter-connections]');
+      const related=knowledgeConnections('appserver',chapter.id);
+      await expect(connections.getByRole('link')).toHaveCount(2);
+      for(const link of related){
+        const anchor=connections.locator('[data-connection="'+link.id+'"]');
+        await expect(anchor).toHaveAttribute('href',link.href);
+        await expect(anchor).toHaveText(link.direction+' · '+link.title+' ↗'+link.reason);
+        await expect(anchor).toBeVisible();
+        expect(await anchor.evaluate(node=>node.scrollWidth-node.clientWidth)).toBeLessThanOrEqual(1);
+      }
       let reference;
       for(const radio of [...await radios.all(),radios.first()]){
         await radio.check();

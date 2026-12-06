@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {knowledgeNavigation,chapterTrail,orderOrbit} from '../src/content/knowledge-navigation.ts';
+import {knowledgeNavigation,chapterTrail,orderOrbit,knowledgeConnections} from '../src/content/knowledge-navigation.ts';
 import {publishedChapters,publishedChapterHref,publishedDomainRoutes} from '../src/content/knowledge-publications.ts';
 test('知识星图由真实发布记录生成，八领域各三章，空间位置唯一',()=>{
   const domains=knowledgeNavigation('appserver');
@@ -44,4 +44,32 @@ test('24章证据读数规则独立且与实验观察任务分离',()=>{
   const chapters=publishedChapters('appserver');
   assert.equal(new Set(chapters.map(c=>c.readout)).size,24);
   for(const chapter of chapters){assert.ok(chapter.readout.length>=16);assert.ok(chapter.readout.endsWith('。'));assert.notEqual(chapter.readout,chapter.observation);}
+});
+
+test('知识关联覆盖24章48条已发布链接，方向明确、无自环及重复目标',()=>{
+  const domains=knowledgeNavigation('appserver'),chapters=domains.flatMap(d=>d.chapters);
+  const ids=new Set(chapters.map(c=>c.id)),domainById=new Map(domains.flatMap(d=>d.chapters.map(c=>[c.id,d.id])));
+  const edges=[];
+  for(const [i,c] of chapters.entries()){
+    const related=knowledgeConnections('appserver',c.id);
+    assert.equal(related.length,2);
+    assert.equal(new Set(related.map(r=>r.id)).size,2);
+    for(const link of related){
+      assert.ok(ids.has(link.id)&&link.id!==c.id);
+      assert.equal(link.href,publishedChapterHref('appserver',link.id));
+      assert.ok(link.reason.trim());
+      assert.equal(link.direction,chapters.findIndex(x=>x.id===link.id)<i?'回看':'延伸');
+      edges.push([c.id,link.id]);
+    }
+  }
+  assert.equal(edges.length,48);
+  assert.ok(domains.every(d=>edges.some(([from,to])=>domainById.get(from)===d.id&&domainById.get(to)!==d.id)));
+  const reached=new Set([chapters[0].id]);
+  for(let i=0;i<chapters.length;i++)for(const [from,to] of edges){
+    if(reached.has(from))reached.add(to);
+    if(reached.has(to))reached.add(from);
+  }
+  assert.equal(reached.size,24);
+  assert.deepEqual(knowledgeConnections('fabric','compute-run'),[]);
+  assert.deepEqual(knowledgeConnections('appserver','missing'),[]);
 });

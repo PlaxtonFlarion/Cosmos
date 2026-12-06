@@ -5,7 +5,7 @@ import KnowledgeScene from './KnowledgeScene.astro';
 import KnowledgeSceneOption from './KnowledgeSceneOption.astro';
 import KnowledgeChapterTrail from './KnowledgeChapterTrail.astro';
 import KnowledgeChapterIntro from './KnowledgeChapterIntro.astro';
-import {persistenceChapters,publishedDomain,publishedChapterHref} from '../content/knowledge-publications';
+import {persistenceChapters,publishedDomain} from '../content/knowledge-publications';
 import {getPlanChapter} from '../content/knowledge-plan';
 import {persistenceTrials} from '../engine/persistence-causality';
 import PersistenceVisual from './PersistenceVisual.astro';
@@ -27,9 +27,6 @@ const {domain}=Astro.props;
     </KnowledgeScene>
     {(chapter.id==='outbox'||chapter.id==='effect-ledger')&&<KnowledgeContinuum kind={chapter.id}/>}
     {planned.seed&&<p><a class="action" href={'/microcosm/appserver/#knowledge-'+planned.seed}>深入已有联合实验 ↗</a></p>}
-    <nav aria-label={planned.title+' 关联章节'} class="engineering-transport">
-      {(['transaction','checkpoint','outbox','tool-lifecycle','approval-lifecycle','effect-ledger'] as const).filter(id=>id!==chapter.id).map(id=><a class="action" href={publishedChapterHref('appserver',id)}>{getPlanChapter(['appserver',id]).title} ↗</a>)}
-    </nav>
     <KnowledgeChapterTrail chapter={chapter.id}/>
   </article>;
 })}

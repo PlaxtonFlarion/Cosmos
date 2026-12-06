@@ -4,20 +4,12 @@ import KnowledgeScene from './KnowledgeScene.astro';
 import KnowledgeSceneOption from './KnowledgeSceneOption.astro';
 import KnowledgeChapterTrail from './KnowledgeChapterTrail.astro';
 import KnowledgeChapterIntro from './KnowledgeChapterIntro.astro';
-import {eternityChapters,publishedDomain,publishedChapterHref} from '../content/knowledge-publications';
+import {eternityChapters,publishedDomain} from '../content/knowledge-publications';
 import {getPlanChapter} from '../content/knowledge-plan';
 import {eternityTrials} from '../engine/continuum-eternity';
 import EternityVisual from './EternityVisual.astro';
 interface Props {domain:string}
 const {domain}=Astro.props;
-const related={
-  'event-replay':['durable-turn','checkpoint'],
-  'context-compaction':['checkpoint','provider-stream'],
-  'provider-stream':['context-compaction','effect-ledger'],
-  failover:['lease','fencing','reconciliation'],
-  reconciliation:['effect-ledger','failover','observability'],
-  observability:['event-replay','reconciliation'],
-} as const;
 ---
 {eternityChapters.filter(c=>publishedDomain('appserver',c.id)===domain).map(chapter=>{
   const planned=getPlanChapter(['appserver',chapter.id]);
@@ -33,9 +25,6 @@ const related={
       </KnowledgeSceneOption>)}
     </KnowledgeScene>
     {planned.seed&&<p><a class="action" href={'/microcosm/appserver/#knowledge-'+planned.seed}>深入已有联合实验 ↗</a></p>}
-    <nav aria-label={planned.title+' 关联章节'} class="engineering-transport">
-      {related[chapter.id].map(id=><a class="action" href={publishedChapterHref('appserver',id)}>{getPlanChapter(['appserver',id]).title} ↗</a>)}
-    </nav>
     <KnowledgeChapterTrail chapter={chapter.id}/>
   </article>;
 })}
