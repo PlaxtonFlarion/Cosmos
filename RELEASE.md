@@ -70,6 +70,8 @@ Layout Stability IV.2 / World Atmosphere 预备：实际解析 IV [18 份坐标�
 
 World Atmosphere V.1 · Optical Identity：IV.2 [构建报告](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47688444346/artifacts/16003734287) 30,595 / 148,874 / 12,255 / 23,997 B，普通和安全候选四项通过；[发布证据](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47688444346/artifacts/16004158108) 18 份报告覆盖 216 组合、72 次往返，全部无超限坐标偏差，四新增视口实际轨道半径符合宏观 50%、微观 0px。微观校准框复用现有六套 --field 纹理，在独立堆叠上下文内置于 Logo 之后，宏观内环保持透明；仅改变装饰绘制，不改变任何网格、尺寸、文字、导航或动画。新增实际计算背景及六套微观纹理唯一性断言，发布档案采集两视口十二入口共 24 张门户局部截图。CSS 余量 33 B，预算不放宽；最新构建、视觉及完整回归待 CI，人工对比度仍待核查。
 
+World Atmosphere V.2 · Material Depth：V.1 [实际预算](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47689116344/artifacts/16004227363) 30,595 / 148,874 / 12,261 / 23,997 B，普通及安全候选四项通过，CSS 仅余 27 B；发布审计与完整浏览器回归尚未完成。本轮在服务端 Symbol 组件生成阶段省略各符号未使用的 dark/core/beam 定义，保留实际引用 ID、路径和动画类。微观入口专用仪器合金色阶，宏观及原有其他标识保持原材质。新增全站 SVG 渐变引用完整性、无冗余及入口实际材质颜色断言，保持原坐标门禁，不增加 CSS 或运行时 JS。新构建、真实画面与回归待 CI。
+
 ## 自动化验收
 
 - [ ] 最新 main 完整 CI 通过（包含新发布审计任务）。

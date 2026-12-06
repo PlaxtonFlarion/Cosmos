@@ -12,7 +12,7 @@ const links = chapterLinks(universe.slug);
   <div class="scale-mark" data-motion-art={universe.symbol} aria-hidden="true">
     <span class="scale-orbit"></span>
     <span class="scale-horizon"></span>
-    <Symbol kind={universe.symbol} instance="portal"/>
+    <Symbol kind={universe.symbol} instance="portal" instrument={!inward}/>
   </div>
   <div class="scale-copy">
     <p class="eyebrow">SCALE TRANSITION / {universe.name}</p>

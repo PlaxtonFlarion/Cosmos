@@ -21,10 +21,20 @@ for (const width of [390, 1440]) {
         const visible = controls.filter(node => node.getClientRects().length > 0);
         const unlabeled = visible.filter(node => !node.labels?.length && !node.getAttribute('aria-label') && !node.getAttribute('aria-labelledby')).map(node => node.id || node.tagName);
         const duplicates = ids.filter((id, i) => ids.indexOf(id) !== i);
+        // 每个标识局部验证 SVG 引用闭包：避免删除被引用渐变，也拒绝无用定义。
+        const materialErrors=[];
+        let materialCount=0;
+        for(const svg of document.querySelectorAll('svg.brand-symbol')){
+          const defs=new Set([...svg.querySelectorAll('defs [id]')].map(el=>el.id));
+          const refs=new Set([...svg.querySelectorAll('[fill],[stroke]')].flatMap(el=>['fill','stroke'].map(attr=>el.getAttribute(attr)).filter(Boolean).map(value=>value.match(/^url\(#([^)]*)\)$/)?.[1]).filter(Boolean)));
+          for(const id of refs)if(!defs.has(id))materialErrors.push('缺少 '+id);
+          for(const id of defs)if(!refs.has(id))materialErrors.push('未使用 '+id);
+          materialCount+=defs.size;
+        }
         const nav = performance.getEntriesByType('navigation')[0];
         const entries = performance.getEntriesByType('resource');
         return {
-          duplicates, unlabeled,
+          duplicates, unlabeled,materialErrors,materialCount,
           overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - document.documentElement.clientWidth,
           navigationMs: nav ? Math.round(nav.domContentLoadedEventEnd) : null,
           transferBytes: nav?.transferSize ?? null,
@@ -32,11 +42,14 @@ for (const width of [390, 1440]) {
         };
       });
       expect(checks.duplicates, route + ' 重复 ID').toEqual([]);
+      expect(checks.materialErrors,route+' SVG 材质引用').toEqual([]);
       expect(checks.unlabeled, route + ' 表单缺少标签').toEqual([]);
       expect(checks.overflow, route + ' 横向溢出').toBeLessThanOrEqual(1);
       const prelude=page.locator('[data-chapter-prelude]');
       if(await prelude.count()===1){
         const mode=await prelude.getAttribute('data-chapter-scale');
+        const metal=prelude.locator('.scale-mark linearGradient[id$="-metal"] stop').last();
+        await expect(metal).toHaveAttribute('stop-color',mode==='microcosm'?'#29425a':'#233245');
         const geometry=await prelude.evaluate(measureChapterLayout);
         if(!layouts[mode])layouts[mode]=geometry;
         const differences=layoutDifferences(layouts[mode],geometry);

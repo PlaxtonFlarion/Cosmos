@@ -2,28 +2,29 @@
 import type { Universe } from '../content/universes';
 import '../styles/brand-symbol.css';
 
-interface Props { kind: Universe['symbol']; instance?: string }
-const { kind, instance = 'mark' } = Astro.props;
+interface Props { kind: Universe['symbol']; instance?: string; instrument?: boolean }
+const { kind, instance = 'mark', instrument = false } = Astro.props;
 const prefix = 'glyph-' + kind + '-' + instance;
 const paint = (name: string) => 'url(#' + prefix + '-' + name + ')';
 ---
 <svg class="symbol brand-symbol" data-brand-symbol={kind} viewBox="0 0 160 160" aria-hidden="true" focusable="false">
   <defs>
+    <!-- 微观仪器采用清晰的合金色阶；仅生成实际被路径引用的材质。 -->
     <linearGradient id={prefix + '-metal'} x1=".12" y1="0" x2=".88" y2="1">
-      <stop stop-color="#f5f8ff"/><stop offset=".19" stop-color="currentColor"/><stop offset=".48" stop-color="#536580"/><stop offset=".7" stop-color="currentColor"/><stop offset="1" stop-color="#233245"/>
+      <stop stop-color="#f5f8ff"/><stop offset=".19" stop-color="currentColor"/><stop offset=".48" stop-color={instrument?'#8ca2b8':'#536580'}/><stop offset=".7" stop-color="currentColor"/><stop offset="1" stop-color={instrument?'#29425a':'#233245'}/>
     </linearGradient>
-    <linearGradient id={prefix + '-dark'} x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="currentColor" stop-opacity=".85"/><stop offset=".45" stop-color="#24374e"/><stop offset="1" stop-color="#0a111e"/>
-    </linearGradient>
+    {(kind!=='space'&&kind!=='connection')&&<linearGradient id={prefix + '-dark'} x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="currentColor" stop-opacity=".85"/><stop offset=".45" stop-color={instrument?'#4d657d':'#24374e'}/><stop offset="1" stop-color={instrument?'#172a3c':'#0a111e'}/>
+    </linearGradient>}
     <linearGradient id={prefix + '-glass'} x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#f4fbff" stop-opacity=".88"/><stop offset=".32" stop-color="currentColor" stop-opacity=".55"/><stop offset=".64" stop-color="currentColor" stop-opacity=".16"/><stop offset="1" stop-color="#37536e" stop-opacity=".52"/>
+      <stop stop-color="#f4fbff" stop-opacity=".88"/><stop offset=".32" stop-color="currentColor" stop-opacity=".55"/><stop offset=".64" stop-color="currentColor" stop-opacity=".16"/><stop offset="1" stop-color={instrument?'#617d91':'#37536e'} stop-opacity=".52"/>
     </linearGradient>
-    <radialGradient id={prefix + '-core'} cx=".34" cy=".28" r=".8">
-      <stop stop-color="#fff"/><stop offset=".28" stop-color="currentColor"/><stop offset=".72" stop-color="#536580"/><stop offset="1" stop-color="#101b30"/>
-    </radialGradient>
-    <linearGradient id={prefix + '-beam'}>
+    {(kind==='orbit'||kind==='mind')&&<radialGradient id={prefix + '-core'} cx=".34" cy=".28" r=".8">
+      <stop stop-color="#fff"/><stop offset=".28" stop-color="currentColor"/><stop offset=".72" stop-color={instrument?'#8ca2b8':'#536580'}/><stop offset="1" stop-color={instrument?'#20394e':'#101b30'}/>
+    </radialGradient>}
+    {(kind==='light'||kind==='time'||kind==='mind')&&<linearGradient id={prefix + '-beam'}>
       <stop stop-color="currentColor" stop-opacity=".08"/><stop offset=".48" stop-color="#fff" stop-opacity=".92"/><stop offset="1" stop-color="currentColor" stop-opacity=".18"/>
-    </linearGradient>
+    </linearGradient>}
   </defs>
   <!-- 负空间优先：保留各部件动画类及材质 ID，缩小静态资源。 -->
   <g class="brand-body">
