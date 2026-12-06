@@ -25,34 +25,6 @@ const links = chapterLinks(universe.slug);
     </div>
   </div>
 </nav>
-<style>
-  /* 双尺度共享标识身份而非构图，原生链接保持不变。 */
-  .scale-portal {
-    display:grid;grid-template-columns:1fr;justify-items:center;gap:16px;min-width:0;
-    align-self:stretch;text-align:center;padding:20px 12px;margin:0;
-    background:radial-gradient(ellipse at 50% 33%,color-mix(in srgb,var(--chapter) 10%,transparent),transparent 68%);
-  }
-  .scale-mark {
-    width:clamp(180px,34vw,390px);max-width:100%;aspect-ratio:1;position:relative;display:grid;place-items:center;isolation:isolate;color:var(--chapter);
-  }
-  .scale-mark::before,.scale-orbit {content:"";position:absolute;pointer-events:none;border-radius:50%;inset:3%;border:1px solid color-mix(in srgb,var(--chapter) 23%,transparent);}
-  .scale-orbit{inset:12%;border-style:dashed;}
-  .scale-mark::before{transform:rotate(-28deg) scaleY(.7);}
-  .scale-mark :global(.symbol){width:70%;height:70%;float:none;margin:0;--symbol-phase:.64;}
-  .scale-portal:focus-within .scale-mark:not([data-motion-ready]) :global(.symbol),.scale-portal:hover .scale-mark:not([data-motion-ready]) :global(.symbol){--symbol-phase:.9;}
-  .scale-copy{min-width:0;max-width:390px;}
-  .scale-copy p{margin:0 0 10px;}
-  .scale-direction{font-size:clamp(18px,2.4vw,26px);color:var(--chapter);}
-  .scale-note{font-size:14px;line-height:1.8;color:var(--muted);}
-  .scale-actions{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:center;}
-  .scale-actions .action{padding-inline:16px;text-align:center;background:light-dark(#0d1420,var(--world-paper));color:light-dark(var(--world-light,#d6e2f8),var(--world-ink,#28476e));border-color:transparent;}
-  .scale-actions .action:is(:hover,:focus-visible){border-color:var(--chapter);color:light-dark(var(--world-light,#d6e2f8),var(--world-ink,#28476e))}
-  .scale-actions .text-link{display:inline-flex;align-items:center;min-height:44px;white-space:normal;}
-  [data-portal-scale=microcosm]{justify-items:start;text-align:left;border-block:1px solid var(--line);padding:16px;background:light-dark(var(--world-paper),#111e30)}
-  [data-portal-scale=microcosm] .scale-mark{width:clamp(108px,16vw,180px)}
-  [data-portal-scale=microcosm] .scale-actions{justify-content:flex-start}
-  @media(max-width:650px){.scale-portal{padding:16px 0 0;border-top:1px solid var(--line);}.scale-mark{width:min(66vw,250px)}[data-portal-scale=microcosm]{padding:12px}}
-</style>
 
 <script>
   import { mountChapterMotion } from '../engine/chapter-motion';
