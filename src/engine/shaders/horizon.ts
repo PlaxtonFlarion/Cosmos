@@ -7,6 +7,7 @@ uniform vec2 uLook;
 uniform float uReveal;
 uniform float uFocus;
 uniform float uDetail;
+uniform vec3 uTrace;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+vec2(13.1,7.7);a*=.5;}return v;}
@@ -20,8 +21,12 @@ float stars(vec2 p,float scale){
   return (1.-smoothstep(max(0.,r-aa),r+aa,d))*min(1.,r*r/(aa*aa))*step(.76,h)*(.5+.5*h);
 }
 // 星域信标是艺术坐标，并非真实天文位置或技术依赖关系。
+// 光路与星核共用同一位置函数，观察视差不会造成端点脱离。
+vec2 beaconPosition(vec2 at,float phase){
+  return at+vec2(.006*sin(uTime*.06+phase),.004*cos(uTime*.08+phase))+uLook*.006;
+}
 vec3 beacon(vec2 uv,vec2 at,vec3 tint,float phase,float aspect){
-  at+=vec2(.006*sin(uTime*.06+phase),.004*cos(uTime*.08+phase))+uLook*.006;
+  at=beaconPosition(at,phase);
   vec2 p=(uv-at)*vec2(aspect,1.);
   float d=length(p),aa=1./uSize.y;
   float nucleus=1.-smoothstep(.0015,.0035+aa,d);
@@ -41,6 +46,34 @@ vec3 beacon(vec2 uv,vec2 at,vec3 tint,float phase,float aspect){
     light+=detail*coreArrival*breath*spike*mix(tint,vec3(.83,.91,1.),.4)*.085;
   }
   return light;
+}
+// 在物理比例坐标中绘制纤细光路，生长前缘柔化，端点不会延伸至星核之外。
+float traceSegment(vec2 uv,vec2 a,vec2 b,float progress,float aspect){
+  if(progress<=0.)return 0.;
+  vec2 scale=vec2(aspect,1.),p=(uv-a)*scale,v=(b-a)*scale;
+  float t=clamp(dot(p,v)/max(dot(v,v),.000001),0.,1.);
+  float d=length(p-v*t);
+  float aa=1./uSize.y;
+  float head=1.-smoothstep(max(0.,progress-.10),progress,t);
+  float line=1.-smoothstep(.2*aa,1.15*aa,d);
+  return head*(line+.15*exp(-d*d*36000.));
+}
+float constellation(vec2 uv,float aspect){
+  // 隐藏期跳过全部光路求值；始终只有一个星座组活跃。
+  if(uTrace.z<=0.)return 0.;
+  vec2 a,b,c;
+  if(uTrace.x<.5){
+    a=beaconPosition(vec2(.10,.66),.2);
+    b=beaconPosition(vec2(.22,.80),1.1);
+    c=beaconPosition(vec2(.39,.89),2.2);
+  }else{
+    a=beaconPosition(vec2(.91,.63),5.5);
+    b=beaconPosition(vec2(.79,.76),4.6);
+    c=beaconPosition(vec2(.63,.86),3.4);
+  }
+  float first=traceSegment(uv,a,b,min(1.,2.*uTrace.y),aspect);
+  float second=traceSegment(uv,b,c,max(0.,2.*uTrace.y-1.),aspect);
+  return uTrace.z*max(first,second);
 }
 void main(){
   vec2 uv=gl_FragCoord.xy/uSize;float aspect=uSize.x/uSize.y;
@@ -123,6 +156,9 @@ void main(){
   float echoArrival=reveal(2.,4.35,arcDelay);
   float pulse=.94+.06*cos(uTime*.24-ax*5.);
   color+=extinction*safe*(atlas*(1.+.16*response)+vec3(.16,.23,.34)*(arc*.20*arcArrival+echo*.09*echoArrival)*pulse);
+  // 中央正文保持安静，瞬息光路只在天顶及左右外围显现。
+  float perimeter=max(smoothstep(.72,.83,uv.y),smoothstep(.24,.38,abs(ax)));
+  color+=extinction*safe*perimeter*constellation(uv,aspect)*vec3(.26,.37,.52)*(.12+.08*detail+.04*response);
   float ground=smoothstep(-.003,.001,height);
   vec3 earth=mix(vec3(.009,.014,.026),vec3(.04,.055,.08),smoothstep(-.14,0.,height));
   color=mix(earth,color,ground);

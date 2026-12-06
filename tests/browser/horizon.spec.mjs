@@ -243,3 +243,24 @@ test('Horizon 渐显共享渲染时钟，减少动效直接完成且恢复不重
   expect(final.every((v,i)=>i===0||v>=final[i-1])).toBe(true);
   expect(final.at(-1)).toBe(5);
 });
+
+test('Horizon 减少动效关闭瞬息星座光路', async ({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.addInitScript(()=>{
+    const locations=new WeakSet();
+    const get=WebGL2RenderingContext.prototype.getUniformLocation;
+    const set=WebGL2RenderingContext.prototype.uniform3f;
+    WebGL2RenderingContext.prototype.getUniformLocation=function(program,name){
+      const loc=get.call(this,program,name);
+      if(loc&&this.canvas.id==='horizon-sky'&&name==='uTrace')locations.add(loc);
+      return loc;
+    };
+    WebGL2RenderingContext.prototype.uniform3f=function(loc,x,y,z){
+      if(loc&&locations.has(loc))window.horizonTrace=[x,y,z];
+      return set.call(this,loc,x,y,z);
+    };
+  });
+  await page.goto('/');
+  await expect(page.locator('#horizon-sky')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>window.horizonTrace)).toEqual([0,0,0]);
+});
