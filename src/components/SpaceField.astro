@@ -1,5 +1,5 @@
 ---
-import { spaceEdges, spaceField, spaceFieldAt, spaceSurface, type SpaceStage } from '../engine/space-field';
+import { spaceKeyframes, spaceEdges, spaceField, spaceFieldAt, spaceSurface, type SpaceStage } from '../engine/space-field';
 interface Props { stage: SpaceStage; timeline?: boolean; initialProgress?: number; instance?: string }
 const { stage, timeline = false, initialProgress = 0, instance = '' } = Astro.props;
 const frame = timeline ? spaceFieldAt(initialProgress) : spaceField(stage);
@@ -7,7 +7,7 @@ const surface = spaceSurface(frame);
 const prefix = 'space-' + (timeline ? 'timeline' : stage) + (instance ? '-' + instance : '');
 const stars = Array.from({ length: instance==='voyage'?22:64 }, (_, i) => `M${6 + (i * 137 + 41) % 468} ${6 + (i * i * 41 + i * 23) % 228}h.1`).join(' ');
 ---
-<svg class="space-field" data-space-field={timeline ? undefined : stage} data-space-timeline-field={timeline ? '' : undefined} viewBox="0 0 480 240" aria-hidden="true" focusable="false">
+<svg class="space-field" data-space-field={timeline ? undefined : stage} data-space-timeline-field={timeline ? '' : undefined} viewBox="0 0 480 240" aria-hidden="true" focusable="false" data-scene-keyframes={timeline ? JSON.stringify(spaceKeyframes) : undefined}>
   <defs>
     <radialGradient id={prefix + '-glow'}>
       <stop stop-color="#7ce0c5" stop-opacity=".24"/>

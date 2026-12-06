@@ -1,4 +1,5 @@
-import { narrativeProgress } from './narrative-progress.ts';
+import {interpolateSpace,columns,rows} from './narrative-keyframes.ts';
+export {spaceSurface,spaceEdges} from './narrative-keyframes.ts';
 
 /** 空间织物的艺术几何；节点身份与边连接固定，不表示真实计算拓扑。 */
 export const spacePresets = {
@@ -9,12 +10,7 @@ export const spacePresets = {
 } as const;
 export type SpaceStage = keyof typeof spacePresets;
 export const spaceStages = Object.keys(spacePresets) as SpaceStage[];
-const columns = 5;
-const rows = 4;
-export const spaceEdges = Array.from({ length: columns * rows }, (_, i) => [
-  ...(i % columns < columns - 1 ? [{ from: i, to: i + 1 }] : []),
-  ...(Math.floor(i / columns) < rows - 1 ? [{ from: i, to: i + columns }] : []),
-]).flat();
+
 
 export function spaceField(stage: SpaceStage) {
   const { fold, gather, weave } = spacePresets[stage];
@@ -33,28 +29,9 @@ export function spaceField(stage: SpaceStage) {
     weave,
   };
 }
-const frames = spaceStages.map(spaceField);
+export const spaceKeyframes={stages:spaceStages,frames:spaceStages.map(spaceField)};
 
-export function spaceFieldAt(progress: number) {
-  const { index, stageIndex, mix } = narrativeProgress(progress, frames.length);
-  const a = frames[index];
-  const b = frames[index + 1];
-  return {
-    stage: spaceStages[stageIndex],
-    nodes: a.nodes.map((node, i) => ({ x: mix(node.x, b.nodes[i].x), y: mix(node.y, b.nodes[i].y) })),
-    weave: mix(a.weave, b.weave),
-  };
-}
+export function spaceFieldAt(progress:number){return interpolateSpace(spaceKeyframes,progress);}
 
 /** 12 个网格面合并为两组交错的路径，随现有节点变形。 */
-export function spaceSurface(frame: { nodes: { x: number; y: number }[]; weave: number }) {
-  const paths = ['', ''];
-  for (let row = 0; row < rows - 1; row++) {
-    for (let col = 0; col < columns - 1; col++) {
-      const i = row * columns + col;
-      const points = [i, i + 1, i + columns + 1, i + columns].map(index => frame.nodes[index]);
-      paths[(row + col) % 2] += points.map((p, j) => `${j === 0 ? 'M' : 'L'}${p.x.toFixed(3)} ${p.y.toFixed(3)}`).join(' ') + ' Z ';
-    }
-  }
-  return { paths: paths.map(path => path.trim()), opacity: frame.weave * .72 };
-}
+

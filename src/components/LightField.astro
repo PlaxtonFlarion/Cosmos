@@ -1,5 +1,5 @@
 ---
-import { lightField, lightFieldAt, lightOptics, type LightStage } from '../engine/light-field';
+import { lightKeyframes, lightField, lightFieldAt, lightOptics, type LightStage } from '../engine/light-field';
 
 interface Props { stage: LightStage; timeline?: boolean; initialProgress?: number; instance?: string }
 const { stage, timeline = false, initialProgress = 0, instance = '' } = Astro.props;
@@ -8,7 +8,7 @@ const optics = lightOptics(field);
 const prefix = 'light-' + (timeline ? 'timeline' : stage) + (instance ? '-' + instance : '');
 const stars = Array.from({ length: instance==='voyage'?18:84 }, (_, i) => `M${6 + (i * 137 + 31) % 468} ${6 + (i * i * 53 + i * 29) % 228}h.1`).join(' ');
 ---
-<svg class="light-field" data-light-field={timeline ? undefined : stage} data-light-timeline-field={timeline ? '' : undefined} viewBox="0 0 480 240" aria-hidden="true" focusable="false">
+<svg class="light-field" data-light-field={timeline ? undefined : stage} data-light-timeline-field={timeline ? '' : undefined} viewBox="0 0 480 240" aria-hidden="true" focusable="false" data-scene-keyframes={timeline ? JSON.stringify(lightKeyframes) : undefined}>
   <defs>
     <radialGradient id={prefix + '-source'}>
       <stop stop-color="#fff5da"/>

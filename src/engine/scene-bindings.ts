@@ -10,3 +10,13 @@ export function setSceneAttribute(node:Element,attribute:string,value:string|num
   const next=typeof value==='number'?value.toFixed(3):value;
   if(node.getAttribute(attribute)!==next)node.setAttribute(attribute,next);
 }
+
+/** 构建端生成的数据只在实际时间轴挂载时读取。缺失或结构异常保留静态场景。 */
+export function readSceneKeyframes<T>(root:ParentNode,field:string,count:number,valid:(frame:T)=>boolean){
+  const raw=root.querySelector('[data-'+field+']')?.getAttribute('data-scene-keyframes');
+  if(!raw)return;
+  try{
+    const track=JSON.parse(raw) as {stages:string[];frames:T[]};
+    if(track.stages?.length===count&&track.frames?.length===count&&track.stages.every(s=>typeof s==='string')&&track.frames.every(valid))return track;
+  }catch{/* 静态回退 */}
+}

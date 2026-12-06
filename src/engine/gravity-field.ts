@@ -1,4 +1,5 @@
-import { narrativeProgress } from './narrative-progress.ts';
+import {interpolateGravity} from './narrative-keyframes.ts';
+export {gravityDiskTransform} from './narrative-keyframes.ts';
 
 /** 五个艺术状态共享固定画布与粒子身份，不模拟真实物理。 */
 export const gravityFieldPresets = {
@@ -38,38 +39,11 @@ export function gravityField(stage: GravityFieldStage) {
 }
 
 export const gravityFieldStages = Object.keys(gravityFieldPresets) as GravityFieldStage[];
-const keyframes = gravityFieldStages.map(gravityField);
-const orbitCount = Math.max(...keyframes.map(frame => frame.orbits.length));
+export const gravityKeyframes={stages:gravityFieldStages,frames:gravityFieldStages.map(gravityField)};
+
 
 /** 进度映射不依赖时间或浏览器；固定粒子与轨道槽位允许直接更新 SVG。 */
-export function gravityFieldAt(progress: number) {
-  const { index, stageIndex, mix } = narrativeProgress(progress, keyframes.length);
-  const a = keyframes[index];
-  const b = keyframes[index + 1];
-  return {
-    stage: gravityFieldStages[stageIndex],
-    particles: a.particles.map((p, i) => ({
-      x: mix(p.x, b.particles[i].x), y: mix(p.y, b.particles[i].y),
-      r: p.r, opacity: p.opacity,
-    })),
-    orbits: Array.from({ length: orbitCount }, (_, i) => {
-      const left = a.orbits[i];
-      const right = b.orbits[i];
-      return {
-        rx: mix(left?.rx ?? right?.rx ?? 0, right?.rx ?? left?.rx ?? 0),
-        ry: mix(left?.ry ?? right?.ry ?? 0, right?.ry ?? left?.ry ?? 0),
-        opacity: mix(left ? 1 : 0, right ? 1 : 0),
-      };
-    }),
-    core: mix(a.core, b.core),
-    haloRadius: mix(a.haloRadius, b.haloRadius),
-    aura: mix(a.aura, b.aura),
-    diskRx: mix(a.diskRx, b.diskRx),
-    diskRy: mix(a.diskRy, b.diskRy),
-    diskOpacity: mix(a.diskOpacity, b.diskOpacity),
-    tiltDegrees: mix(a.tiltDegrees, b.tiltDegrees),
-  };
-}
+export function gravityFieldAt(progress:number){return interpolateGravity(gravityKeyframes,progress);}
 
 /** 两层固定远景星野只在构建时生成，不进入逐帧更新。 */
 export function gravityBackdrop() {
@@ -90,6 +64,4 @@ export function gravityDiskDust() {
   });
 }
 
-export function gravityDiskTransform(frame: { diskRx: number; diskRy: number; tiltDegrees: number }) {
-  return `translate(240 120) rotate(${frame.tiltDegrees.toFixed(3)}) scale(${frame.diskRx.toFixed(3)} ${frame.diskRy.toFixed(3)})`;
-}
+
