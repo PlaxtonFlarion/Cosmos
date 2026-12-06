@@ -3,10 +3,27 @@ export const horizonFragmentShader = `
 precision highp float;
 uniform vec2 uSize;
 uniform float uTime;
+uniform vec2 uLook;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+vec2(13.1,7.7);a*=.5;}return v;}
-float stars(vec2 p,float scale){vec2 q=p*scale;vec2 cell=floor(q);vec2 pos=vec2(hash(cell+1.),hash(cell+17.));float d=length(fract(q)-pos);float h=hash(cell+31.);return (1.-smoothstep(.006,.045+.035*h,d))*step(.76,h)*(.5+.5*h);}
+// 星核按实际像素足迹过滤，降低低分辨率下的闪烁与锯齿。
+float stars(vec2 p,float scale){
+  vec2 q=p*scale,cell=floor(q),pos=.15+.7*vec2(hash(cell+1.),hash(cell+17.));
+  float d=length(fract(q)-pos),h=hash(cell+31.),r=.035+.045*h;
+  float aa=max(.004,length(fwidth(q))*.5);
+  return (1.-smoothstep(max(0.,r-aa),r+aa,d))*min(1.,r*r/(aa*aa))*step(.76,h)*(.5+.5*h);
+}
+// 星域信标是艺术坐标，并非真实天文位置或技术依赖关系。
+vec3 beacon(vec2 uv,vec2 at,vec3 tint,float phase,float aspect){
+  at+=vec2(.006*sin(uTime*.06+phase),.004*cos(uTime*.08+phase))+uLook*.006;
+  vec2 p=(uv-at)*vec2(aspect,1.);
+  float d=length(p),aa=1./uSize.y;
+  float nucleus=1.-smoothstep(.0015,.0035+aa,d);
+  float halo=exp(-d*d*6500.);
+  float breath=.86+.14*sin(uTime*.36+phase);
+  return tint*(nucleus*.62+halo*.13)*breath;
+}
 void main(){
   vec2 uv=gl_FragCoord.xy/uSize;float aspect=uSize.x/uSize.y;
   vec2 p=(uv-vec2(.5,.5))*vec2(aspect,1.);
@@ -24,10 +41,10 @@ void main(){
   color+=vec3(.28,.17,.11)*glow;
   // 星云沿静态素材的斜向光带展开，保持参考画布裁切一致。
   vec2 ref=vec2((x-.5)*1.6,uv.y*uSize.y/(900.*cover)-.5);
-  vec2 q=ref-vec2(.28,.233);
+  vec2 q=ref-vec2(.28,.233)+uLook*.014;
   vec2 lane=vec2(.92*q.x+.39*q.y,-.39*q.x+.92*q.y);
   // 保留两次 FBM 采样，以宽光晕、细尘带和暗隙塑造层次。
-  float haze=fbm(lane*vec2(4.,10.)+vec2(uTime*.006,0.));
+  float haze=fbm(lane*vec2(4.,10.)+vec2(.16*sin(uTime*.034),.04*cos(uTime*.027)));
   float dust=fbm(lane*vec2(15.,28.)+3.);
   float band=lane.y+(haze-.5)*.075;
   float envelope=exp(-lane.x*lane.x*1.5)*smoothstep(.04,.22,height);
@@ -36,13 +53,30 @@ void main(){
   float gapOffset=(band-.025)*21.;
   float gap=exp(-gapOffset*gapOffset)*smoothstep(.36,.66,dust);
   color+=envelope*(vec3(.09,.13,.24)*broad+vec3(.18,.16,.23)*core*(1.-.65*gap));
-  // 三层星野保持固定位置，仅较亮的近层星光缓慢变化。
-  float farStars=stars(ref+vec2(3.,5.),154.);
-  float midStars=stars(ref,78.);
-  float nearStars=stars(ref+vec2(7.,9.),39.);
+  // 星野基底固定，视差与周期性漂移按深度递增；地平线不跟随观察输入。
+  vec2 drift=vec2(sin(uTime*.025),cos(uTime*.019)-1.);
+  float farStars=stars(ref+vec2(3.,5.)+uLook*.006,154.);
+  float midStars=stars(ref+uLook*.018+drift*.006,78.);
+  float nearStars=stars(ref+vec2(7.,9.)+uLook*.036+drift*.014,39.);
   float extinction=smoothstep(.035,.29,height);
   float shimmer=.94+.06*sin(uTime*.65+hash(floor(ref*39.))*6.28);
   color+=extinction*(vec3(.45,.60,.86)*farStars*.35+vec3(.66,.79,1.)*midStars*.48+vec3(1.,.88,.72)*nearStars*.68*shimmer);
+  // 居中正文保持低对比背景；星域集中在天穹外围，不新增 DOM 标记。
+  vec2 shield=(uv-vec2(.5,.52))/vec2(.34,.31);
+  float safe=1.-.88*exp(-dot(shield,shield));
+  vec3 atlas=beacon(uv,vec2(.10,.66),vec3(.72,.84,1.),.2,aspect)
+    +beacon(uv,vec2(.22,.80),vec3(.88,.96,1.),1.1,aspect)
+    +beacon(uv,vec2(.39,.89),vec3(.96,.82,.64),2.2,aspect)
+    +beacon(uv,vec2(.63,.86),vec3(.48,.85,.84),3.4,aspect)
+    +beacon(uv,vec2(.79,.76),vec3(.78,.65,.98),4.6,aspect)
+    +beacon(uv,vec2(.91,.63),vec3(.76,.87,1.),5.5,aspect);
+  // 两条稀薄的天球弧线仅在上方天幕可见，避免穿越文字主体。
+  float ax=uv.x-.5;
+  float arcY=.9-.95*ax*ax+uLook.y*.004;
+  float lineAA=1.25/uSize.y;
+  float arc=1.-smoothstep(0.,lineAA,abs(uv.y-arcY));
+  float echo=1.-smoothstep(0.,lineAA,abs(uv.y-arcY-.037));
+  color+=extinction*safe*(atlas+vec3(.16,.23,.34)*(arc*.20+echo*.09));
   float ground=smoothstep(-.003,.001,height);
   vec3 earth=mix(vec3(.009,.014,.026),vec3(.04,.055,.08),smoothstep(-.14,0.,height));
   color=mix(earth,color,ground);

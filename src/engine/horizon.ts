@@ -23,13 +23,25 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
   const scene = new Scene();
   const camera = new OrthographicCamera(-1,1,1,-1,0,2);
   camera.position.z = 1;
-  const uniforms = {uSize:{value:new Vector2(1,1)},uTime:{value:0}};
+  const uniforms = {uSize:{value:new Vector2(1,1)},uTime:{value:0},uLook:{value:new Vector2()}};
   const geometry = new PlaneGeometry(2,2);
   const material = new ShaderMaterial({uniforms,vertexShader:'void main(){gl_Position=vec4(position,1.);}',fragmentShader:horizonFragmentShader,depthTest:false,depthWrite:false});
   scene.add(new Mesh(geometry,material));
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0, disposed = false, visible = false, lost = false, suspended = false, elapsed = 0;
   let previous: number | null = null;
+  const target = new Vector2();
+  // 画布不接收事件；观察输入只来自首屏，绝不阻止滚动或链接操作。
+  const look = uniforms.uLook.value;
+  function resetLook(){target.set(0,0);}
+  function observe(event: PointerEvent){
+    if(!event.isPrimary||!canAnimate(state()))return;
+    const rect=host!.getBoundingClientRect();
+    if(!rect.width||!rect.height)return;
+    target.set(Math.max(-1,Math.min(1,2*(event.clientX-rect.left)/rect.width-1)),
+      Math.max(-1,Math.min(1,1-2*(event.clientY-rect.top)/rect.height)));
+  }
+  function release(event: PointerEvent){if(event.isPrimary&&event.pointerType!=='mouse')resetLook();}
   let qualityDirty=false;
   let lastWidth = 0, lastHeight = 0, lastRatio = 0;
   const state = () => ({
@@ -44,7 +56,7 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
       let cpuMs:number|null=null;
       try{renderer.render(scene,camera);}finally{if(measure)cpuMs=timing.end(performance.now());}
       const ms=gpuMs??cpuMs;
-      if(ms!==null&&quality.sample(ms)){timing.reset();qualityDirty=true;}
+      if(ms!==null&&quality.sample(ms,gpuMs!==null?'gpu':'cpu-submit')){timing.reset();qualityDirty=true;}
       canvas.dataset.renderTiming=timing.source;
       if(shaderFailed)throw new Error('Horizon Shader 编译或链接失败。');
       // 首次绘制或上下文恢复前始终保留静态背景。
@@ -57,14 +69,18 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
   function tick(now:number){
     frame=0;
     if(!canAnimate(state()))return;
-    elapsed+=frameDelta(previous,now);
+    const dt=frameDelta(previous,now);
+    elapsed+=dt;
     previous=now;uniforms.uTime.value=elapsed;
+    // 指数阻尼不依赖刷新率；直接跟踪最新输入，不建立缓动队列。
+    look.lerp(target,1-Math.exp(-18*dt));
     if(qualityDirty){qualityDirty=false;resize(false);}
     draw(true);
     if(canAnimate(state()))frame=requestAnimationFrame(tick);
   }
   function reconcile(){
     stop();quality.reset();timing.reset();
+    if(!canAnimate(state())){resetLook();look.set(0,0);}
     if(!canDraw(state()))return;
     draw();
     if(canAnimate(state()))frame=requestAnimationFrame(tick);
@@ -85,17 +101,25 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
   }
   const sizeObserver=new ResizeObserver(()=>resize());sizeObserver.observe(host);
   const intersection=new IntersectionObserver(([entry])=>{visible=entry?.isIntersecting??false;reconcile();});intersection.observe(host);
-  const contextLost=(event:Event)=>{event.preventDefault();lost=true;stop();timing.reset();quality.reset();canvas.hidden=true;};
+  const contextLost=(event:Event)=>{event.preventDefault();lost=true;resetLook();look.set(0,0);stop();timing.reset();quality.reset();canvas.hidden=true;};
   const contextRestored=()=>{lost=false;timing.reset();quality.reset();lastWidth=0;resize();reconcile();};
   canvas.addEventListener('webglcontextlost',contextLost);canvas.addEventListener('webglcontextrestored',contextRestored);
   motion.addEventListener('change',reconcile);document.addEventListener('visibilitychange',reconcile);
-  function onHide(event:PageTransitionEvent){if(event.persisted){suspended=true;stop();timing.reset();quality.reset();}else dispose();}
+  host.addEventListener('pointermove',observe,{passive:true});
+  host.addEventListener('pointerleave',resetLook);
+  host.addEventListener('pointercancel',release);
+  host.addEventListener('pointerup',release);
+  window.addEventListener('blur',resetLook);
+  function onHide(event:PageTransitionEvent){if(event.persisted){suspended=true;resetLook();look.set(0,0);stop();timing.reset();quality.reset();}else dispose();}
   function onShow(){suspended=false;resize();reconcile();}
   function dispose(){
     if(disposed)return;disposed=true;canvas.hidden=true;stop();sizeObserver.disconnect();intersection.disconnect();
     motion.removeEventListener('change',reconcile);document.removeEventListener('visibilitychange',reconcile);
     canvas.removeEventListener('webglcontextlost',contextLost);canvas.removeEventListener('webglcontextrestored',contextRestored);
     window.removeEventListener('pagehide',onHide);window.removeEventListener('pageshow',onShow);
+    host!.removeEventListener('pointermove',observe);host!.removeEventListener('pointerleave',resetLook);
+    host!.removeEventListener('pointercancel',release);host!.removeEventListener('pointerup',release);
+    window.removeEventListener('blur',resetLook);
     timing.dispose();geometry.dispose();material.dispose();renderer.dispose();
   }
   window.addEventListener('pagehide',onHide);window.addEventListener('pageshow',onShow);
