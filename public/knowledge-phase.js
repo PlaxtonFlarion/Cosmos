@@ -1,55 +1,36 @@
-const get=id=>document.getElementById(id),input=get('phase-input'),marker=get('phase-marker'),root=input.closest('[data-knowledge-phase]'),frames=root.querySelectorAll('[data-phase-frame]'),motion=matchMedia('(prefers-reduced-motion: reduce)');
-const spatial=root.querySelector('[data-spatial-controls]'),panel=root.querySelector('[data-spatial-panel]'),feedback=root.querySelector('[data-spatial-feedback]'),buttons=spatial.querySelectorAll('[data-spatial-node]');
-const navigation=panel.querySelector('[data-spatial-navigation]'),summary=panel.querySelector('[data-spatial-summary]'),links=navigation.querySelectorAll('[data-spatial-seek]');
-const indices=new Map(Array.from(buttons,b=>[b.dataset.spatialNode,new Set(JSON.parse(b.dataset.evidenceIndices))]));
-const evidence=Array.from(frames,f=>JSON.parse(f.dataset.spatialEvidence));
-let selected='';
-function observe(n){
-  const node=evidence[n].find(item=>item.id===selected);
-  const text=node?node.label+' · '+node.evidence:'选择图面节点，观察当前历史帧的证据。';
-  if(feedback.textContent!==text)feedback.textContent=text;
-  const related=indices.get(selected);
-  navigation.hidden=!related;
-  if(related){
-    const message=`关联历史事件 ${related.size} / ${frames.length} · ${related.has(n)?'当前事件相关':'当前事件不在关联索引中'}`;
-    if(summary.textContent!==message)summary.textContent=message;
-  }
-  links.forEach(link=>{
-    const i=+link.dataset.spatialSeek;
-    link.hidden=!related?.has(i);
-    if(related?.has(i)&&i===n)link.setAttribute('aria-current','step');
-    else link.removeAttribute('aria-current');
-  });
-  buttons.forEach(button=>{
-    const active=button.dataset.spatialNode===selected;
-    button.setAttribute('aria-pressed',String(active));
-    button.style.borderColor=active?'#e5efff':'#819abb';
-    button.style.borderStyle=active?'solid':'dashed';
-    button.style.boxShadow=active?'0 0 0 2px #bdd5f5':'none';
-  });
-}
+// 历史帧与观察选择分离；证据与关联索引由构建端生成。
+const get=id=>document.getElementById(id),input=get('phase-input'),marker=get('phase-marker'),root=input.closest('[data-knowledge-phase]'),q=s=>root.querySelector('[data-'+s+']'),all=s=>Array.from(root.querySelectorAll('[data-'+s+']'));
+const frames=all('phase-frame'),buttons=all('spatial-node'),links=all('spatial-seek'),nav=q('spatial-navigation'),feedback=q('spatial-feedback'),summary=q('spatial-summary'),initial=feedback.textContent,motion=matchMedia('(prefers-reduced-motion: reduce)');
+const evidence=frames.map(f=>JSON.parse(f.dataset.spatialEvidence)),indices=buttons.map(b=>JSON.parse(b.dataset.evidenceIndices));
+let selected=-1,last=-1,lastNode=-2;
 function draw(){
-  const v=+input.value,n=Math.floor(v),t=v/input.max;
+  const n=Math.floor(+input.value),t=input.value/input.max;
   marker.setAttribute('cx',24+312*t);
   marker.setAttribute('cy',56+marker.dataset.bend*t*(1-t));
+  if(n===last&&selected===lastNode)return;
   frames.forEach((f,j)=>f.hidden=j!==n);
   input.setAttribute('aria-valuetext',frames[n].dataset.phaseLabel);
-  observe(n);
+  const record=evidence[n][selected],related=indices[selected];
+  feedback.textContent=record?.[0]??initial;
+  nav.hidden=!record;summary.textContent=record?.[1]??'';
+  links.forEach((link,j)=>{link.hidden=!related?.includes(j);if(!link.hidden&&j===n)link.setAttribute('aria-current','step');else link.removeAttribute('aria-current')});
+  last=n;lastNode=selected;
 }
-function sync(){
-  if(motion.matches)input.value=Math.floor(+input.value);
-  input.step=motion.matches?1:.01;draw()
+function select(n){
+  if(selected>=0){
+    const b=buttons[selected];b.setAttribute('aria-pressed','false');b.style.borderStyle='dashed';
+    if(n<0&&q('spatial-panel').contains(document.activeElement))b.focus();
+  }
+  selected=n;
+  if(n>=0){const b=buttons[n];b.setAttribute('aria-pressed','true');b.style.borderStyle='solid'}
+  draw();
 }
-function select(id){
-  if(!id&&navigation.contains(document.activeElement))Array.from(buttons).find(b=>b.dataset.spatialNode===selected)?.focus();
-  selected=id;observe(Math.floor(+input.value));
-}
-function seek(i){input.value=String(i);draw();}
-navigation.onclick=e=>{
-  const link=e.target.closest('[data-spatial-seek]');
-  if(link&&indices.get(selected)?.has(+link.dataset.spatialSeek))seek(+link.dataset.spatialSeek);
+root.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.name==='observe')select(selected===+b.value?-1:+b.value);
+  if(b.name==='clear')select(-1);
+  if(b.name==='seek'&&!b.hidden){input.value=b.value;draw()}
 };
-spatial.onclick=e=>{const button=e.target.closest('[data-spatial-node]');if(button)select(button.dataset.spatialNode===selected?'':button.dataset.spatialNode);};
-panel.querySelector('[data-spatial-clear]').onclick=()=>select('');
-root.addEventListener('keydown',e=>{if(e.key==='Escape'&&selected)select('');});
-input.oninput=draw;motion.onchange=sync;sync();const controls=input.parentElement;controls.onclick=e=>{if(e.target.tagName==='BUTTON')seek(+e.target.value)};controls.hidden=false;spatial.hidden=false;panel.hidden=false;
+root.onkeydown=e=>{if(e.key==='Escape')select(-1)};
+input.oninput=draw;motion.onchange=()=>{input.step=motion.matches?1:.01;if(motion.matches)input.value=Math.floor(+input.value);draw()};
+motion.onchange();q('phase-controls').hidden=q('spatial-controls').hidden=q('spatial-panel').hidden=false;
