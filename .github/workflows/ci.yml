@@ -40,7 +40,11 @@ jobs:
         if: always()
         with:
           name: cosmos-brand-sculptures
-          path: test-results/**/*-sculpture.png
+          path: |
+            test-results/**/*-sculpture.png
+            test-results/**/*-failed-*.png
+            test-results/**/trace.zip
+            test-results/**/error-context.md
           if-no-files-found: warn
           retention-days: 14
 
@@ -126,6 +130,17 @@ jobs:
         if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
       - name: 输出已验证候选锁文件
         run: node scripts/export-migration-candidate.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cosmos-candidate-browser-evidence
+          path: |
+            test-results/**/*-sculpture.png
+            test-results/**/*-failed-*.png
+            test-results/**/trace.zip
+            test-results/**/error-context.md
+          if-no-files-found: warn
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:
