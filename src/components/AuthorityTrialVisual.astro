@@ -1,4 +1,5 @@
 ---
+import KnowledgeFocus from './KnowledgeFocus.astro';
 import type {Trial,TrialKind} from '../engine/authority-trials';
 interface Props {kind:TrialKind;trial:Trial;prefix:string}
 const {kind,trial:t,prefix}=Astro.props;
@@ -63,6 +64,7 @@ const edge=(on:boolean)=>on?'engineering-edge is-active':'engineering-edge';
       <text x="306" y="85" font-size="18" text-anchor="middle" fill="white">{t.values[1]}</text>
       <text x="306" y="109" font-size="14" text-anchor="middle" fill={light}>{t.values[2]}</text>
     </g>
+    {t.accepted?<KnowledgeFocus target="authority-record" x={306} y={86} width={80} height={104}/>:<KnowledgeFocus target={t.flow[0]?'lease-check':'version-check'} x={180} y={t.flow[0]?112:60} width={128} height={46} warning/>}
     <text x="180" y="158" text-anchor="middle" font-size="12" data-reading-label fill={light}>{t.accepted?'原子提交 · 新权威':'不提交 · 原记录不变'}</text>
   </>:kind==='lease'?<>
     <g fill="none" stroke={muted}><ellipse cx="180" cy="83" rx="143" ry="55"/><path d="M40 83H320" stroke-dasharray="2 4"/></g>

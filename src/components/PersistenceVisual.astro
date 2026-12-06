@@ -1,4 +1,5 @@
 ---
+import KnowledgeFocus from './KnowledgeFocus.astro';
 import type {persistenceTrials,PersistenceKind} from '../engine/persistence-causality';
 interface Props {kind:PersistenceKind;trial:typeof persistenceTrials[PersistenceKind][number];prefix:string}
 const {kind,trial:t,prefix}=Astro.props;
@@ -77,6 +78,7 @@ const discarded=kind==='checkpoint'&&['before','crash','wrong'].includes(t.id);
     {t.id==='proof'&&<g data-ledger-reconciliation="proof" stroke={light} fill="none"><path d="M132 112Q180 138 222 112" stroke-dasharray="2 4"/><text x="180" y="135" stroke="none" fill={light} font-size="11" text-anchor="middle">可信核对</text></g>}
     <path data-ledger-confirmed={String(t.flow[1])} d="M275 138Q180 186 87 137" stroke={t.flow[1]?light:dim} stroke-dasharray={t.flow[1]?undefined:"3 5"} fill="none" stroke-width="1.6"/>
     {t.flow[1]&&<path d="M96 137H87l5 8" stroke={light} fill="none" stroke-width="1.6"/>}
+    {Number(t.values[2])>0?<KnowledgeFocus target="duplicate-effect" x={275} y={90} width={126} height={106} warning/>:<KnowledgeFocus target={t.flow[1]?'durable-confirmation':'unresolved-ledger'} x={87} y={89} width={106} height={108} warning={!t.flow[1]}/>}
     <text x="180" y="178" text-anchor="middle" font-size="12" data-reading-label fill={t.flow[1]?light:warn}>{t.flow[1]?'持久确认':'权威证据不足'} · 重试 {t.values[2]}</text>
   </>}
   <text x="180" y="201" text-anchor="middle" font-size="12" fill={light}>{t.result}</text>

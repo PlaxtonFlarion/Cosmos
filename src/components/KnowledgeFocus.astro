@@ -1,0 +1,8 @@
+---
+interface Props {target:string;x:number;y:number;width:number;height:number;warning?:boolean}
+const {target,x,y,width,height,warning=false}=Astro.props;
+const w=width/2,h=height/2,k=7;
+// 四角校准框标识当前案例的决定性证据，不改变主体几何、事实或动画时钟。
+const d=`M${-w+k} ${-h}H${-w}v${k} M${w-k} ${-h}H${w}v${k} M${-w} ${h-k}V${h}h${k} M${w-k} ${h}H${w}v${-k}`;
+---
+<path data-knowledge-focus={target} data-focus-warning={String(warning)} aria-hidden="true" pointer-events="none" transform={`translate(${x} ${y})`} d={d} fill="none" stroke={warning?'#eac09a':'#bdd5f5'} stroke-width="1.4" stroke-linecap="round"/>

@@ -23,6 +23,10 @@ for(const reducedMotion of ['reduce','no-preference']){
           await expect(panel.getByRole('img')).toBeVisible();
           const svg=panel.locator('svg');
           if(kind==='cas'){
+            const focus=svg.locator('[data-knowledge-focus]');
+            await expect(focus).toHaveCount(1);
+            await expect(focus).toHaveAttribute('data-knowledge-focus',trial.accepted?'authority-record':trial.flow[0]?'lease-check':'version-check');
+            await expect(focus).toHaveAttribute('data-focus-warning',String(!trial.accepted));
             await expect(svg.locator('[data-cas-version-check]')).toHaveAttribute('data-cas-version-check',trial.flow[0]?'match':'mismatch');
             await expect(svg.locator('[data-cas-lease-check]')).toHaveAttribute('data-cas-lease-check',!trial.flow[0]?'skipped':trial.accepted?'expired':'held');
             await expect(svg.locator('[data-cas-commit]')).toHaveAttribute('data-cas-commit',String(trial.accepted));

@@ -39,6 +39,10 @@ test.describe('持久性与因果秩序原生实验',()=>{
         await expect(svg.locator('[data-receipt-state]')).toHaveAttribute('data-receipt-state',t.values[1]);
       }
       if(kind==='effect-ledger'){
+        const focus=svg.locator('[data-knowledge-focus]'),retry=Number(t.values[2])>0;
+        await expect(focus).toHaveCount(1);
+        await expect(focus).toHaveAttribute('data-knowledge-focus',retry?'duplicate-effect':t.flow[1]?'durable-confirmation':'unresolved-ledger');
+        await expect(focus).toHaveAttribute('data-focus-warning',String(retry||!t.flow[1]));
         await expect(svg.locator('[data-ledger-history]')).toHaveAttribute('data-ledger-history',String(t.flow[0]));
         await expect(svg.locator('[data-effect-particle]')).toHaveCount(Number(t.values[1]));
         await expect(svg.locator('[data-ledger-retry]')).toHaveCount(Number(t.values[2])>0?1:0);

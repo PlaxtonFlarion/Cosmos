@@ -19,6 +19,10 @@ test.describe('鲜活知识场景统一契约',()=>{
       if(kind==='intent-identity'){
         const svg=panel.locator('[data-genesis-visual]');
         const route=['create','reuse','conflict'][i];
+        const focus=svg.locator('[data-knowledge-focus]');
+        await expect(focus).toHaveCount(1);
+        await expect(focus).toHaveAttribute('data-knowledge-focus',route==='conflict'?'identity-check':'durable-record');
+        await expect(focus).toHaveAttribute('data-focus-warning',String(route==='conflict'));
         await expect(svg.locator('[data-identity-route]')).toHaveCount(1);
         await expect(svg.locator('[data-identity-route]')).toHaveAttribute('data-identity-route',route);
         await expect(svg.locator('[data-identity-request]')).toHaveAttribute('data-identity-request',i===2?'B':'A');
