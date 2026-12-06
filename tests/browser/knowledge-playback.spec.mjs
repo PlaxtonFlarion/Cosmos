@@ -19,7 +19,8 @@ test('主动电影播放、暂停、手动接管、终点停留及重播',async(
     await expect(root.locator('[data-phase-frame]:visible [data-phase-facts]')).toHaveText(frames[0].facts);
     await play.click();const paused=await slider.inputValue();
     await page.clock.runFor(1000);await expect(slider).toHaveValue(paused);
-    await play.click();await slider.fill('0.75');await expect(play).toHaveText('播放');
+    await play.click();await slider.dispatchEvent('pointerdown');await expect(play).toHaveText('播放');
+    await slider.fill('0.75');await expect(play).toHaveText('播放');
     await page.clock.runFor(300);await expect(slider).toHaveValue('0.75');
     await play.click();await page.clock.runFor(directorDuration(directorTrack(kind))+1000);
     await expect(slider).toHaveValue(String(frames.length-1));await expect(play).toHaveText('播放');

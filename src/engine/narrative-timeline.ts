@@ -1,6 +1,5 @@
-import {createPageLifetime} from './page-lifetime.ts';
 import {incomingPhase,syncScaleLinks} from './scale-journey';
-import { createNarrativePlayback } from './narrative-playback';
+import {mountNarrativePlayer} from './narrative-playback';
 
 import {setSceneAttribute} from './scene-bindings.ts';
 export {setSceneAttribute} from './scene-bindings.ts';
@@ -35,27 +34,7 @@ export function mountNarrativeTimeline(root: HTMLElement, segments: number, draw
     if (progressLabel.textContent !== percent) progressLabel.textContent = percent;
     setSceneAttribute(slider, 'aria-valuetext', name + ' · ' + percent);
   };
-  const player = createNarrativePlayback({
-    request: callback => window.requestAnimationFrame(callback),
-    cancel: id => window.cancelAnimationFrame(id),
-    render,
-    onPlaying: playing => { button.textContent = playing ? '暂停' : '播放'; },
-  });
-  let visible = false;
-  const lifetime=createPageLifetime(()=>reconcile(),()=>reconcile());
-  const {signal}=lifetime;
-  const eligible=()=>visible&&lifetime.active()&&!motion.matches;
-  const reconcile=()=>{
-    const allowed=eligible();
-    if(!allowed)player.pause();
-    button.disabled=!allowed;
-  };
-  const observer = typeof IntersectionObserver === 'function'
-    ? new IntersectionObserver(entries => {
-        const entry = entries.find(item => item.target === root);
-        if (entry) { visible = entry.isIntersecting; reconcile(); }
-      })
-    : undefined;
+  const {player,signal}=mountNarrativePlayer(root,button,motion,render);
   const seek = () => {
     const value = motion.matches ? Math.round(slider.valueAsNumber / keyframeStep) * keyframeStep : slider.valueAsNumber;
     player.seek(value / max);
@@ -63,18 +42,11 @@ export function mountNarrativeTimeline(root: HTMLElement, segments: number, draw
   const syncMotion = () => {
     slider.step = motion.matches ? String(keyframeStep) : '1';
     seek();
-    reconcile();
   };
   // 仅主动点击启动播放；挂起或离屏后不自行恢复。
   if(requested!==undefined)slider.value=String(Math.round(requested*max));
   syncMotion();
   slider.addEventListener('input',()=>{handoff=true;seek();},{signal});
-  button.addEventListener('click', () => {
-    if (player.isPlaying()) player.pause();
-    else if (eligible()) player.play();
-  }, { signal });
   motion.addEventListener('change', syncMotion, { signal });
-  signal.addEventListener('abort',()=>observer?.disconnect(),{once:true});
   root.hidden = false;
-  observer?.observe(root);
 }
