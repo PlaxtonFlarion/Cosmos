@@ -338,3 +338,40 @@ test('Horizon 六星域印记具有独立局部像素证据并保留正文与地
   // 保留真实绘制证据供人工审查，不将像素变化等同于艺术验收。
   await page.locator('.hero').screenshot({path:test.info().outputPath('horizon-signatures-sculpture.png')});
 });
+
+test('Horizon 多层散射只增强天幕低空，远空和地面不受影响', async ({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.addInitScript(()=>{
+    const original=WebGL2RenderingContext.prototype.drawElements;
+    WebGL2RenderingContext.prototype.drawElements=function(...args){
+      if(this.canvas.id!=='horizon-sky'||window.horizonAtmosphereEvidence)return original.apply(this,args);
+      const w=this.drawingBufferWidth,h=this.drawingBufferHeight;
+      if(w<100||h<100)return original.apply(this,args);
+      const program=this.getParameter(this.CURRENT_PROGRAM);
+      const loc=this.getUniformLocation(program,'uAtmosphere');
+      if(!loc)return original.apply(this,args);
+      const previous=this.getUniform(program,loc);
+      const cover=Math.max(w/1440,h/900), edge=157.5*cover;
+      const samples=[.035,.085,-.045].map(a=>Math.floor(edge+a*900*cover));
+      samples.push(h-5);
+      const capture=()=>samples.map(y=>{
+        const data=new Uint8Array(12*4);
+        this.readPixels(Math.floor(w/2)-6,Math.max(0,Math.min(h-1,y)),12,1,this.RGBA,this.UNSIGNED_BYTE,data);
+        return data;
+      });
+      this.uniform1f(loc,0);original.apply(this,args);const before=capture();
+      this.uniform1f(loc,1);original.apply(this,args);const after=capture();
+      window.horizonAtmosphereEvidence=before.map((a,i)=>a.reduce((n,v,k)=>n+Number(v!==after[i][k]),0));
+      this.uniform1f(loc,previous);
+      return original.apply(this,args);
+    };
+  });
+  await page.goto('/');
+  await expect(page.locator('#horizon-sky')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>window.horizonAtmosphereEvidence?.length??0)).toBe(4);
+  const evidence=await page.evaluate(()=>window.horizonAtmosphereEvidence);
+  expect(evidence[0]).toBeGreaterThan(0);
+  expect(evidence[1]).toBeGreaterThan(0);
+  expect(evidence.slice(2)).toEqual([0,0]);
+  await page.locator('.hero').screenshot({path:test.info().outputPath('horizon-radiance-sculpture.png')});
+});

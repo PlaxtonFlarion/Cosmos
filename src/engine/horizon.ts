@@ -24,7 +24,7 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
   const scene = new Scene();
   const camera = new OrthographicCamera(-1,1,1,-1,0,2);
   camera.position.z = 1;
-  const uniforms = {uSize:{value:new Vector2(1,1)},uTime:{value:0},uLook:{value:new Vector2()},uReveal:{value:0},uFocus:{value:0},uDetail:{value:quality.detail},uTrace:{value:new Vector3()},uLens:{value:1},uSignature:{value:1}};
+  const uniforms = {uSize:{value:new Vector2(1,1)},uTime:{value:0},uLook:{value:new Vector2()},uReveal:{value:0},uFocus:{value:0},uDetail:{value:quality.detail},uTrace:{value:new Vector3()},uLens:{value:1},uSignature:{value:1},uAtmosphere:{value:1}};
   const geometry = new PlaneGeometry(2,2);
   const material = new ShaderMaterial({uniforms,vertexShader:'void main(){gl_Position=vec4(position,1.);}',fragmentShader:horizonFragmentShader,depthTest:false,depthWrite:false});
   scene.add(new Mesh(geometry,material));

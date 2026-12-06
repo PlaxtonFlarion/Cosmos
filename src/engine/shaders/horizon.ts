@@ -10,6 +10,7 @@ uniform float uDetail;
 uniform vec3 uTrace;
 uniform float uLens;
 uniform float uSignature;
+uniform float uAtmosphere;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+vec2(13.1,7.7);a*=.5;}return v;}
@@ -142,6 +143,30 @@ vec2 gravityBend(vec2 delta,float strength){
   float envelope=1.-smoothstep(.035,.18,r);
   return delta*(.022*strength*envelope/(r+.035));
 }
+// 地平线光境是解析式艺术散射；距离使用参考画布尺度，不随绘制缓冲区缩放。
+vec3 horizonRadiance(float altitude,float horizontal,float detail){
+  float h=max(0.,altitude);
+  float skyOnly=smoothstep(0.,.005,h)*(1.-smoothstep(.12,.24,h));
+  float center=exp(-horizontal*horizontal*5.);
+  float arrival=.38+.62*reveal(.1,2.8,0.);
+  // 广域冷色散射、低空暖色气溶胶和贴近地平线的微细光层。
+  float blue=exp(-h*16.)*(.35+.65*center);
+  float amber=exp(-h*42.)*center;
+  float layer=exp(-h*120.)*(.55+.45*center);
+  float breath=.97+.03*cos(uTime*.09+horizontal*1.8);
+  vec3 scatter=vec3(.035,.075,.14)*blue
+    +vec3(.15,.073,.029)*amber
+    +vec3(.10,.09,.075)*layer*(.65+.35*detail);
+  return scatter*skyOnly*arrival*breath*uAtmosphere;
+}
+// 高亮压缩保持 RGB 比例，避免星芒叠加时逐通道截断造成色偏。
+vec3 opticalShoulder(vec3 color){
+  color=max(color,0.);
+  float peak=max(color.r,max(color.g,color.b));
+  float excess=max(0.,peak-.82);
+  float mapped=.82+excess/(1.+excess/.18);
+  return color*(peak>.82?mapped/peak:1.);
+}
 void main(){
   vec2 uv=gl_FragCoord.xy/uSize;float aspect=uSize.x/uSize.y;
   vec2 p=(uv-vec2(.5,.5))*vec2(aspect,1.);
@@ -164,6 +189,8 @@ void main(){
   float horizontal=p.x*.9;
   float glow=exp(-horizontal*horizontal*6.-height*height*95.);
   color+=vec3(.28,.17,.11)*glow;
+  // 原地平线轮廓和暖色基底不变，新增光层仅在天幕侧显现。
+  color+=horizonRadiance(height*uSize.y/(900.*cover),horizontal,detail);
   // 星云沿静态素材的斜向光带展开，保持参考画布裁切一致。
   vec2 ref=vec2((x-.5)*1.6,uv.y*uSize.y/(900.*cover)-.5);
   vec2 q=ref-vec2(.28,.233)+uLook*.014+bend*.32;
@@ -242,6 +269,6 @@ void main(){
   color+=vec3(.28,.22,.18)*exp(-abs(height)*600.)*.6;
   // 宽屏边缘仍保留暗部层次，避免二次渐晕变成负数。
   color*=1.-.18*min(dot(p,p),2.);
-  gl_FragColor=vec4(max(color,0.),1.);
+  gl_FragColor=vec4(opticalShoulder(color),1.);
 }
 `;
