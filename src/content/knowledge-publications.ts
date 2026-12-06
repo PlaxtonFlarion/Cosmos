@@ -11,7 +11,28 @@ export const genesisChapters=[
   {id:'durable-queue',signature:'DURABLE QUEUE',question:'已排队的任务怎样穿过进程重启？',insight:'持久队列保存顺序和命令身份；重启后从持久事实恢复队列。启动队首与占用执行门须原子完成，不能因重复唤醒多启动一轮。',boundary:'本例采用单会话 FIFO；生产系统仍需公平性、取消、容量限制及失败恢复策略。'},
 ] as const;
 export type GenesisId=typeof genesisChapters[number]['id'];
-export function publishedChapters(world:ProductSlug){return world==='appserver'?genesisChapters:[];}
+export const dynamicsChapters=[
+  {id:'input-interrupt',signature:'CONTROL SIGNAL',question:'中断命令怎样避免影响下一轮？',insight:'输入和中断必须绑定稳定身份及目标轮次。重复控制命令返回原记录；旧目标不应被重定向到当前轮次。',boundary:'本例区分命令接受、终态确认和观察连接，不模拟实际网络协议。'},
+  {id:'worker-scheduling',signature:'WORKER ORBITS',question:'如何在有限 Worker 中保持会话执行不变量？',insight:'不同会话可以并行，同一会话仍受执行门约束；分配 Worker 与领取队首作为同一次教学转换。',boundary:'本例两名 Worker、两个会话，不模拟生产抢占、公平性或故障租约。'},
+  {id:'cas',signature:'VERSION COLLISION',question:'两个执行者读到同一版本时谁能修改权威？',insight:'CAS 将版本比较与更新视为一个原子操作；失败必须重新读取，而非覆盖更新。',boundary:'CAS 保护本地权威记录，不直接保护外部效果。'},
+  {id:'lease',signature:'TIME OF AUTHORITY',question:'租约到期后旧执行者还能续约吗？',insight:'续约必须匹配当前所有者、令牌及版本，且在有效期内完成；到期后重新竞争产生新令牌。',boundary:'逻辑时间示例不模拟实际时钟误差，租约本身不能停止外部旧请求。'},
+  {id:'fencing',signature:'RESOURCE BARRIER',question:'资源端何时可以拒绝旧令牌？',insight:'接收端原子维护已见最高令牌；新令牌被观察后拒绝更旧的写入。同令牌重复请求仍需幂等机制。',boundary:'若资源未观察到新令牌，旧写入仍可能被接受；不承诺跨系统 exactly-once。'},
+] as const;
+export const appserverPublications=[...genesisChapters,...dynamicsChapters] as const;
+export function publishedChapters(world:ProductSlug){return world==='appserver'?appserverPublications:[];}
+const domains={
+  'system-boundaries':'genesis','domain-model':'genesis','intent-identity':'genesis',
+  'durable-turn':'lifecycle','state-machine':'lifecycle','terminal-gate':'lifecycle',
+  'durable-queue':'orchestration','input-interrupt':'orchestration','worker-scheduling':'orchestration',
+  cas:'authority',lease:'authority',fencing:'authority',
+} as const satisfies Record<typeof appserverPublications[number]['id'],string>;
+export function publishedDomain(world:ProductSlug,id:string){
+  return world==='appserver'&&Object.hasOwn(domains,id)?domains[id as keyof typeof domains]:undefined;
+}
+export function publishedDomainRoutes(){
+  return [...new Set(Object.values(domains))].map(domain=>({world:'appserver' as const,domain,href:'/microcosm/appserver/knowledge/'+domain+'/'}));
+}
 export function publishedChapterHref(world:ProductSlug,id:string){
-  return publishedChapters(world).some(c=>c.id===id)?'/microcosm/'+world+'/#chapter-'+id:undefined;
+  const domain=publishedDomain(world,id);
+  return domain?'/microcosm/'+world+'/knowledge/'+domain+'/#chapter-'+id:undefined;
 }

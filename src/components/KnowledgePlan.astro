@@ -19,7 +19,7 @@ const name=(slug:Universe['slug'])=>universes.find(u=>u.slug===slug)!.name;
   {domains.map(([id,title,chapters])=><details data-knowledge-domain={id}>
     <summary style="padding:12px 0;min-height:44px">{title} · {chapters.length} 章</summary>
     <ul>
-      {chapters.map(([chapter,title,seed])=><li data-planned-chapter={chapter}>{title} · {publishedChapterHref(world,chapter)?<a class="action" href={publishedChapterHref(world,chapter)} data-plan-published-link>探索独立章节 ↗</a>:seed?<a class="action" href={knowledgeHref(world,seed)} data-plan-seed={seed}>已有联合导读 ↗</a>:<span>待建设</span>}</li>)}
+      {chapters.map(([chapter,title,seed])=><li id={publishedChapterHref(world,chapter)?'chapter-'+chapter:undefined} data-planned-chapter={chapter}>{title} · {publishedChapterHref(world,chapter)?<a class="action" href={publishedChapterHref(world,chapter)} data-plan-published-link>探索独立章节 ↗</a>:seed?<a class="action" href={knowledgeHref(world,seed)} data-plan-seed={seed}>已有联合导读 ↗</a>:<span>待建设</span>}</li>)}
     </ul>
   </details>)}
   <h3>跨世界知识关联</h3>

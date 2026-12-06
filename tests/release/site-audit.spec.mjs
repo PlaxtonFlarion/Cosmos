@@ -74,7 +74,10 @@ test.describe('无脚本发布降级', () => {
       if (route.startsWith('/macrocosm/') && route !== '/macrocosm/') {
         await expect(page.locator('.narrative-stages details[open] svg')).toBeVisible();
       }
-      if (route.startsWith('/microcosm/') && route !== '/microcosm/') {
+      if (route.includes('/knowledge/')) {
+        await expect(page.getByRole('navigation',{name:'领域知识章节'})).toBeVisible();
+        await expect(page.locator('[data-published-chapter]').first()).toBeVisible();
+      }else if (route.startsWith('/microcosm/') && route !== '/microcosm/') {
         await expect(page.getByRole('navigation', { name: '技术目录' })).toBeVisible();
       }
     }

@@ -1,21 +1,20 @@
 ---
-import { genesisChapters } from '../content/knowledge-publications';
+import { genesisChapters,publishedDomain } from '../content/knowledge-publications';
 import { genesisScenes,phaseLabels } from '../engine/genesis-order';
 import { getPlanChapter } from '../content/knowledge-plan';
+interface Props {domain:string}
+const {domain}=Astro.props;
 ---
-<section data-genesis-order aria-labelledby="genesis-order-title">
-  <p class="eyebrow">GENESIS OF ORDER / 07 EXPLORATIONS</p>
-  <h3 id="genesis-order-title">秩序创生 · 独立知识章节</h3>
-  <p class="notice">以下为确定性教学实验，不调用真实服务。展开场景比较不同操作及其持久事实。</p>
-  {genesisChapters.map(chapter=>{
+<section data-genesis-order>
+  {genesisChapters.filter(c=>publishedDomain('appserver',c.id)===domain).map(chapter=>{
     const planned=getPlanChapter(['appserver',chapter.id]);
     const cases=genesisScenes[chapter.id];
     return <article id={'chapter-'+chapter.id} data-published-chapter={chapter.id}>
-      <h4><span class="eyebrow">{chapter.signature}</span> · {planned.title}</h4>
+      <h2>{planned.title}</h2><p class="eyebrow">{chapter.signature}</p>
       <p><strong>{chapter.question}</strong> {chapter.insight}</p>
       <div class="engineering-stage">
         {cases.map((c,i)=><details name={'genesis-'+chapter.id} data-genesis-case={i} open={i===0}>
-          <summary>{c.title}</summary>
+          <summary style="padding:12px 0;min-height:44px;cursor:pointer">{c.title}</summary>
           <svg viewBox="0 0 320 108" width="100%" role="img" aria-label={'执行门 '+(c.state.gate??'空闲')+'；队列 '+(c.state.queue.join('、')||'空')+'；观察 '+(c.state.connected?'连接':'断开')+'；'+c.outcome}>
             {chapter.id==='system-boundaries'?<>
               <g fill="none" stroke="#9db9e8" stroke-opacity=".5"><ellipse cx="160" cy="54" rx="143" ry="42"/><path d="M77 54H137M183 54H243"/></g>
@@ -45,8 +44,8 @@ import { getPlanChapter } from '../content/knowledge-plan';
           <p class="engineering-notice">观察连接：{c.state.connected?'已连接':'已断开'}。{chapter.boundary}</p>
         </details>)}
       </div>
-      {planned.seed&&<p><a class="action" href={'#knowledge-'+planned.seed}>深入已有联合实验 ↗</a></p>}
-      <p><a class="action" href="#knowledge-plan">返回知识星图 ↗</a></p>
+      {planned.seed&&<p><a class="action" href={'/microcosm/appserver/#knowledge-'+planned.seed}>深入已有联合实验 ↗</a></p>}
+      <p><a class="action" href="/microcosm/appserver/#knowledge-plan">返回知识星图 ↗</a></p>
     </article>;
   })}
 </section>

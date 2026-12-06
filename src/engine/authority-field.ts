@@ -14,6 +14,11 @@ export function acquire(current:Authority,worker:Worker,expected:number,now:numb
   const authority:Authority={owner:worker,version:current.version+1,token:current.token+1,expires:now+3};
   return {authority,grant:{worker,token:authority.token},reason:'granted' as const};
 }
+/** 续约不更换执行身份；拒绝过期或不匹配的权威记录。 */
+export function renew(current:Authority,grant:Grant,expected:number,now:number){
+  if(expected!==current.version||current.owner!==grant.worker||current.token!==grant.token||now>=current.expires)return {authority:current,renewed:false};
+  return {authority:{...current,version:current.version+1,expires:now+3},renewed:true};
+}
 export function writeResource(current:Receiver,grant:Grant,fenced:boolean):Receiver{
   if(fenced&&grant.token<current.highest)return {...current,rejected:current.rejected+1};
   return {highest:Math.max(current.highest,grant.token),value:grant.worker,accepted:current.accepted+1,rejected:current.rejected};

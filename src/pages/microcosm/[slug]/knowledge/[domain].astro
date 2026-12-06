@@ -1,0 +1,36 @@
+---
+import Base from '../../../../layouts/Base.astro';
+import GenesisOrder from '../../../../components/GenesisOrder.astro';
+import AuthorityDynamics from '../../../../components/AuthorityDynamics.astro';
+import {publishedDomainRoutes,publishedChapters,publishedDomain,publishedChapterHref} from '../../../../content/knowledge-publications';
+import {getDomains,getPlanChapter} from '../../../../content/knowledge-plan';
+import {universes} from '../../../../content/universes';
+import '../../../../styles/engineering.css';
+export function getStaticPaths(){
+  return publishedDomainRoutes().map(({world,domain})=>({params:{slug:world,domain},props:{world,domain}}));
+}
+const {world,domain}=Astro.props;
+const universe=universes.find(u=>u.slug===world)!;
+const title=getDomains(world).find(d=>d[0]===domain)![1];
+const chapters=publishedChapters(world).filter(c=>publishedDomain(world,c.id)===domain);
+---
+<Base title={universe.name+' · '+title+' · Cosmos'} active="micro">
+  <div class="detail" style={`--chapter:${universe.color}`}>
+    <section class="section">
+      <header class="page-head">
+        <p class="eyebrow">LIVING KNOWLEDGE / {universe.name}</p>
+        <h1>{title}</h1>
+        <p class="notice">原创合成工程实验，不连接真实服务。每个案例的图形与证据由确定性模型生成。</p>
+        <a class="action" href={'/microcosm/'+world+'/#knowledge-plan'}>返回知识星图 ↗</a>
+      </header>
+      <nav aria-label="领域知识章节" class="engineering-transport">
+        {chapters.map(c=><a class="action" href={publishedChapterHref(world,c.id)}>{getPlanChapter([world,c.id]).title}</a>)}
+      </nav>
+      <GenesisOrder domain={domain}/>
+      <AuthorityDynamics domain={domain}/>
+      <nav aria-label="知识领域" class="engineering-transport">
+        {publishedDomainRoutes().filter(r=>r.world===world&&r.domain!==domain).map(r=><a class="action" href={r.href}>{getDomains(world).find(d=>d[0]===r.domain)![1]} ↗</a>)}
+      </nav>
+    </section>
+  </div>
+</Base>

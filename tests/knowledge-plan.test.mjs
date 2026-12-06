@@ -48,15 +48,15 @@ test('独立发布优先于联合导读，规划节点与发布章节一一对�
   const {publishedChapters,publishedChapterHref}=await import('../src/content/knowledge-publications.ts');
   const {plannedChapterHref}=await import('../src/content/knowledge-plan.ts');
   const entries=publishedChapters('appserver');
-  assert.equal(entries.length,7);
-  assert.equal(new Set(entries.map(c=>c.id)).size,7);
+  assert.equal(entries.length,12);
+  assert.equal(new Set(entries.map(c=>c.id)).size,12);
   for(const c of entries){
     getPlanChapter(['appserver',c.id]);
     assert.equal(plannedChapterHref(['appserver',c.id]),publishedChapterHref('appserver',c.id));
     assert.ok(c.insight&&c.boundary&&c.question);
   }
-  assert.equal(planSummary('appserver').published,7);
+  assert.equal(planSummary('appserver').published,12);
   assert.equal(planSummary('aether').published,0);
-  assert.equal(plannedChapterHref(['appserver','lease']),knowledgeHref('appserver','authority'));
-  assert.equal(plannedChapterHref(['appserver','worker-scheduling']),undefined);
+  assert.equal(plannedChapterHref(['appserver','lease']),'/microcosm/appserver/knowledge/authority/#chapter-lease');
+  assert.equal(plannedChapterHref(['appserver','checkpoint']),undefined);
 });
