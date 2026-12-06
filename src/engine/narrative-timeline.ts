@@ -1,5 +1,5 @@
 import {incomingPhase,syncScaleLinks} from './scale-journey';
-import {mountNarrativePlayer} from './narrative-playback';
+import {mountNarrativePlayer} from './narrative-player';
 
 import {setSceneAttribute} from './scene-bindings.ts';
 export {setSceneAttribute} from './scene-bindings.ts';

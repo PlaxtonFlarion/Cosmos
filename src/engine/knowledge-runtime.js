@@ -1,5 +1,5 @@
-import {mountNarrativePlayer} from './narrative-playback.ts';
-import {directorDuration,directorPosition,directorElapsed} from './knowledge-director-clock.ts';
+import {mountNarrativePlayer} from './narrative-player.ts';
+import {directorDuration,directorPhase,directorElapsed} from './knowledge-director-clock.ts';
 
 /** 用户主动播放才申请帧；历史、摄影与光学继续使用同一 draw 入口。 */
 export function mountKnowledgeRuntime(){
@@ -17,9 +17,9 @@ function draw(){
 function select(e){if(b){b.setAttribute('aria-pressed','false');b.style.borderStyle='dashed';if(!e&&p.contains(document.activeElement))b.focus()}b=e;if(b){b.setAttribute('aria-pressed','true');b.style.borderStyle='solid'}draw()}
 const play=$('phase-play'),track=JSON.parse($('phase-frames').dataset.director),duration=directorDuration(track);
 const {player,signal}=mountNarrativePlayer(root,play,r,progress=>{
-  const {phase,index}=directorPosition(track,progress*duration);
+  const phase=directorPhase(track,progress*duration);
   // 原生滑块按百分之一量化，不得四舍五入越过下一历史边界。
-  const value=String(Math.min(index+.99,Math.round(phase*100)/100));
+  const value=String(Math.min(Math.floor(phase)+.99,Math.round(phase*100)/100));
   if(i.value!==value){i.value=value;draw()}
 },duration);
 function seek(value){

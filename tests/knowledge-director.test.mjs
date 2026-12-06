@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {knowledgeChronologies,chronologyChange} from '../src/engine/knowledge-continuum.ts';
+import {directorPhase} from '../src/engine/knowledge-director-clock.ts';
 import {directorTrack,directorDuration,directorPosition,directorElapsed} from '../src/engine/knowledge-director.ts';
 
 test('三条导演轨道与原始事件一一对应，停留和过渡连续且具有阅读节奏',()=>{
@@ -26,6 +27,7 @@ test('逐毫秒采样：停留、严格历史边界、单调相位与终点停�
     let previous=0;
     for(let ms=0;ms<=duration;ms++){
       const frame=directorPosition(track,ms),cue=track[frame.index];
+      assert.equal(directorPhase(track,ms),frame.phase);
       assert.ok(frame.phase>=previous);
       assert.equal(Math.floor(frame.phase),frame.index);
       assert.equal(frame.frameId,cue.frameId);
@@ -65,4 +67,16 @@ test('异常与越界输入安全收敛，单帧只停留，空轨道拒绝采�
   assert.equal(directorPosition(single,1000).finished,true);
   assert.throws(()=>directorPosition([],0),RangeError);
   assert.throws(()=>directorElapsed([],0),RangeError);
+});
+
+test('紧邻真实历史边界的电影相位不会提前切换，且无需分配证据对象',()=>{
+  for(const kind of Object.keys(knowledgeChronologies)){
+    const track=directorTrack(kind);
+    for(let i=1;i<track.length;i++){
+      const edge=track[i].start;
+      assert.equal(Math.floor(directorPhase(track,edge-1e-9)),i-1);
+      assert.equal(directorPhase(track,edge),i);
+      assert.equal(Math.floor(directorPhase(track,edge+1e-9)),i);
+    }
+  }
 });

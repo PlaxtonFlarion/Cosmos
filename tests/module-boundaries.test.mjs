@@ -11,14 +11,14 @@ const nameOf = file => relative(root, file).split(sep).join('/');
 function filesIn(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const file = resolve(dir, entry.name);
-    return entry.isDirectory() ? filesIn(file) : entry.name.endsWith('.ts') ? [file] : [];
+    return entry.isDirectory() ? filesIn(file) : /\.(?:ts|js)$/.test(entry.name) ? [file] : [];
   });
 }
 
 // 仅约束当前真实存在的内容与渲染模块，不提前创造通用场景层。
 function layer(name) {
   if (name.startsWith('content/')) return 'content';
-  if (name.startsWith('engine/shaders/') || ['engine/render-policy.ts', 'engine/gravity-field.ts', 'engine/light-field.ts', 'engine/narrative-playback.ts', 'engine/time-field.ts', 'engine/space-field.ts', 'engine/narrative-progress.ts', 'engine/narrative-keyframes.ts', 'engine/mind-field.ts', 'engine/connection-field.ts', 'engine/micro-labs.ts', 'engine/brand-geometry.ts', 'engine/vertex-packing.ts', 'engine/brand-art.ts', 'engine/brand-morph.ts', 'engine/brand-fusion-model.ts', 'engine/brand-trails.ts', 'engine/brand-kinetics.ts', 'engine/brand-life.ts', 'engine/brand-deform.ts', 'engine/brand-generative.ts', 'engine/brand-choreography.ts', 'engine/brand-world.ts', 'engine/genesis-world.ts', 'engine/genesis-structure.ts', 'engine/eternity-surface.ts', 'engine/genesis-composition.ts', 'engine/dimension-field.ts', 'engine/dimension-energy.ts', 'engine/dimension-lens.ts', 'engine/traversal-camera.ts', 'engine/radiance.ts', 'engine/brand-timeline.ts', 'engine/voyage-continuum.ts', 'engine/voyage-continuum-model.ts', 'engine/voyage-miniatures.ts', 'engine/voyage-director.ts', 'engine/brand-cache.ts', 'engine/render-resources.ts', 'engine/brand-inspection.ts', 'engine/gesture-motion.ts', 'engine/atlas-space.ts', 'engine/knowledge-continuum.ts', 'engine/genesis-order.ts', 'engine/authority-trials.ts', 'engine/authority-dynamics.ts', 'engine/authority-field.ts', 'engine/persistence-causality.ts', 'engine/effect-ledger.ts', 'engine/reconstruction.ts', 'engine/continuum-eternity.ts', 'engine/engineering-model.ts', 'engine/engineering-topology.ts', 'engine/engineering-observation.ts', 'engine/chapter-motion-model.ts'].includes(name)) return 'pure';
+  if (name.startsWith('engine/shaders/') || ['engine/render-policy.ts', 'engine/gravity-field.ts', 'engine/light-field.ts', 'engine/narrative-playback.ts', 'engine/time-field.ts', 'engine/space-field.ts', 'engine/narrative-progress.ts', 'engine/narrative-keyframes.ts', 'engine/mind-field.ts', 'engine/connection-field.ts', 'engine/micro-labs.ts', 'engine/brand-geometry.ts', 'engine/vertex-packing.ts', 'engine/brand-art.ts', 'engine/brand-morph.ts', 'engine/brand-fusion-model.ts', 'engine/brand-trails.ts', 'engine/brand-kinetics.ts', 'engine/brand-life.ts', 'engine/brand-deform.ts', 'engine/brand-generative.ts', 'engine/brand-choreography.ts', 'engine/brand-world.ts', 'engine/genesis-world.ts', 'engine/genesis-structure.ts', 'engine/eternity-surface.ts', 'engine/genesis-composition.ts', 'engine/dimension-field.ts', 'engine/dimension-energy.ts', 'engine/dimension-lens.ts', 'engine/traversal-camera.ts', 'engine/radiance.ts', 'engine/brand-timeline.ts', 'engine/voyage-continuum.ts', 'engine/voyage-continuum-model.ts', 'engine/voyage-miniatures.ts', 'engine/voyage-director.ts', 'engine/brand-cache.ts', 'engine/render-resources.ts', 'engine/brand-inspection.ts', 'engine/gesture-motion.ts', 'engine/atlas-space.ts', 'engine/knowledge-continuum.ts', 'engine/knowledge-spatial.ts', 'engine/knowledge-cinematic.ts', 'engine/knowledge-director.ts', 'engine/knowledge-director-clock.ts', 'engine/genesis-order.ts', 'engine/authority-trials.ts', 'engine/authority-dynamics.ts', 'engine/authority-field.ts', 'engine/persistence-causality.ts', 'engine/effect-ledger.ts', 'engine/reconstruction.ts', 'engine/continuum-eternity.ts', 'engine/engineering-model.ts', 'engine/engineering-topology.ts', 'engine/engineering-observation.ts', 'engine/chapter-motion-model.ts'].includes(name)) return 'pure';
   if (name.startsWith('engine/')) return 'engine';
   return 'other';
 }
@@ -120,6 +120,11 @@ test('依赖规则拒绝反向依赖、内容层 Three.js 和纯逻辑层渲染�
   assert.equal(allowed('engine/mind-field.ts', 'content/mind-stages.ts'), false);
   assert.equal(allowed('engine/time-field.ts', 'content/time-stages.ts'), false);
   assert.equal(allowed('engine/narrative-playback.ts', 'three'), false);
+  assert.equal(allowed('engine/narrative-playback.ts', 'engine/page-lifetime.ts'), false);
+  assert.equal(allowed('engine/narrative-player.ts', 'engine/narrative-playback.ts'), true);
+  assert.equal(allowed('engine/narrative-player.ts', 'engine/page-lifetime.ts'), true);
+  assert.equal(allowed('engine/knowledge-runtime.js', 'engine/narrative-player.ts'), true);
+  assert.equal(allowed('engine/knowledge-director-clock.ts', 'engine/narrative-player.ts'), false);
   assert.equal(allowed('engine/narrative-timeline.ts', 'engine/narrative-playback.ts'), true);
   assert.equal(allowed('engine/light-field.ts', 'content/light-stages.ts'), false);
   assert.equal(allowed('engine/gravity-field.ts', 'content/gravity-stages.ts'), false);
