@@ -1,5 +1,5 @@
 ---
-import { gravityKeyframes, gravityBackdrop, gravityDiskDust, gravityDiskTransform, gravityField, gravityFieldAt, type GravityFieldStage } from '../engine/gravity-field';
+import { gravityBackdrop, gravityDiskDust, gravityDiskTransform, gravityField, gravityFieldAt, type GravityFieldStage } from '../engine/gravity-field';
 
 interface Props {
   stage: GravityFieldStage;
@@ -12,7 +12,7 @@ const prefix = 'gravity-' + (timeline ? 'timeline' : stage) + (instance ? '-' + 
 const backdrop = gravityBackdrop().map(layer => layer.filter((_,i)=>instance!=='voyage'||i%5===0).map(({ x, y }) => `M${x} ${y}h.12`).join(' '));
 const dust = gravityDiskDust().filter((_,i)=>instance!=='voyage'||i%5===0).map(({ x, y }) => `M${x.toFixed(instance==='voyage'?2:4)} ${y.toFixed(instance==='voyage'?2:4)}h.001`).join(' ');
 ---
-<svg class="gravity-field" viewBox="0 0 480 240" aria-hidden="true" focusable="false" data-gravity-field={timeline ? undefined : stage} data-timeline-field={timeline ? '' : undefined} data-scene-keyframes={timeline ? JSON.stringify(gravityKeyframes) : undefined}>
+<svg class="gravity-field" viewBox="0 0 480 240" aria-hidden="true" focusable="false" data-gravity-field={timeline ? undefined : stage} data-timeline-field={timeline ? '' : undefined}>
   <defs>
     <radialGradient id={prefix + '-aura'}>
       <stop stop-color="#fff1d6" stop-opacity=".9"/>
