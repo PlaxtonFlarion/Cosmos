@@ -115,9 +115,14 @@ float traceSegment(vec2 uv,vec2 a,vec2 b,float progress,float aspect){
   float d=length(p-v*t);
   float aa=1./uSize.y;
   // 柔化前缘延伸至目标点，满相位时端点完整连接，不在星核前留下暗缝。
-  float head=(1.-smoothstep(progress,progress+.08,t))*smoothstep(0.,.08,progress);
+  float growth=min(1.,progress);
+  float head=(1.-smoothstep(growth,growth+.08,t))*smoothstep(0.,.08,growth);
   float line=1.-smoothstep(.2*aa,1.15*aa,d);
-  return head*(line+.15*exp(-d*d*36000.));
+  // 共鸣波沿既有光路传播，驻留及消隐阶段不再激发。
+  float offset=(t-progress)*7.;
+  float resonance=exp(-offset*offset)*sin(3.14159265*clamp(uTrace.y,0.,1.));
+  float halo=exp(-d*d*36000.);
+  return head*(line*(1.+.16*resonance)+halo*(.15+.12*resonance));
 }
 float constellation(vec2 uv,float aspect){
   // 隐藏期跳过全部光路求值；始终只有一个星座组活跃。
@@ -132,7 +137,7 @@ float constellation(vec2 uv,float aspect){
     b=beaconPosition(vec2(.79,.76),4.6);
     c=beaconPosition(vec2(.63,.86),3.4);
   }
-  float first=traceSegment(uv,a,b,min(1.,2.*uTrace.y),aspect);
+  float first=traceSegment(uv,a,b,2.*uTrace.y,aspect);
   float second=traceSegment(uv,b,c,max(0.,2.*uTrace.y-1.),aspect);
   return uTrace.z*max(first,second);
 }

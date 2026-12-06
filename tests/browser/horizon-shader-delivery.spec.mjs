@@ -57,7 +57,9 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
       const cases=[
         {time:0,reveal:0,look:[0,0],focus:0,detail:1,trace:[0,0,0],lens:.65,signature:.75},
         {time:2.6,reveal:2.6,look:[.42,-.31],focus:.8,detail:.75,trace:[0,0,0],lens:1,signature:1},
+        {time:7.5,reveal:5,look:[-.55,.22],focus:.7,detail:.45,trace:[0,.5,1],lens:1,signature:1},
         {time:10,reveal:5,look:[-.55,.22],focus:.7,detail:.45,trace:[0,1,1],lens:1,signature:1},
+        {time:25.5,reveal:5,look:[.3,.6],focus:.4,detail:1,trace:[1,.5,1],lens:1,signature:1},
         {time:28,reveal:5,look:[.3,.6],focus:.4,detail:1,trace:[1,1,.7],lens:1,signature:1},
       ];
       function draw(program,s){
