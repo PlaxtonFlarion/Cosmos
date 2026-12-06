@@ -26,7 +26,15 @@ export const persistenceChapters=[
   {id:'approval-lifecycle',signature:'AUTHORIZATION GATE',question:'一次批准能够被另一个调用或新载荷复用吗？',insight:'批准绑定调用身份、冻结载荷和当前审批版本；拒绝、过期或已消费的批准不能再次放行。',boundary:'授权消费在本地教学转换中原子完成，不等于外部执行成功。'},
   {id:'effect-ledger',signature:'CAUSAL LEDGER',question:'为什么未知结果必须保留未知？',insight:'核对可信效果证据后才能确认；若无证据，不可盲目重试。完成账本可以阻止后续重复调用，却不能撤销历史副作用。',boundary:'核对依赖接收端可提供的权威结果；盲重试分支假设接收端不去重，不承诺跨系统 exactly-once。'},
 ] as const;
-export const appserverPublications=[...genesisChapters,...dynamicsChapters,...persistenceChapters] as const;
+export const eternityChapters=[
+  {id:'event-replay',signature:'EVENT CONSTELLATION',question:'断线后怎样恢复观察而不重新执行？',insight:'按轮次身份和连续序号归约事件，忽略已应用事件；发现缺口时停止推进游标并补齐缺失事件。回放是观察，不触发工具效果。',boundary:'示例假定权威日志不可变且序号连续；生产还需处理日志保留、快照及冲突检测。'},
+  {id:'context-compaction',signature:'CONTEXT HORIZON',question:'上下文不足时，哪些信息必须保留？',insight:'先预留输出容量及必需指令、当前意图和未决操作证据，再考虑压缩历史。若必需信息仍超限，应停止请求而非静默丢弃。',boundary:'固定教学 token 预算，不调用 tokenizer 或模型；历史摘要质量需要独立验证。'},
+  {id:'provider-stream',signature:'STREAM INTERFERENCE',question:'断流后可以把另一次生成直接接在旧输出后吗？',insight:'每次生成拥有独立尝试身份。未公开输出且无外部效果时可在预算内重试；部分输出已公开时应明确中断，不盲目拼接新尝试。',boundary:'本例采用保守重试策略，不承诺所有 Provider 的续传语义。'},
+  {id:'failover',signature:'AUTHORITY REBIRTH',question:'新的执行者获得租约后是否可以立即重做外部调用？',insight:'接管先匹配权威版本与有效期，再恢复持久事实并核对未决效果；新令牌本身不证明旧执行者已经停止。',boundary:'复用合成 CAS 与恢复模型，可信未执行证据必须包含旧请求已静止的条件。'},
+  {id:'reconciliation',signature:'EVIDENCE HORIZON',question:'如何在相同本地记录与不同外部事实之间恢复秩序？',insight:'以权威证据决定保持未决、补齐确认或安全重试，而不是以超时推断失败。已完成记录不再执行。',boundary:'未执行证明与可信结果是教学输入，不模拟真实外部查询或可用性。'},
+  {id:'observability',signature:'OBSERVATION FIELD',question:'日志、指标和回执为何不能互相替代？',insight:'通过稳定关联身份与时间窗口核对证据，区分观察缺失、重复事件和实际效果。只有权威完成记录能证明对应的持久确认。',boundary:'本例展示观测覆盖与证据边界，不给出产品真实 SLO、吞吐或性能承诺。'},
+] as const;
+export const appserverPublications=[...genesisChapters,...dynamicsChapters,...persistenceChapters,...eternityChapters] as const;
 export function publishedChapters(world:ProductSlug){return world==='appserver'?appserverPublications:[];}
 const domains={
   'system-boundaries':'genesis','domain-model':'genesis','intent-identity':'genesis',
@@ -35,6 +43,8 @@ const domains={
   cas:'authority',lease:'authority',fencing:'authority',
   transaction:'persistence',checkpoint:'persistence',outbox:'persistence',
   'tool-lifecycle':'causality','approval-lifecycle':'causality','effect-ledger':'causality',
+  'event-replay':'continuum','context-compaction':'continuum','provider-stream':'continuum',
+  failover:'eternity',reconciliation:'eternity',observability:'eternity',
 } as const satisfies Record<typeof appserverPublications[number]['id'],string>;
 export function publishedDomain(world:ProductSlug,id:string){
   return world==='appserver'&&Object.hasOwn(domains,id)?domains[id as keyof typeof domains]:undefined;

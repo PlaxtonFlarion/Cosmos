@@ -2,6 +2,7 @@
 import Base from '../../../../layouts/Base.astro';
 import GenesisOrder from '../../../../components/GenesisOrder.astro';
 import PersistenceCausality from '../../../../components/PersistenceCausality.astro';
+import ContinuumEternity from '../../../../components/ContinuumEternity.astro';
 import AuthorityDynamics from '../../../../components/AuthorityDynamics.astro';
 import {publishedDomainRoutes,publishedChapters,publishedDomain,publishedChapterHref} from '../../../../content/knowledge-publications';
 import {getDomains,getPlanChapter} from '../../../../content/knowledge-plan';
@@ -30,6 +31,7 @@ const chapters=publishedChapters(world).filter(c=>publishedDomain(world,c.id)===
       <GenesisOrder domain={domain}/>
       <AuthorityDynamics domain={domain}/>
       <PersistenceCausality domain={domain}/>
+      <ContinuumEternity domain={domain}/>
       <nav aria-label="知识领域" class="engineering-transport">
         {publishedDomainRoutes().filter(r=>r.world===world&&r.domain!==domain).map(r=><a class="action" href={r.href}>{getDomains(world).find(d=>d[0]===r.domain)![1]} ↗</a>)}
       </nav>
