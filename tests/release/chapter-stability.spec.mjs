@@ -7,7 +7,7 @@ import {measureChapterLayout,layoutDifferences} from '../chapter-layout.mjs';
 for(const width of [320,760,761,1024]){
   test('世界切换坐标与往返导航 '+width,async({page},testInfo)=>{
     await page.setViewportSize({width,height:900});
-    const reference={},worlds=[],calibrationFields=new Set();
+    const reference={},worlds=[],calibrationFields=new Set(),ambientFields=new Set();
     const portalKeys=['.scale-mark','.scale-portal a.action'];
     const pick=layout=>Object.fromEntries(portalKeys.map(key=>[key,layout[key]]));
     const report=()=>writeFile(testInfo.outputPath('responsive-layout.json'),JSON.stringify({browser:testInfo.project.name,width,worlds},null,2));
@@ -17,6 +17,11 @@ for(const width of [320,760,761,1024]){
       await expect(prelude).toHaveAttribute('data-chapter-scale',mode);
       await page.evaluate(()=>document.fonts.ready);
       const geometry=await prelude.evaluate(measureChapterLayout);
+      const ambient=await prelude.locator('.scale-portal').evaluate(el=>getComputedStyle(el).backgroundImage);
+      if(mode==='macrocosm'){
+        expect.soft(ambient,slug+' 深空光晕').toContain('radial-gradient(');
+        ambientFields.add(ambient);
+      }else expect.soft(ambient,slug+' 微观门户保持纸色').toBe('none');
       const {rim,field}=await prelude.locator('.scale-orbit').evaluate(el=>{
         const style=getComputedStyle(el);
         return {rim:style.borderTopLeftRadius,field:style.backgroundImage};
@@ -33,7 +38,7 @@ for(const width of [320,760,761,1024]){
       });
       if(!reference[mode])reference[mode]=geometry;
       const differences=layoutDifferences(reference[mode],geometry);
-      worlds.push({mode,slug,geometry,bounds,differences,rim,field});
+      worlds.push({mode,slug,geometry,bounds,differences,rim,field,ambient});
       await report();
       expect.soft(bounds.overflow,mode+'/'+slug+' 横向溢出').toBeLessThanOrEqual(1);
       expect.soft(bounds.navOverlap,mode+'/'+slug+' 导航重叠').toBeLessThanOrEqual(1);
@@ -66,5 +71,6 @@ for(const width of [320,760,761,1024]){
     }
     expect(worlds).toHaveLength(12);
     expect(calibrationFields.size).toBe(6);
+    expect(ambientFields.size).toBe(6);
   });
 }

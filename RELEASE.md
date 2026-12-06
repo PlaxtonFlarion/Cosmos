@@ -72,6 +72,8 @@ World Atmosphere V.1 · Optical Identity：IV.2 [构建报告](https://github.co
 
 World Atmosphere V.2 · Material Depth：V.1 [实际预算](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47689116344/artifacts/16004227363) 30,595 / 148,874 / 12,261 / 23,997 B，普通及安全候选四项通过，CSS 仅余 27 B；发布审计与完整浏览器回归尚未完成。本轮在服务端 Symbol 组件生成阶段省略各符号未使用的 dark/core/beam 定义，保留实际引用 ID、路径和动画类。微观入口专用仪器合金色阶，宏观及原有其他标识保持原材质。新增全站 SVG 渐变引用完整性、无冗余及入口实际材质颜色断言，保持原坐标门禁，不增加 CSS 或运行时 JS。新构建、真实画面与回归待 CI。
 
+World Atmosphere V.3 · Ambient Fields：V.1 [发布证据](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47689116344/artifacts/16004711083) 18 份布局档案共 216 组合，差异、跨尺度与往返均无超限；审阅 24 张门户光学截图。V.2 [实测预算](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47689469981/artifacts/16003738367) 30,595 / 148,874 / 12,261 / 24,053 B，普通及安全候选四项通过；最大 HTML 较 V.1 增 56 B，不能以渐变数量减少代替实测传输收益。此轮宏观页底色世界墨色混合由 40% 降为 32%，将门户光晕集中于标识附近（26% 中心、58% 衰减边缘，复用 17% 世界 trace），增强深空背景与局部光晕对比。微观门户纸色、校准纹理及全部布局属性不变。增加四宽度三引擎实际六套宏观光晕唯一性与微观纸色隔离断言，原坐标门禁不变。V.2 发布审计、完整回归及 V.3 独立构建、人工对比度仍待验收。
+
 ## 自动化验收
 
 - [ ] 最新 main 完整 CI 通过（包含新发布审计任务）。
