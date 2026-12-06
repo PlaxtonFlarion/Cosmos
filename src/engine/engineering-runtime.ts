@@ -194,7 +194,7 @@ export function mountEngineering(root:HTMLElement){
   sandbox?.addEventListener('change',()=>syncSandbox(true),{signal});
   knobs.forEach(knob=>knob.addEventListener(knob instanceof HTMLSelectElement?'change':'input',()=>syncSandbox(true),{signal}));
   q('sandbox-defaults')?.addEventListener('click',()=>{
-    knobs.forEach((knob,i)=>knob.value=String(spec[i].initial));
+    knobs.forEach((knob,i)=>knob.value=String(defaults[i]));
     syncSandbox(true);
   },{signal});
   compare?.addEventListener('change',()=>{pause();render();},{signal});
