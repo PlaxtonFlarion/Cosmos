@@ -54,3 +54,27 @@ test('全域沙箱单次序列覆盖所有整数事件且历史快照独立',()=
     }
   }
 });
+
+test('Aether 等时 FIFO 压缩状态与显式任务队列逐事件等价',()=>{
+  // 独立队列参考实现：覆盖最多一次设备失效的教学边界，验证真实任务身份。
+  for(let capacity=1;capacity<=6;capacity++)for(let fault=0;fault<=11;fault++){
+    const failure=fault?fault+1:0,pending=Array.from({length:12},(_,i)=>i+1),running=[];
+    let done=0,retries=0;
+    for(let step=0;step<=12;step++){
+      let failed=0;
+      if(step){
+        for(const task of running.splice(0)){
+          if(step===failure&&!failed){failed=task;pending.unshift(task);retries++;}
+          else done++;
+        }
+        const available=capacity-(failure>0&&step>=failure&&step<=failure+1?1:0);
+        while(running.length<available&&pending.length)running.push(pending.shift());
+      }
+      const frame=engineeringFrame('aether','compare',step,[capacity,fault]);
+      assert.deepEqual(frame.nodes,[pending.length+' 等待',capacity+' 台配置设备',running.length+' 运行',done+' 完成']);
+      assert.equal(frame.metrics[1].value,String(retries));
+      if(step)assert.equal(frame.event,failed?'任务 '+failed+' 失去设备，回到队列':'完成 '+done+' / 12；运行 '+running.length+'，等待 '+pending.length);
+      assert.equal(frame.trace.at(-1),done);
+    }
+  }
+});

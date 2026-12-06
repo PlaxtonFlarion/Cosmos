@@ -131,20 +131,21 @@ function* authorization(scenario: Scenario, limit: number, custom?: SandboxParam
 function* dispatch(scenario: Scenario, limit: number, custom?: SandboxParameters) {
   const capacity=custom?custom[0]:scenario==='compare'?1:3;
   const failure=custom?(custom[1]===0?0:custom[1]+1):scenario==='fault'?3:0;
-  const pending=Array.from({length:12},(_,i)=>i+1),running:number[]=[];
-  let done=0,retries=0;const trace=[0];let event='12 个等时长任务进入队列';let active=0;
+  // 等时、FIFO、最多一次设备失效；故障前的首个运行任务身份为 done+1。
+  let pending=12,running=0,done=0,retries=0;const trace=[0];let event='12 个等时长任务进入队列';let active=0;
   for(let step=0;step<=limit;step++){
     if(step){
       const i=step;
-      let failed=0;
-      while(running.length){const job=running.shift()!;if(failure===i&&failed===0){pending.unshift(job);failed=job;retries++;}else done++;}
+      const failed=failure===i&&running?done+1:0;
+      const returned=Number(!!failed);
+      done+=running-returned;pending+=returned;retries+=returned;
       const available=failure>0&&i>=failure&&i<=failure+1?capacity-1:capacity;
-      while(running.length<available&&pending.length)running.push(pending.shift()!);
-      active=failed?0:done===12?3:running.length?2:1;
-      event=failed?'任务 '+failed+' 失去设备，回到队列':'完成 '+done+' / 12；运行 '+running.length+'，等待 '+pending.length;
+      running=Math.min(pending,available);pending-=running;
+      active=failed?0:done===12?3:running?2:1;
+      event=failed?'任务 '+failed+' 失去设备，回到队列':'完成 '+done+' / 12；运行 '+running+'，等待 '+pending;
       trace.push(done);
     }
-    yield frame([pending.length+' 等待',capacity+' 台配置设备',running.length+' 运行',done+' 完成'],active,[metric('完成任务',done+' / 12'),metric('回队重试',retries),metric('等待 / 运行',pending.length+' / '+running.length)],event,trace,'累计完成任务');
+    yield frame([pending+' 等待',capacity+' 台配置设备',running+' 运行',done+' 完成'],active,[metric('完成任务',done+' / 12'),metric('回队重试',retries),metric('等待 / 运行',pending+' / '+running)],event,trace,'累计完成任务');
   }
 }
 /** 每条路径只推进一次，逐步输出独立证据快照；构建端和浏览器共用相同模型。 */

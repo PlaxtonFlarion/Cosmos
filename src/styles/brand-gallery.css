@@ -18,7 +18,6 @@ html:has(.brand-gallery[open]) { overflow:hidden; scrollbar-gutter:stable; }
 .gallery-stage { isolation:isolate; position:relative; height:clamp(300px,65svh,820px); border:1px solid var(--cosmos-line); border-radius:12px; background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--chapter) 10%,#0a1020),#080b14 68%); overflow:hidden; touch-action:none; user-select:none; cursor:grab; }
 .gallery-stage[data-dragging] { cursor:grabbing; }
 .gallery-stage:focus-visible { outline:2px solid var(--chapter); outline-offset:3px; }
-.gallery-stage .brand-webgl { position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; }
 .gallery-stage[data-brand-ready] .gallery-fallback { visibility:hidden; }
 .gallery-fallback { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; }
 .gallery-fallback .brand-symbol { width:min(55%,400px); height:min(55%,400px); --symbol-phase:var(--gallery-phase,1); transform:perspective(800px) rotateX(calc(var(--gallery-pitch,0) * -20deg)) rotateY(calc(var(--gallery-yaw,0)*45deg)) scale(var(--gallery-zoom,1)); }
@@ -66,5 +65,4 @@ html:has(.brand-gallery[open]) { overflow:hidden; scrollbar-gutter:stable; }
 
 .gallery-controls :is(input,button):focus-visible{position:relative;z-index:1}
 .gallery-travel button{flex:1 1 120px}
-.gallery-stage .brand-webgl[hidden]{display:none}
 @media(max-width:520px){.gallery-header h2{line-height:1.25}.gallery-console h3{margin-block:8px}.gallery-directions button:last-child{flex:1 1 88px}.gallery-nav button{font-size:12px}.gallery-shell{padding: max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}}

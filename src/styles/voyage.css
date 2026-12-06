@@ -13,8 +13,8 @@
 .voyage-grid { position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse at 50% 73%,#a6bed612,transparent 47%); }
 .voyage-mark { position: absolute; inset: 0 44% 9% 0; display: grid; place-items: center; pointer-events: none; }
 .voyage-mark .brand-symbol { width: min(62%, 480px); height: 88%; max-height: 480px; --symbol-phase: var(--voyage-progress); transform: perspective(720px) rotateX(calc(var(--mark-y,0) * -12deg)) rotateY(calc(var(--mark-x,0) * 15deg)); }
-.voyage-mark .brand-webgl { position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; }
-.voyage-mark .brand-webgl[hidden] { display:none; }
+:is(.voyage-mark,.gallery-stage) .brand-webgl { position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; }
+:is(.voyage-mark,.gallery-stage) .brand-webgl[hidden] { display:none; }
 .voyage-mark[data-brand-ready] > .brand-symbol { visibility:hidden; }
 
 .voyage-scene{position:absolute;right:2%;top:50%;transform:translateY(-50%);width:42%;pointer-events:none;display:grid;place-items:center}

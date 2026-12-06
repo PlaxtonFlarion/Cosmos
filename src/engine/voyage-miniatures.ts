@@ -15,7 +15,6 @@ const pair=([x,y]:Point)=>Math.round(x*10)/10+' '+Math.round(y*10)/10;
 const trace=(points:Point[],close=false)=>'M'+points.map(pair).join('L')+(close?'Z':'');
 const disc=(x:number,y:number,rx:number,ry:number)=>'M'+pair([x-rx,y])+'a'+pair([rx,ry])+' 0 1 0 '+pair([2*rx,0])+'a'+pair([rx,ry])+' 0 1 0 '+pair([-2*rx,0])+'Z';
 const dot=(p:Point)=>'M'+pair(p)+'h.1';
-const range=(n:number)=>Array.from({length:n},(_,i)=>i);
 /** 各镜头的光轴角度、扫光位置和曝光峰值。与几何共用相位，倒放不累积误差。 */
 export function miniatureOptics(kind:BrandKind,raw:number){
   const p=clamp(raw),s=ease(p),pulse=Math.sin(Math.PI*p)**2;
@@ -53,13 +52,13 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
     return Array.from({length:n+1},(_,i)=>fn(i/n));
   };
   const line=(fn:(t:number)=>Point,n=24)=>trace(samples(fn,n));
-  const band=(fn:(t:number)=>Point,width:(t:number)=>number,n=24)=>{
+  const band=(fn:(t:number)=>Point,width:number|((t:number)=>number),n=24)=>{
     // 每个截面只求值一次中心与切线，两侧共享同一法向，避免重复采样。
     const left:Point[]=[],right:Point[]=[];
     const count=density(n);
     for(let i=0;i<=count;i++){
       const t=i/count,[x,y]=fn(t),a=fn(Math.max(0,t-.001)),b=fn(Math.min(1,t+.001));
-      const dx=b[0]-a[0],dy=b[1]-a[1],w=width(t)/(Math.hypot(dx,dy)||1);
+      const dx=b[0]-a[0],dy=b[1]-a[1],w=(typeof width==='number'?width:width(t))/(Math.hypot(dx,dy)||1);
       left.push([x-dy*w,y+dx*w]);right.push([x+dy*w,y-dx*w]);
     }
     return trace(left.concat(right.reverse()),true);
@@ -103,7 +102,7 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
       out.inlay=trace([apex,[x+1,112],right,joint],true);
       out.accent=trace([left,[x+1,112],right],true);
       const beam=(i:number,t:number):Point=>[x+31+reach*t,112+(i-2)*(13+15*s+12*dispersion)*t*(1-.62*focus*t)-10*Math.sin(Math.PI*t)];
-      for(const i of range(5)){
+      for(let i=0;i<5;i++){
         const ray=(t:number)=>beam(i,t);
         out[i<2?'energy':i===2?'surface':'accent']+=band(ray,t=>1.5+4*t*(1-focus*.65),18);
         out.structure+=line(ray,16);
@@ -111,7 +110,7 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
         out.spark+=dot(end);
         out.edge+=disc(end[0],end[1],1.4,5+3*focus);
       }
-      out.energy+=band(t=>[12+(x+2-12)*t,112],()=>2.3,4);
+      out.energy+=band(t=>[12+(x+2-12)*t,112],2.3,4);
       out.edge+=trace([apex,joint,right,left],true)+trace([apex,[x+1,112],right]);
       out.foreground=trace([[x-4,37],[x+14,76],[x+6,90]],true);
       break;
@@ -120,13 +119,14 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
       // 五枚精密时窗沿斜向景深展开；每片保存不同的切片位置，回溯时逆序读取。
       const rewind=ease((p-.67)/.33),unfold=ease(p/.67),cursor=4*(unfold-.86*rewind);
       const spread=28+24*unfold-14*rewind;
-      for(const i of range(5)){
+      for(let i=0;i<5;i++){
         const x=160+(i-2)*spread-27,y=110-(i-2)*(10+8*unfold)+8*Math.sin(i*.9+p*3);
         const active=ease(1-Math.abs(i-cursor)/1.25),w=49+9*active,h=65+21*active,skew=13+11*unfold-8*rewind;
         const frame:Point[]=[[x,y-h/2],[x+w,y-h/2-skew],[x+w,y+h/2-skew],[x,y+h/2]];
-        out.shadow+=trace(frame,true);
+        const outline=trace(frame,true);
+        out.shadow+=outline;
         out.surface+=trace([[x+4,y-h/2+7],[x+w-4,y-h/2-skew+7],[x+w-4,y+h/2-skew-7],[x+4,y+h/2-7]],true);
-        out.edge+=trace(frame,true);
+        out.edge+=outline;
         const cx=x+w*.5,cy=y-skew*.5,r=13+4*active,read=clamp((i+.5)/5+.25*Math.sin(p*tau));
         // 每个时窗是一枚有厚度的切片：斜切外缘、内侧阴面与可逆读取线。
         const cut=(u:number,v:number):Point=>[cx+u*r,cy+(v-u*.24)*r];
@@ -140,7 +140,7 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
         out.energy+=band(t=>[x+6+(w-12)*t,y-h/2+5-skew*t],()=>.25+2.2*exposure,4);
         out.spark+=dot(cut(offset,-1.12));
       }
-      out.accent=band(t=>[14+284*t,173-57*t+6*Math.sin(4*t-p*5)],()=>2,24);
+      out.accent=band(t=>[14+284*t,173-57*t+6*Math.sin(4*t-p*5)],2,24);
       break;
     }
     case 'space': {
@@ -153,25 +153,25 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
       const path=(i:number,axis:number,t:number):Point=>{
         const n=-1+i*.5;return axis?project(n,t*2-1):project(t*2-1,n);
       };
-      for(const axis of [0,1])for(const i of range(5)){
+      for(const axis of [0,1])for(let i=0;i<5;i++){
         const fn=(t:number)=>path(i,axis,t);
         // 下穿段实际断开，上穿段保持连续；同一交点恰有一条带在上方。
         const parity=(i+axis)%2;
         for(let j=parity;j<5;j+=2){
-          out.accent+=band(t=>fn(clamp(j/4+(t-.5)*.14)),()=>5.2,8);
+          out.accent+=band(t=>fn(clamp(j/4+(t-.5)*.14)),5.2,8);
           const start=Math.max(0,(j-1)/4+.065),end=Math.min(1,(j+1)/4-.065);
           const segment=(t:number)=>fn(mix(start,end,t));
           out[axis?'inlay':'surface']+=band(segment,t=>4+2*Math.sin(Math.PI*mix(start,end,t)),12);
           out.structure+=line(segment,12);
         }
         const k=axis?1-ease(p*1.15-i*.03):ease(p*1.15-i*.03);
-        out.energy+=band(t=>fn(clamp(k+(t-.5)*.12)),()=>1.5,8);
+        out.energy+=band(t=>fn(clamp(k+(t-.5)*.12)),1.5,8);
         out.spark+=dot(fn(k));
       }
       // 中心线与边缘采用同一条路径，避免重复曲面采样。
       out.edge=out.structure;
       out.shadow=trace([project(-1,-1),project(1,-1),project(1,1),project(-1,1)],true);
-      out.foreground=band(t=>project(t*2-1,1),()=>2.2,24);
+      out.foreground=band(t=>project(t*2-1,1),2.2,24);
       break;
     }
     case 'mind': {
@@ -183,7 +183,7 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
       out.surface=trace([[117-gap*.5,102],[168-gap,25+7*open],[168-gap,102],[168-gap,179-7*open]],true);
       out.inlay=trace([[168+gap,25+7*open],[219+gap*.5,102],[168+gap,102]],true);
       out.accent=trace([[168+gap,102],[219+gap*.5,102],[168+gap,179-7*open]],true);
-      for(const i of range(7)){
+      for(let i=0;i<7;i++){
         const y=28+i*25,join=(i<3?61:i>3?143:102);
         const branch=(t:number):Point=>t<.5?[16+116*t,mix(y,join,ease(t*2))]:[74+188*(t-.5),mix(join,102,ease((t-.5)*2))];
         out.structure+=line(t=>branch(t*(1-(i===3?0:choice*.18))),20);
@@ -192,7 +192,7 @@ export function miniatureFrame(kind:BrandKind,raw:number,compact=false):Record<L
         const path=(t:number):Point=>[168+(end-168)*t,102+(y-102)*Math.sin(Math.PI*t)*.65];
         out.edge+=line(path,18);
       }
-      out.energy=band(t=>[16+152*t,102],()=>1.8,4)+band(t=>[168+(16+110*open)*t,102],()=>2.8,4);
+      out.energy=band(t=>[16+152*t,102],1.8,4)+band(t=>[168+(16+110*open)*t,102],2.8,4);
       const aperture=5+23*open,hinge=14*open;
       out.foreground=trace([[gate-5-hinge,49],[gate+5-hinge,49],[gate+5,102-aperture],[gate-5,102-aperture]],true)+trace([[gate-5,102+aperture],[gate+5,102+aperture],[gate+5-hinge,155],[gate-5-hinge,155]],true);
       out.spark+=dot(center)+dot([184+110*open,102]);
