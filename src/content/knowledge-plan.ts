@@ -1,4 +1,5 @@
 import type { ProductSlug } from './microcosm-schema.ts';
+import { publishedChapters, publishedChapterHref } from './knowledge-publications.ts';
 import { knowledgeHref, getKnowledgeWorld } from './knowledge-worlds.ts';
 
 /** 规划不是发布事实。seed 仅标识可以复用的旧导读，不表示独立新章已经完成。 */
@@ -90,10 +91,14 @@ export function plannedSeedHref(address:KnowledgeAddress){
   const chapter=getPlanChapter(address);
   return chapter.seed?knowledgeHref(chapter.world,chapter.seed):undefined;
 }
+export function plannedChapterHref(address:KnowledgeAddress){
+  const chapter=getPlanChapter(address);
+  return publishedChapterHref(chapter.world,chapter.id)??plannedSeedHref(address);
+}
 export function planSummary(world:ProductSlug){
   const domains=getDomains(world);
   const chapters=domains.flatMap(d=>d[2]);
-  return {domains:domains.length,chapters:chapters.length,readable:getKnowledgeWorld(world).chapters.length,seeded:chapters.filter(c=>c[2]).length};
+  return {domains:domains.length,chapters:chapters.length,readable:getKnowledgeWorld(world).chapters.length,seeded:chapters.filter(c=>c[2]).length,published:publishedChapters(world).length};
 }
 export function conceptsFor(world:ProductSlug):readonly Concept[]{
   return knowledgeConcepts.filter(c=>c.owner[0]===world||c.applications.some(a=>a[0]===world));

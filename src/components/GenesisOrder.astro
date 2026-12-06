@@ -1,0 +1,52 @@
+---
+import { genesisChapters } from '../content/knowledge-publications';
+import { genesisScenes,phaseLabels } from '../engine/genesis-order';
+import { getPlanChapter } from '../content/knowledge-plan';
+---
+<section data-genesis-order aria-labelledby="genesis-order-title">
+  <p class="eyebrow">GENESIS OF ORDER / 07 EXPLORATIONS</p>
+  <h3 id="genesis-order-title">秩序创生 · 独立知识章节</h3>
+  <p class="notice">以下为确定性教学实验，不调用真实服务。展开场景比较不同操作及其持久事实。</p>
+  {genesisChapters.map(chapter=>{
+    const planned=getPlanChapter(['appserver',chapter.id]);
+    const cases=genesisScenes[chapter.id];
+    return <article id={'chapter-'+chapter.id} data-published-chapter={chapter.id}>
+      <h4><span class="eyebrow">{chapter.signature}</span> · {planned.title}</h4>
+      <p><strong>{chapter.question}</strong> {chapter.insight}</p>
+      <div class="engineering-stage">
+        {cases.map((c,i)=><details name={'genesis-'+chapter.id} data-genesis-case={i} open={i===0}>
+          <summary>{c.title}</summary>
+          <svg viewBox="0 0 320 108" width="100%" role="img" aria-label={'执行门 '+(c.state.gate??'空闲')+'；队列 '+(c.state.queue.join('、')||'空')+'；观察 '+(c.state.connected?'连接':'断开')+'；'+c.outcome}>
+            {chapter.id==='system-boundaries'?<>
+              <g fill="none" stroke="#9db9e8" stroke-opacity=".5"><ellipse cx="160" cy="54" rx="143" ry="42"/><path d="M77 54H137M183 54H243"/></g>
+              {['CLIENT','RUNTIME','COMPUTE'].map((label,j)=><g transform={`translate(${54+j*106} 54)`}>
+                <circle r="32" fill="#111e30" stroke={i===0&&j===0||i===2&&j===1||i===3&&j===2?'#d6e2f8':'#607795'}/>
+                <text y="3" text-anchor="middle" font-size="9" fill="#e9edf6">{label}</text>
+                {i===1&&j===0&&<path d="M-8 -15L8 1M8 -15L-8 1" stroke="#eac09a"/>}
+              </g>)}
+            </>:<>
+              <path d="M28 54H292" stroke="#7794bd" stroke-opacity=".5" stroke-dasharray="2 4"/>
+              <g fill="#111e30" stroke="#7794bd"><ellipse cx="160" cy="54" rx="44" ry="39"/><ellipse cx="160" cy="54" rx="51" ry="46" fill="none" stroke-dasharray="2 4"/></g>
+              <text x="160" y="42" text-anchor="middle" font-size="9" fill="#afc3df">GATE</text>
+              <text x="160" y="62" text-anchor="middle" font-size="15" fill="#e9edf6">{c.state.gate??'空闲'}</text>
+              {c.state.turns.map((t,j)=><g transform={`translate(${j===0?48:272} 54)`}>
+                <rect x="-29" y="-21" width="58" height="42" rx="7" fill="#111e30" stroke={t.phase==='terminal'?'#607795':'#a8c4e9'}/>
+                <text y="-3" text-anchor="middle" font-size="12" fill="#e9edf6">{t.id}</text>
+                <text y="12" text-anchor="middle" font-size="10" fill="#afc3df">{phaseLabels[t.phase]}</text>
+              </g>)}
+            </>}
+          </svg>
+          <p><strong data-genesis-outcome>{c.outcome}</strong> · {c.explanation}</p>
+          <dl class="engineering-metrics">
+            <div><dt>持久轮次</dt><dd data-genesis-turns>{c.state.turns.length}</dd></div>
+            <div><dt>执行门</dt><dd data-genesis-gate>{c.state.gate??'空闲'}</dd></div>
+            <div><dt>待执行队列</dt><dd data-genesis-queue>{c.state.queue.join(' → ')||'空'}</dd></div>
+          </dl>
+          <p class="engineering-notice">观察连接：{c.state.connected?'已连接':'已断开'}。{chapter.boundary}</p>
+        </details>)}
+      </div>
+      {planned.seed&&<p><a class="action" href={'#knowledge-'+planned.seed}>深入已有联合实验 ↗</a></p>}
+      <p><a class="action" href="#knowledge-plan">返回知识星图 ↗</a></p>
+    </article>;
+  })}
+</section>

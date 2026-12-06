@@ -16,7 +16,7 @@ test.describe('鲜活知识基座的原生阅读', () => {
       await expect(world).toContainText('非产品内部架构');
       for (const [id,,question,insight] of knowledgeWorlds[slug].chapters) {
         const chapter=world.locator('[data-knowledge-chapter="'+id+'"]');
-        if (!(await chapter.getAttribute('open') !== null)) await chapter.locator('summary').click();
+        if (!(await chapter.getAttribute('open') !== null)) await chapter.locator(':scope > summary').click();
         await expect(chapter.getByRole('heading',{name:question})).toBeVisible();
         await expect(chapter.getByText(insight,{exact:true})).toBeVisible();
       }

@@ -1,4 +1,5 @@
 ---
+import GenesisOrder from './GenesisOrder.astro';
 import KnowledgePlan from './KnowledgePlan.astro';
 import Reconstruction from './Reconstruction.astro';
 import EffectLedger from './EffectLedger.astro';
@@ -26,11 +27,12 @@ const world = getKnowledgeWorld(universe.slug);
     </details>)}
   </div>
   <KnowledgePlan universe={universe}/>
+  {universe.slug==='appserver' && <GenesisOrder/>}
   <p><a class="text-link" href="#mechanisms">进入完整机制实验室 ↗</a> · <a class="text-link" href="#architecture">原有技术导读 ↗</a></p>
 </section>
 <style>
 .knowledge-world h2,.knowledge-world summary{color:var(--chapter)}
 .knowledge-world details{border-block-end:1px solid var(--line)}
-.knowledge-world summary{cursor:pointer;padding:18px 0;line-height:1.6}
+.knowledge-world :global(summary){cursor:pointer;padding:18px 0;line-height:1.6}
 .knowledge-world details:target{border-color:var(--chapter)}
 </style>
