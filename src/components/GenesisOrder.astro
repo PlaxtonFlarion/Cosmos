@@ -1,6 +1,7 @@
 ---
 import KnowledgeContinuum from './KnowledgeContinuum.astro';
 import KnowledgeChapterTrail from './KnowledgeChapterTrail.astro';
+import KnowledgeChapterIntro from './KnowledgeChapterIntro.astro';
 import KnowledgeScene from './KnowledgeScene.astro';
 import KnowledgeSceneOption from './KnowledgeSceneOption.astro';
 import GenesisVisual from './GenesisVisual.astro';
@@ -14,8 +15,7 @@ const {domain}=Astro.props;
   {genesisChapters.filter(c=>publishedDomain('appserver',c.id)===domain).map(chapter=>{
     const planned=getPlanChapter(['appserver',chapter.id]);
     return <article id={'chapter-'+chapter.id} data-published-chapter={chapter.id}>
-      <h2>{planned.title}</h2><p class="eyebrow">{chapter.signature}</p>
-      <p><strong>{chapter.question}</strong> {chapter.insight}</p>
+      <KnowledgeChapterIntro chapter={chapter} title={planned.title}/>
       <KnowledgeScene kind={chapter.id} attributes={{'data-genesis-lab':chapter.id}} signature="EXPERIMENT / GENESIS" title="探索秩序的建立" description="选择事件切面，立即比较模型图形与持久证据；各切面独立展示，不会继续执行上一切面。" notice={chapter.boundary} legend="事件切面（方向键切换）">
         {genesisScenes[chapter.id].map((c,i)=><KnowledgeSceneOption kind={chapter.id} value={String(i)} choice={c.title} selected={i===0} attributes={{'data-genesis-case':String(i)}}>
           <GenesisVisual kind={chapter.id} index={i}/>

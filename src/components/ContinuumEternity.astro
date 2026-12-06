@@ -2,6 +2,7 @@
 import KnowledgeScene from './KnowledgeScene.astro';
 import KnowledgeSceneOption from './KnowledgeSceneOption.astro';
 import KnowledgeChapterTrail from './KnowledgeChapterTrail.astro';
+import KnowledgeChapterIntro from './KnowledgeChapterIntro.astro';
 import {eternityChapters,publishedDomain,publishedChapterHref} from '../content/knowledge-publications';
 import {getPlanChapter} from '../content/knowledge-plan';
 import {eternityTrials} from '../engine/continuum-eternity';
@@ -21,8 +22,7 @@ const related={
   const planned=getPlanChapter(['appserver',chapter.id]);
   const trials=eternityTrials[chapter.id];
   return <article id={'chapter-'+chapter.id} data-published-chapter={chapter.id}>
-    <h2>{planned.title}</h2><p class="eyebrow">{chapter.signature}</p>
-    <p><strong>{chapter.question}</strong> {chapter.insight}</p>
+    <KnowledgeChapterIntro chapter={chapter} title={planned.title}/>
     <KnowledgeScene kind={chapter.id} attributes={{'data-eternity-lab':chapter.id}} signature="EXPERIMENT / CONTINUITY" title="在断裂中寻找可靠证据" description="选择独立条件，比较模型事实；不延续前一个条件，不连接真实服务。" notice={chapter.boundary+' 图中的外部实际效果是教学观察值，信号不代表再次执行。'}>
       {trials.map((trial,i)=><KnowledgeSceneOption kind={chapter.id} value={trial.id} choice={trial.choice} selected={i===0} attributes={{'data-eternity-trial':trial.id}}>
       <EternityVisual kind={chapter.id} trial={trial} prefix={'trial-'+chapter.id+'-'+trial.id}/>

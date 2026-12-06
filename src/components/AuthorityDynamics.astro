@@ -1,5 +1,6 @@
 ---
 import KnowledgeChapterTrail from './KnowledgeChapterTrail.astro';
+import KnowledgeChapterIntro from './KnowledgeChapterIntro.astro';
 import AuthorityTrial from './AuthorityTrial.astro';
 import { dynamicsChapters,publishedDomain } from '../content/knowledge-publications';
 import { dynamicsScenes } from '../engine/authority-dynamics';
@@ -10,8 +11,7 @@ const {domain}=Astro.props;
 {dynamicsChapters.filter(c=>publishedDomain('appserver',c.id)===domain).map(chapter=>{
   const planned=getPlanChapter(['appserver',chapter.id]);
   return <article id={'chapter-'+chapter.id} data-published-chapter={chapter.id}>
-    <h2>{planned.title}</h2><p class="eyebrow">{chapter.signature}</p>
-    <p><strong>{chapter.question}</strong> {chapter.insight}</p>
+    <KnowledgeChapterIntro chapter={chapter} title={planned.title}/>
     <AuthorityTrial kind={chapter.id}/>
     <div class="engineering-stage">
       <h3>事件证据回放</h3>

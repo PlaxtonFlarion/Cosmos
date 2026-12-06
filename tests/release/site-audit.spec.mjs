@@ -6,7 +6,7 @@ import {measureChapterLayout,layoutDifferences} from '../chapter-layout.mjs';
 for (const width of [390, 1440]) {
   test('发布验收：全站结构、键盘、布局及实验室证据 ' + width, async ({ page, browser }, testInfo) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-    const evidence = [], layouts = {}, layoutEvidence = [];
+    const evidence = [], layouts = {}, layoutEvidence = [], tutorialEvidence=[];
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     for (const [index, route] of siteRoutes.entries()) {
@@ -70,6 +70,40 @@ for (const width of [390, 1440]) {
         // 软断言保留所有世界的完整测量，即使其中某个世界发生偏移。
         expect.soft(differences,route+' 布局坐标偏差').toEqual([]);
       }
+      if(route.includes('/knowledge/')){
+        const tutorial=page.locator('[data-tutorial]');
+        await expect(tutorial).toHaveCount(1);
+        const chapters=tutorial.locator('[data-published-chapter]');
+        await expect(chapters).toHaveCount(3);
+        const readings=await tutorial.evaluate(root=>{
+          const pageHead=root.querySelector('.page-head').getBoundingClientRect();
+          const nav=document.querySelector('header.nav').getBoundingClientRect();
+          const directory=root.querySelector('nav[aria-label="领域知识章节"]').getBoundingClientRect();
+          return [...root.querySelectorAll('[data-published-chapter]')].map(article=>{
+            const intro=article.querySelector('[data-tutorial-intro]');
+            const h2=intro.querySelector('h2'),question=intro.querySelector('.lead'),principle=intro.querySelector('.prose');
+            const stage=article.querySelector('.engineering-stage');
+            const box=el=>el.getBoundingClientRect();
+            const size=el=>parseFloat(getComputedStyle(el).fontSize);
+            return {id:article.dataset.publishedChapter,chapterSize:size(h2),questionSize:size(question),principleSize:size(principle),
+              headingSize:size(root.querySelector('h1')),measure:box(principle).width,stageWidth:box(stage).width,
+              order:box(h2).bottom<=box(question).top&&box(question).bottom<=box(principle).top&&box(principle).bottom<=box(stage).top,
+              inset:Math.abs(box(intro).left-box(stage).left),navOverlap:nav.bottom-pageHead.top,
+              directoryGap:box(root.querySelector('[data-tutorial-intro]')).top-directory.bottom};
+          });
+        });
+        for(const item of readings){
+          const label=route+item.id;
+          expect.soft(item.headingSize,label+' 领域标题层级').toBeGreaterThan(item.chapterSize);
+          expect.soft(item.chapterSize,label+' 章节标题层级').toBeGreaterThan(item.questionSize);
+          expect.soft(item.questionSize,label+' 问题与原理层级').toBeGreaterThan(item.principleSize);
+          expect.soft(item.measure,label+' 正文阅读宽度').toBeLessThanOrEqual(720);
+          expect.soft(item.order,label+' 图文阅读顺序').toBe(true);
+          expect.soft(item.inset,label+' 图文左侧对齐').toBeLessThanOrEqual(1);
+          expect.soft(item.navOverlap,label+' 页眉重叠').toBeLessThanOrEqual(1);
+        }
+        tutorialEvidence.push({route,readings});
+      }
       const skip = page.getByRole('link', { name: '跳至正文' });
       await skip.focus();
       await expect(skip).toBeFocused();
@@ -110,6 +144,7 @@ for (const width of [390, 1440]) {
         if (await scene.count()) await scene.screenshot({ path: testInfo.outputPath(name + '-scene.png'), animations: 'disabled' });
       }
     }
+    await writeFile(testInfo.outputPath('tutorial-layout.json'),JSON.stringify({browser:testInfo.project.name,width,domains:tutorialEvidence},null,2));
     await writeFile(testInfo.outputPath('chapter-layout.json'),JSON.stringify({browser:testInfo.project.name,width,worlds:layoutEvidence},null,2));
     expect(errors).toEqual([]);
     await writeFile(testInfo.outputPath('navigation-metrics.json'), JSON.stringify({
