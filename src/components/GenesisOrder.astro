@@ -17,7 +17,7 @@ const {domain}=Astro.props;
     const planned=getPlanChapter(['appserver',chapter.id]);
     return <article id={'chapter-'+chapter.id} data-published-chapter={chapter.id}>
       <KnowledgeChapterIntro chapter={chapter} title={planned.title}/>
-      <KnowledgeScene kind={chapter.id} options={genesisScenes[chapter.id].length} attributes={{'data-genesis-lab':chapter.id}} signature="EXPERIMENT / GENESIS" title="探索秩序的建立" description={chapter.observation} notice={chapter.boundary} legend="事件切面（方向键切换）">
+      <KnowledgeScene kind={chapter.id} options={genesisScenes[chapter.id].length} attributes={{'data-genesis-lab':chapter.id}} signature="EXPERIMENT / GENESIS" title="探索秩序的建立" description={chapter.observation} readout={chapter.readout} notice={chapter.boundary} legend="事件切面（方向键切换）">
         {genesisScenes[chapter.id].map((c,i)=><KnowledgeSceneOption kind={chapter.id} value={String(i)} choice={c.title} selected={i===0} attributes={{'data-genesis-case':String(i)}}>
           <GenesisVisual kind={chapter.id} index={i}/>
           <KnowledgeEvidence outcome={c.outcome} explanation={c.explanation} attributes={{'data-genesis-outcome':''}}>

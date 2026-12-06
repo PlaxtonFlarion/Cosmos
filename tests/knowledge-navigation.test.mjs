@@ -39,3 +39,9 @@ test('24章各有独立观察任务，且与已发布章节一一对应',()=>{
   assert.equal(new Set(chapters.map(c=>c.observation)).size,24);
   for(const chapter of chapters){assert.ok(chapter.observation.length>=20);assert.ok(chapter.observation.endsWith('。'));}
 });
+
+test('24章证据读数规则独立且与实验观察任务分离',()=>{
+  const chapters=publishedChapters('appserver');
+  assert.equal(new Set(chapters.map(c=>c.readout)).size,24);
+  for(const chapter of chapters){assert.ok(chapter.readout.length>=16);assert.ok(chapter.readout.endsWith('。'));assert.notEqual(chapter.readout,chapter.observation);}
+});

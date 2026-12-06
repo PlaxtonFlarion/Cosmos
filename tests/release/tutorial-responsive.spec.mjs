@@ -16,6 +16,8 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
       const article=page.locator('#chapter-'+chapter.id),scene=article.locator('[data-living-scene]');
       const publication=appserverPublications.find(c=>c.id===chapter.id);
       await expect(scene.locator('[data-experiment-guide]')).toHaveText(publication.observation+' 各条件独立，不延续上一切面。');
+      await expect(scene.locator('[data-evidence-guide]')).toHaveText('读数规则：'+publication.readout);
+      await expect(scene.locator('[data-evidence-guide]')).toBeVisible();
       const radios=scene.getByRole('radio');
       const trail=article.locator('[data-chapter-trail]');
       const links=trail.getByRole('link');
@@ -47,6 +49,8 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
           const widths=Math.max(...readingSurfaces.map(node=>Math.abs(box(node).width-canvas.width)));
           const readingFont=parseFloat(getComputedStyle(el.querySelector('[data-evidence-explanation]')).fontSize);
           const boundaryFont=parseFloat(getComputedStyle(stage.querySelector(':scope>.engineering-notice')).fontSize);
+          const guide=stage.querySelector('[data-evidence-guide]'),guideBox=box(guide),metricBox=box(metric);
+          const guideAfter=guideBox.top>=metricBox.bottom-1&&guide.scrollWidth-guide.clientWidth<=1;
           const labelNodes=[...svg.querySelectorAll('[data-reading-label]')];
           const labelRects=labelNodes.map(box);
           const labelOverlap=labelRects.some((a,i)=>labelRects.slice(i+1).some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1));
@@ -62,7 +66,7 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
           return {chapter:article.dataset.publishedChapter,condition:el.dataset.sceneCase,
             pageOverflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,
             panelOverflow:el.scrollWidth-el.clientWidth,stageOverflow:stage.scrollWidth-stage.clientWidth,
-            canvasWidth:canvas.width,cards,controls,alignment,widths,labels,continuity,hidden,history,motions,focus,readingFont,boundaryFont,labelOverlap,
+            canvasWidth:canvas.width,cards,controls,alignment,widths,labels,continuity,hidden,history,motions,focus,readingFont,boundaryFont,labelOverlap,guideAfter,
             trailOverflow:trail.scrollWidth-trail.clientWidth,
             trailOrder:(!previous||box(previous).bottom<=index.top+1)&&(!next||box(next).bottom<=index.top+1),
             indexInset:Math.abs(index.left-bounds.left)+Math.abs(index.right-bounds.right),
@@ -92,6 +96,7 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
         expect.soft(record.widths,label+' 实验阅读区域同宽').toBeLessThanOrEqual(1);
         expect.soft(record.readingFont,label+' HTML 证据正文字号').toBeGreaterThanOrEqual(16);
         expect.soft(record.boundaryFont,label+' 实验边界说明字号').toBeGreaterThanOrEqual(14);
+        expect.soft(record.guideAfter,label+' 读数规则位于指标之后且无溢出').toBe(true);
         expect.soft(record.labelOverlap,label+' 同组外围说明不重叠').toBe(false);
         for(const text of record.labels){
           expect.soft(text.size,label+' 外围说明字号').toBeGreaterThanOrEqual(14);
