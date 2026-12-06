@@ -66,6 +66,8 @@ Layout Stability IV · Stability Verification：III [实际构建报告](https:/
 
 Layout Stability IV.1 · Geometry Closure：实际解析 III [六份布局坐标档案](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47687331496/artifacts/16004165828)，三引擎 × 两视口 × 十二入口共 72 个页面组合，同尺度完整原始坐标最大偏差 0 CSS px；同一世界跨尺度 Logo 与主按钮四维坐标最大偏差亦为 0 CSS px，原移动 143–147 px 位移已消除。两视口 25 页各无确认 axe 违规，仍各有 25 个页面的待核查项。IV 普通与安全候选预算通过，新增四宽度往返专项未完成。强化测量工具：按尺度要求所有必需区域与正文起点，拒绝未知尺度、缺失 DOM、数组长度不一致及非有限数，新增单测保护 1 px 容差。无生产代码修改，不扩大艺术建设，完整回归与新增视口结果仍待 CI。
 
+Layout Stability IV.2 / World Atmosphere 预备：实际解析 IV [18 份坐标报告](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47687641768/artifacts/16003113598)，六视口 × 三引擎 × 十二入口共 216 个页面组合，原始同尺度及跨尺度门户坐标最大偏差均为 0 CSS px，新增四视口 72 次往返均无超限偏差，横向溢出为 0，导航最小间距 16 px。审阅两视口 24 张真实首屏，明暗与世界色彩区分清晰、Logo 骨架一致。保持所有布局属性不变，微观门户内侧轨道改为精密方形虚线校准框，宏观保持圆形轨道；仅调整装饰性 border-radius，不改变外框、尺寸、触区或语义。新增真实浏览器绘制形态断言并保留原坐标门禁。IV.1 两套构建预算通过，但完整浏览器及新发布审计仍待完成；新样式预算和实际画面待 CI，不宣称全部稳定性或艺术阶段已完成。
+
 ## 自动化验收
 
 - [ ] 最新 main 完整 CI 通过（包含新发布审计任务）。

@@ -17,6 +17,8 @@ for(const width of [320,760,761,1024]){
       await expect(prelude).toHaveAttribute('data-chapter-scale',mode);
       await page.evaluate(()=>document.fonts.ready);
       const geometry=await prelude.evaluate(measureChapterLayout);
+      const rim=await prelude.locator('.scale-orbit').evaluate(el=>getComputedStyle(el).borderTopLeftRadius);
+      expect.soft(rim,mode+'/'+slug+' 门户绘制形态').toBe(mode==='microcosm'?'0px':'50%');
       const bounds=await prelude.evaluate(el=>{
         const header=document.querySelector('header.nav').getBoundingClientRect();
         const coordinate=el.querySelector('.chapter-coordinate').getBoundingClientRect();
@@ -24,7 +26,7 @@ for(const width of [320,760,761,1024]){
       });
       if(!reference[mode])reference[mode]=geometry;
       const differences=layoutDifferences(reference[mode],geometry);
-      worlds.push({mode,slug,geometry,bounds,differences});
+      worlds.push({mode,slug,geometry,bounds,differences,rim});
       await report();
       expect.soft(bounds.overflow,mode+'/'+slug+' 横向溢出').toBeLessThanOrEqual(1);
       expect.soft(bounds.navOverlap,mode+'/'+slug+' 导航重叠').toBeLessThanOrEqual(1);
