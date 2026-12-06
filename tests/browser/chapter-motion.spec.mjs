@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {universes} from '../../src/content/universes.ts';
 test('目录标识滚动相位与指针视差直接响应，减少动效立即复位',async({page},info)=>{
   test.skip(info.project.name!=='桌面 Chromium','鼠标视差专项');
   await page.emulateMedia({reducedMotion:'no-preference'});
@@ -45,39 +46,58 @@ test('双尺度共享门户保留即时链接，不依赖动效完成',async({pa
   await expect(page).toHaveURL(/\/macrocosm\/memrix\/$/);
 });
 
-test('宏观轨道响应观察，微观校准框保持固定参考坐标',async({page})=>{
-  await page.emulateMedia({reducedMotion:'no-preference'});
+// 复用公开世界注册表；新增世界自动纳入双尺度艺术契约。
+for(const {slug} of universes){
   for(const mode of ['macrocosm','microcosm']){
-    await page.goto('/'+mode+'/memrix/');
-    const art=page.locator('.scale-mark');
-    await art.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
-    await expect(art).toHaveAttribute('data-motion-ready','');
-    const rim=art.locator('.scale-orbit');
-    if(mode==='microcosm')await expect(rim).toHaveCSS('transform','none');
-    else await expect(rim).not.toHaveCSS('transform','none');
-    const before=await art.evaluate(el=>el.style.getPropertyValue('--motion-phase'));
-    await page.evaluate(()=>scrollBy({top:120,behavior:'instant'}));
-    await expect.poll(()=>art.evaluate(el=>el.style.getPropertyValue('--motion-phase'))).not.toBe(before);
-    await expect(art.locator('.brand-symbol')).not.toHaveCSS('transform','none');
-    if(mode==='microcosm')await expect(rim).toHaveCSS('transform','none');
-    await page.emulateMedia({reducedMotion:'reduce'});
-    await expect(rim).toHaveCSS('transform','none');
-    await expect(art.locator('.brand-symbol')).toHaveCSS('transform','none');
-    await page.emulateMedia({reducedMotion:'no-preference'});
+    test('运动参考系与减少动效复位 '+mode+'/'+slug,async({page})=>{
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      await page.goto('/'+mode+'/'+slug+'/');
+      const art=page.getByRole('navigation',{name:'尺度跃迁'}).locator('.scale-mark');
+      await art.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      await expect(art).toHaveAttribute('data-motion-ready','');
+      const rim=art.locator('.scale-orbit'),symbol=art.locator('.brand-symbol');
+      const transform=el=>el.evaluate(node=>getComputedStyle(node).transform);
+      const before=await transform(rim);
+      const symbolBefore=await transform(symbol);
+      if(mode==='microcosm')expect(before).toBe('none');
+      else expect(before).not.toBe('none');
+      expect(symbolBefore).not.toBe('none');
+      // 门户接近文档底部时向上观察，避免滚动被页面边界截断。
+      const scrollBefore=await page.evaluate(()=>scrollY);
+      await page.evaluate(()=>{
+        const remaining=document.documentElement.scrollHeight-innerHeight-scrollY;
+        scrollBy({top:remaining>=120?120:-120,behavior:'instant'});
+      });
+      await expect.poll(()=>page.evaluate(()=>scrollY)).not.toBe(scrollBefore);
+      await expect.poll(()=>transform(symbol)).not.toBe(symbolBefore);
+      if(mode==='microcosm')await expect(rim).toHaveCSS('transform','none');
+      else await expect.poll(()=>transform(rim)).not.toBe(before);
+      await page.emulateMedia({reducedMotion:'reduce'});
+      await expect(art).not.toHaveAttribute('data-motion-ready','');
+      await expect(rim).toHaveCSS('transform','none');
+      await expect(symbol).toHaveCSS('transform','none');
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      await expect(art).toHaveAttribute('data-motion-ready','');
+      await expect(symbol).not.toHaveCSS('transform','none');
+      if(mode==='microcosm')await expect(rim).toHaveCSS('transform','none');
+      else await expect(rim).not.toHaveCSS('transform','none');
+    });
   }
-});
 
-test('叙事相位跨尺度往返保留零值和端点，非法值不接管入口',async({page})=>{
   for(const token of ['0','660','1000','1001']){
-    await page.goto('/macrocosm/memrix/?phase='+token);
-    const action=page.getByRole('navigation',{name:'尺度跃迁'}).locator('a.action');
-    const valid=token!=='1001';
-    if(valid)await expect(action).toHaveAttribute('data-phase-ready',token);
-    else await expect(action).not.toHaveAttribute('data-phase-ready',/./);
-    await action.click();
-    await expect(page).toHaveURL(valid?'/microcosm/memrix/?phase='+token:'/microcosm/memrix/');
-    if(valid)await expect(action).toHaveAttribute('data-phase-ready',token);
-    await action.click();
-    await expect(page).toHaveURL(valid?'/macrocosm/memrix/?phase='+token:'/macrocosm/memrix/');
+    test('叙事相位双向往返 '+slug+' / '+token,async({page})=>{
+      const valid=token!=='1001';
+      const path=mode=>'/'+mode+'/'+slug+'/'+(valid?'?phase='+token:'');
+      await page.goto('/macrocosm/'+slug+'/?phase='+token);
+      const action=page.getByRole('navigation',{name:'尺度跃迁'}).locator('a.action');
+      for(const mode of ['microcosm','macrocosm']){
+        if(valid)await expect(action).toHaveAttribute('data-phase-ready',token);
+        else await expect(action).not.toHaveAttribute('data-phase-ready',/./);
+        await action.click();
+        await expect(page).toHaveURL(path(mode));
+        await expect(page.locator('[data-chapter-prelude]')).toHaveAttribute('data-chapter-prelude',slug);
+        await expect(page.locator('[data-chapter-prelude]')).toHaveAttribute('data-chapter-scale',mode);
+      }
+    });
   }
-});
+}
