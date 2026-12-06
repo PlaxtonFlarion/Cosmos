@@ -16,6 +16,7 @@ const world = getKnowledgeWorld(universe.slug);
   <p class="lead">{world.question}</p>
   <p class="eyebrow">探索媒介 · {world.medium}</p>
   <p class="notice">原创工程知识导读 · 非产品内部架构或实际能力承诺。现有机制实验使用合成数据。</p>
+  {universe.slug==='appserver' && <KnowledgePlan universe={universe}/>}
   <nav class="micro-toc" aria-label="知识章节">
     {world.chapters.map(([id,title],i)=><a href={'#knowledge-'+id}><span aria-hidden="true">{String(i+1).padStart(2,'0')}</span>{title}</a>)}
   </nav>
@@ -25,7 +26,7 @@ const world = getKnowledgeWorld(universe.slug);
       <div class="prose"><h3>{question}</h3><p>{insight}</p>{universe.slug==='appserver' && (id==='identity'||id==='state') && <OrderKnowledge kind={id}/>} {universe.slug==='appserver' && id==='authority' && <AuthorityField/>} {universe.slug==='appserver' && id==='effect' && <EffectLedger/>} {universe.slug==='appserver' && id==='recovery' && <Reconstruction/>} {target && <a class="action" href={'#'+target}>在已有实验中观察 ↗</a>}</div>
     </details>)}
   </div>
-  <KnowledgePlan universe={universe}/>
+  {universe.slug!=='appserver' && <KnowledgePlan universe={universe}/>}
   <p><a class="text-link" href="#mechanisms">进入完整机制实验室 ↗</a> · <a class="text-link" href="#architecture">原有技术导读 ↗</a></p>
 </section>
 <style>

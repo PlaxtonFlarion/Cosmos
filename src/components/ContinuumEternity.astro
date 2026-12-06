@@ -1,4 +1,5 @@
 ---
+import KnowledgeChapterTrail from './KnowledgeChapterTrail.astro';
 import {eternityChapters,publishedDomain,publishedChapterHref} from '../content/knowledge-publications';
 import {getPlanChapter} from '../content/knowledge-plan';
 import {eternityTrials} from '../engine/continuum-eternity';
@@ -41,5 +42,6 @@ const related={
     <nav aria-label={planned.title+' 关联章节'} class="engineering-transport">
       {related[chapter.id].map(id=><a class="action" href={publishedChapterHref('appserver',id)}>{getPlanChapter(['appserver',id]).title} ↗</a>)}
     </nav>
+    <KnowledgeChapterTrail chapter={chapter.id}/>
   </article>;
 })}

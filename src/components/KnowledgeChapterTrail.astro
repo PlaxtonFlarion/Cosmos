@@ -1,0 +1,11 @@
+---
+import {chapterTrail} from '../content/knowledge-navigation';
+interface Props {chapter:string}
+const {chapter}=Astro.props;
+const t=chapterTrail('appserver',chapter);
+---
+<nav aria-label={t.current.title+' 连续阅读'} data-chapter-trail={chapter} class="engineering-transport">
+  {t.previous&&<a class="action" data-chapter-previous href={t.previous.href}>← {t.previous.title}</a>}
+  <a class="action" href="/microcosm/appserver/#knowledge-orbits">星图 · {t.ordinal}/{t.total}</a>
+  {t.next&&<a class="action" data-chapter-next href={t.next.href}>{t.next.title} →</a>}
+</nav>

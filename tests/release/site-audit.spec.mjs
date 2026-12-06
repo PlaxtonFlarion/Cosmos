@@ -52,6 +52,7 @@ for (const width of [390, 1440]) {
             await chapter.locator('[data-voyage-visual]').screenshot({path:testInfo.outputPath('voyage-'+slug+'.png'),animations:'disabled'});
           }
         }
+        if(route==='/microcosm/appserver/')await page.locator('[data-knowledge-orbits]').screenshot({path:testInfo.outputPath('appserver-knowledge-orbits.png'),animations:'disabled'});
         const scene = page.locator('.narrative-stages details[open] svg').first();
         if (await scene.count()) await scene.screenshot({ path: testInfo.outputPath(name + '-scene.png'), animations: 'disabled' });
       }

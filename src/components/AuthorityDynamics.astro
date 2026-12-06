@@ -1,4 +1,5 @@
 ---
+import KnowledgeChapterTrail from './KnowledgeChapterTrail.astro';
 import AuthorityTrial from './AuthorityTrial.astro';
 import { dynamicsChapters,publishedDomain } from '../content/knowledge-publications';
 import { dynamicsScenes } from '../engine/authority-dynamics';
@@ -33,5 +34,6 @@ const {domain}=Astro.props;
     <p class="engineering-notice">{chapter.boundary}</p>
     {planned.seed&&<p><a class="action" href={'/microcosm/appserver/#knowledge-'+planned.seed}>深入已有联合实验 ↗</a></p>}
     <p><a class="action" href="/microcosm/appserver/#knowledge-plan">返回知识星图 ↗</a></p>
+    <KnowledgeChapterTrail chapter={chapter.id}/>
   </article>;
 })}

@@ -1,0 +1,52 @@
+---
+import {knowledgeNavigation,orderOrbit} from '../content/knowledge-navigation';
+const domains=knowledgeNavigation('appserver');
+---
+<section id="knowledge-orbits" class="engineering-stage" data-knowledge-orbits aria-labelledby="order-orbit-title">
+  <header>
+    <p class="eyebrow">GRAVITY OF ORDER / KNOWLEDGE ORBITS</p>
+    <h3 id="order-orbit-title">引力星图</h3>
+    <p>从任务身份出发，沿八个焦域探索秩序如何建立、演化、失序与重建。选择任意领域，直接进入其中的独立知识场景。</p>
+  </header>
+  <fieldset style="border:0;margin:0;padding:0;min-width:0">
+    <legend class="eyebrow">选择知识焦域 · 方向键切换</legend>
+    <div class="order-orbit">
+      <svg aria-hidden="true" viewBox="0 0 300 300" preserveAspectRatio="none" class="orbit-field">
+        <defs><radialGradient id="order-orbit-halo"><stop stop-color="#9db7db" stop-opacity=".27"/><stop offset="1" stop-color="#9db7db" stop-opacity="0"/></radialGradient></defs>
+        <circle cx="150" cy="150" r="147" fill="url(#order-orbit-halo)"/>
+        <g fill="none" stroke="#91abd0" stroke-opacity=".38">
+          <circle cx="150" cy="150" r="100"/><circle cx="150" cy="150" r="138" stroke-dasharray="2 5"/><circle cx="150" cy="150" r="52"/>
+          {orderOrbit.map(([row,col])=><path d={`M150 150L${col*100-50} ${row*100-50}`}/>)}
+        </g>
+        {Array.from({length:32},(_,i)=><circle cx={(i*83.71)%300} cy={(i*57.13)%300} r=".6" fill="#c6dcf6" opacity=".5"/>)}
+      </svg>
+      <div class="orbit-core" aria-hidden="true">ORDER<small>引力核心</small></div>
+      {domains.map((d,i)=><div class="orbit-option">
+        <label class="action orbit-node" style={`grid-area:${orderOrbit[i][0]}/${orderOrbit[i][1]}`}>
+          <input type="radio" name="order-domain" value={d.id} checked={i===0}/>
+          <span><small>{String(i+1).padStart(2,'0')}</small>{d.title.split(' · ')[1]}</span>
+        </label>
+        <div class="orbit-destination" data-orbit-destination={d.id}>
+          <p class="eyebrow">FOCUS / {d.title}</p>
+          <nav aria-label={d.title+' 知识入口'}>
+            {d.chapters.map(c=><a class="action" data-orbit-chapter={c.id} href={c.href}>{c.title} ↗</a>)}
+          </nav>
+        </div>
+      </div>)}
+    </div>
+  </fieldset>
+  <p class="engineering-notice">星图表达知识阅读顺序，不代表产品部署拓扑。全部章节及跨世界关联仍可从下方兼容目录访问。</p>
+</section>
+<style>
+.order-orbit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,clamp(72px,12vw,116px)) auto;gap:8px;max-width:720px;margin:12px auto}
+.orbit-field{grid-area:1/1/4/4;width:100%;height:100%;pointer-events:none}
+.orbit-core{grid-area:2/2;align-self:center;justify-self:center;text-align:center;letter-spacing:.12em;font-size:clamp(12px,2vw,18px)}
+.orbit-core small,.orbit-node small{display:block;font-size:10px;color:var(--muted)}
+.orbit-option{display:contents}
+.orbit-node{align-self:center;justify-self:center;min-height:48px;min-width:0;max-width:100%;padding:6px 9px;gap:4px;text-align:center;cursor:pointer;background:#111e30;border-color:#7187aa}
+.orbit-node input{margin:0;accent-color:var(--chapter)}
+.orbit-node:has(:checked){border-color:var(--chapter);background:#263850;box-shadow:0 0 20px #9db7db28}
+.orbit-destination{grid-area:4/1/5/4;min-width:0;border-top:1px solid var(--line);padding-top:8px}
+.orbit-option:not(:has(:checked))>.orbit-destination{display:none}
+.orbit-destination nav{display:flex;flex-wrap:wrap;gap:8px}
+</style>
