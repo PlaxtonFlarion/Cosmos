@@ -20,13 +20,13 @@ const evidence=nodes.map((items,i)=>[[initialEvidence,'',[]],...items.map((node,
   '关联历史事件 '+related[j].length+' / '+frames.length+' · '+(related[j].includes(i)?'当前事件相关':'当前事件不在关联索引中'),
   related[j],
 ])]);
-const shots=cinematicTrack(kind).map(({pose})=>[pose.x/3.6,pose.y/2.2,pose.scale/1.08]);
+const shots=cinematicTrack(kind).map(({pose})=>[pose.x/3.6,pose.y/2.2,pose.scale/1.08,pose.light]);
 const anchors=spatialAnchors(frames[0].projection.kind);
 const bend={'durable-turn':-104,outbox:104,'effect-ledger':-152}[kind];
 const point=(t:number)=>56+bend*t*(1-t);
 ---
 <section id="phase-root" class="engineering-stage" data-knowledge-phase={kind} aria-labelledby={'phase-'+kind}>
-  <header><p class="eyebrow">CONTINUOUS DYNAMICS / REPLAY</p><h3 id={'phase-'+kind}>连续证据时间轴</h3><p>沿同一合法路径往返观察。游标沿各章专属曲线连续移动；镜头沿空间焦域连续移动，事实保持最近已完成事件的状态，回看不是撤销执行。</p></header>
+  <header><p class="eyebrow">CONTINUOUS DYNAMICS / REPLAY</p><h3 id={'phase-'+kind}>连续证据时间轴</h3><p>沿同一合法路径往返观察。游标沿各章专属曲线连续移动；镜头与光照沿空间焦域连续变化，事实保持最近已完成事件的状态，回看不是撤销执行。</p></header>
   <svg viewBox="0 0 360 140" width="100%" role="img" aria-label="连续观察位置；刻度代表离散事件边界，非实际运行耗时">
     <g aria-hidden="true" fill="none" stroke="#617b9d" stroke-opacity=".24"><ellipse cx="180" cy="56" rx="164" ry="48"/><ellipse cx="180" cy="56" rx="154" ry="40" stroke-dasharray="2 6"/>{frames.map((_,i)=><path d={`M${24+312*i/max} ${point(i/max)}V96`} stroke-dasharray="2 5"/>)}</g>
     <path d={`M24 56Q180 ${56+bend/2} 336 56`} fill="none" stroke="#bdd5f5" stroke-width="1.6"/><path d={`M24 56Q180 ${56-bend/3} 336 56`} fill="none" stroke="#617b9d" stroke-opacity=".42"/>

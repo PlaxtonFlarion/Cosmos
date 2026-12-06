@@ -15,11 +15,11 @@ const zones:Record<typeof kind,Partial<Record<ChronologyFocus,readonly [number,n
   <radialGradient id={prefix+'-space'}><stop stop-color={tint} stop-opacity=".16"/><stop offset=".65" stop-color="#172b43" stop-opacity=".14"/><stop offset="1" stop-color="#0b1422" stop-opacity="0"/></radialGradient>
   <linearGradient id={prefix+'-plane'} x1="0" y1="0" x2="0" y2="1"><stop stop-color={tint} stop-opacity=".18"/><stop offset="1" stop-color={tint} stop-opacity=".015"/></linearGradient>
   <radialGradient id={prefix+'-focus'}><stop stop-color={tint} stop-opacity=".13"/><stop offset=".75" stop-color={tint} stop-opacity=".04"/><stop offset="1" stop-color={tint} stop-opacity="0"/></radialGradient>
-  <linearGradient id={prefix+'-material'} x1="0" y1="0" x2="1" y2="1"><stop stop-color="#263e58"/><stop offset=".48" stop-color="#15243a"/><stop offset="1" stop-color="#0b1524"/></linearGradient>
+  <linearGradient id={prefix+'-material'} x1="0" y1="0" x2="1" y2="1"><stop data-cinematic-material stop-color="#263e58" style="stop-opacity:var(--camera-light,.55)"/><stop offset=".48" stop-color="#15243a"/><stop offset="1" stop-color="#0b1524"/></linearGradient>
 </defs>
 <g aria-hidden="true" data-chronology-space={kind} pointer-events="none">
   <rect width="360" height="174" rx="18" fill="#080f1c"/>
-  <ellipse cx="180" cy="81" rx="178" ry="81" fill={glow('space')}/>
+  <ellipse data-cinematic-ambient cx="180" cy="81" rx="178" ry="81" fill={glow('space')} style="opacity:var(--camera-light,.55)"/>
   <g fill={tint} opacity=".28">{Array.from({length:25},(_,i)=><circle cx={12+(i*73)%336} cy={12+(i*47)%144} r={i%7===0?1.1:.55}/>)}</g>
   {kind==='turn'?<>
     <g fill="none" stroke={tint} stroke-opacity=".20">
@@ -44,6 +44,6 @@ const zones:Record<typeof kind,Partial<Record<ChronologyFocus,readonly [number,n
   </>}
   {focus.map(key=>{
     const [x,y,rx,ry]=zones[kind][key]!;
-    return <g data-chronology-focus={key}><ellipse cx={x} cy={y} rx={rx} ry={ry} fill={glow('focus')}/><ellipse cx={x} cy={y} rx={rx} ry={ry} fill="none" stroke={tint} stroke-opacity=".65" stroke-dasharray="2 5"/></g>;
+    return <g data-chronology-focus={key}><ellipse data-cinematic-halo cx={x} cy={y} rx={rx} ry={ry} fill={glow('focus')} style="opacity:var(--camera-light,.55)"/><ellipse cx={x} cy={y} rx={rx} ry={ry} fill="none" stroke={tint} stroke-opacity=".65" stroke-dasharray="2 5"/></g>;
   })}
 </g>

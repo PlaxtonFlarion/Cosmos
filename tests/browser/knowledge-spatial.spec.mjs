@@ -105,9 +105,16 @@ test('摄影变换与空间热区共享坐标，连续相位及反向回看不�
         await slider.evaluate((input,v)=>{input.value=String(v);input.dispatchEvent(new Event('input',{bubbles:true}));},phase);
         const sample=cinematicSample(track,phase);
         await expect(root.locator('[data-phase-frame]:visible [data-phase-facts]')).toHaveText(frames[sample.index].facts);
-        const values=await root.evaluate(node=>['x','y','scale'].map(key=>parseFloat(node.style.getPropertyValue('--camera-'+key))));
-        [sample.pose.x/3.6,sample.pose.y/2.2,sample.pose.scale/1.08].forEach((v,i)=>expect(values[i]).toBeCloseTo(v,8));
+        const values=await root.evaluate(node=>['x','y','scale','light'].map(key=>parseFloat(node.style.getPropertyValue('--camera-'+key))));
+        [sample.pose.x/3.6,sample.pose.y/2.2,sample.pose.scale/1.08,sample.pose.light].forEach((v,i)=>expect(values[i]).toBeCloseTo(v,8));
         const world=root.locator('[data-phase-frame]:visible [data-cinematic-world]');
+        for(const [selector,property] of [['[data-cinematic-material]','stopOpacity'],['[data-cinematic-ambient]','opacity'],['[data-cinematic-halo]','opacity']]){
+          const actual=await world.locator(selector).evaluateAll((nodes,key)=>nodes.map(node=>Number(getComputedStyle(node)[key])),property);
+          expect(actual.length).toBeGreaterThan(0);
+          actual.forEach(value=>expect(value).toBeCloseTo(sample.pose.light,5));
+        }
+        const signals=await world.locator('[data-chronology-signal]').evaluateAll(nodes=>nodes.map(node=>node.dataset.chronologySignal).sort());
+        expect(signals).toEqual([...chronologyChange(frames[sample.index-1],frames[sample.index]).signals].sort());
         for(const [id,anchor] of Object.entries(anchors)){
           const button=root.locator('[data-spatial-node="'+id+'"]'),rect=await button.boundingBox();
           const point=await world.evaluate((node,[x,y])=>{const p=new DOMPoint(x,y).matrixTransform(node.getScreenCTM());return [p.x,p.y]},anchor);

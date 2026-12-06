@@ -2,9 +2,8 @@ const $=id=>document.getElementById(id),root=$('phase-root'),i=$('phase-input'),
 const camera=JSON.parse($('phase-frames').dataset.camera),data=Array.from(f,e=>JSON.parse(e.dataset.spatialEvidence)),links=g.querySelectorAll('button');let b,last;
 function draw(){
   const n=Math.floor(i.value),t=i.value/i.max;m.setAttribute('cx',24+312*t);m.setAttribute('cy',56+m.dataset.bend*t*(1-t));
-  // 同一摄影坐标同时作用于图面与观察热区；视觉相位不切换事实。
-  const u=i.value-n,w=u*u*(3-2*u);
-  camera[n].forEach((x,j)=>root.style.setProperty('--camera-'+['x','y','scale'][j],(x+(camera[Math.min(n+1,f.length-1)][j]-x)*w)+(j<2?'%':'')));
+  const u=i.value-n,w=u*u*(3-2*u),[x,y,k,l]=camera[n].map((v,j)=>v+((camera[n+1]||camera[n])[j]-v)*w);
+  root.style.cssText=`--camera-x:${x}%;--camera-y:${y}%;--camera-scale:${k};--camera-light:${l}`;
   const d=data[n][b?.value||0];if(last===d)return;last=d;
   for(const e of f)e.hidden=e!==f[n];i.setAttribute('aria-valuetext',f[n].dataset.phaseLabel);
   if(v.textContent!==d[0])v.textContent=d[0];a.textContent=d[1];g.hidden=!b;
