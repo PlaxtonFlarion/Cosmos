@@ -1,0 +1,99 @@
+import {test,expect} from '@playwright/test';
+import {readFileSync} from 'node:fs';
+import {compactHorizonShader} from '../../scripts/horizon-shader-delivery.mjs';
+
+test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',async({page},info)=>{
+  const source=readFileSync(new URL('../../src/engine/shaders/horizon.ts',import.meta.url),'utf8');
+  const body=s=>s.match(/\x60([^\x60]*)\x60;/)[1];
+  const original=body(source),compact=body(compactHorizonShader(source));
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.addInitScript(()=>{
+    const shaderSource=WebGL2RenderingContext.prototype.shaderSource;
+    WebGL2RenderingContext.prototype.shaderSource=function(shader,code){
+      if(this.canvas.id==='horizon-sky'&&this.getShaderParameter(shader,this.SHADER_TYPE)===this.FRAGMENT_SHADER){
+        window.horizonDeliveredSource=code;
+      }
+      return shaderSource.call(this,shader,code);
+    };
+  });
+  await page.goto('/');
+  await expect(page.locator('#horizon-sky')).toBeVisible();
+  const delivered=await page.evaluate(()=>window.horizonDeliveredSource);
+  expect(delivered).toContain(compact);
+  expect(delivered).not.toContain(original);
+  // 使用真实交付的 Three.js Shader 前缀，只替换原始字面量，排除运行时、时间及 GPU 差异。
+  const restored=delivered.replace(compact,original);
+  const evidence=await page.evaluate(({delivered,restored})=>{
+    const canvas=document.createElement('canvas');
+    const gl=canvas.getContext('webgl2',{antialias:false});
+    if(!gl)throw Error('缺少 WebGL2');
+    const programs=[],shaders=[];
+    function compile(type,code){
+      const shader=gl.createShader(type);
+      if(!shader)throw Error('无法创建 Shader');
+      shaders.push(shader);
+      gl.shaderSource(shader,code);gl.compileShader(shader);
+      if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+      return shader;
+    }
+    function link(vertex,fragment){
+      const p=gl.createProgram();
+      if(!p)throw Error('无法创建程序');
+      programs.push(p);
+      gl.attachShader(p,vertex);gl.attachShader(p,fragment);gl.linkProgram(p);
+      if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
+      return p;
+    }
+    try{
+      const vertex=compile(gl.VERTEX_SHADER,'#version 300 es\nvoid main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}');
+      const a=link(vertex,compile(gl.FRAGMENT_SHADER,delivered));
+      const b=link(vertex,compile(gl.FRAGMENT_SHADER,restored));
+      // 保留桌面、手机两种比例，采样使用较小绘制缓冲区，避免软件 WebGL 压垮 CI。
+      const wide=innerWidth>innerHeight;
+      const [w,h]=wide?[240,150]:[120,260];
+      canvas.width=w;canvas.height=h;
+      const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+      gl.viewport(0,0,w,h);
+      const cases=[
+        {time:0,reveal:0,look:[0,0],focus:0,detail:1,trace:[0,0,0],lens:.65,signature:.75},
+        {time:2.6,reveal:2.6,look:[.42,-.31],focus:.8,detail:.75,trace:[0,0,0],lens:1,signature:1},
+        {time:10,reveal:5,look:[-.55,.22],focus:.7,detail:.45,trace:[0,1,1],lens:1,signature:1},
+        {time:28,reveal:5,look:[.3,.6],focus:.4,detail:1,trace:[1,1,.7],lens:1,signature:1},
+      ];
+      function draw(program,s){
+        gl.useProgram(program);
+        const f=(name,value)=>gl.uniform1f(gl.getUniformLocation(program,name),value);
+        gl.uniform2f(gl.getUniformLocation(program,'uSize'),w,h);
+        gl.uniform2f(gl.getUniformLocation(program,'uLook'),...s.look);
+        gl.uniform3f(gl.getUniformLocation(program,'uTrace'),...s.trace);
+        f('uTime',s.time);f('uReveal',s.reveal);f('uFocus',s.focus);f('uDetail',s.detail);
+        f('uLens',s.lens);f('uSignature',s.signature);f('uAtmosphere',1);
+        gl.drawArrays(gl.TRIANGLES,0,3);
+        const out=new Uint8Array(w*h*4);
+        gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,out);
+        if(gl.getError()!==gl.NO_ERROR)throw Error('同帧像素读取失败');
+        return out;
+      }
+      const result=cases.map(s=>{
+        const left=draw(a,s),right=draw(b,s);
+        let different=0,min=255,max=0;
+        for(let i=0;i<left.length;i++){
+          if(left[i]!==right[i])different++;
+          if(i%4!==3){min=Math.min(min,left[i]);max=Math.max(max,left[i]);}
+        }
+        return {time:s.time,pixels:w*h,different,min,max};
+      });
+      gl.deleteVertexArray(vao);
+      return result;
+    }finally{
+      for(const p of programs)gl.deleteProgram(p);
+      for(const s of shaders)gl.deleteShader(s);
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+  },{delivered,restored});
+  for(const frame of evidence){
+    expect(frame.different,JSON.stringify(frame)).toBe(0);
+    expect(frame.max-frame.min).toBeGreaterThan(8);
+  }
+  await info.attach('horizon-shader-parity',{body:JSON.stringify(evidence,null,2),contentType:'application/json'});
+});

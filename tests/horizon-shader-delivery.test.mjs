@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {gzipSync} from 'node:zlib';
 import {compactHorizonShader,horizonShaderDelivery} from '../scripts/horizon-shader-delivery.mjs';
 
 test('Horizon 构建期压缩保留全部 GLSL 非注释行与指令边界',()=>{
@@ -11,6 +12,8 @@ test('Horizon 构建期压缩保留全部 GLSL 非注释行与指令边界',()=>
   assert.deepEqual(lines(compact),lines(source));
   assert.ok(!body(compact).split('\n').some(line=>line.startsWith('//')));
   assert.ok(Buffer.byteLength(compact)<Buffer.byteLength(source));
+  // 只证明字面量压缩有收益，最终全站预算仍以真实 dist 分块为准。
+  assert.ok(gzipSync(body(compact)).length<gzipSync(body(source)).length);
   assert.equal(compactHorizonShader(compact),compact);
   const plugin=horizonShaderDelivery();
   assert.equal(plugin.apply,'build');
