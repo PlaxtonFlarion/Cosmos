@@ -80,3 +80,26 @@ test('紧邻真实历史边界的电影相位不会提前切换，且无需分�
     }
   }
 });
+
+test('独立电影节奏：断线、未知效果及确认优先保留阅读时间，终幕不缩短',()=>{
+  const expected={
+    'durable-turn':{travel:950,final:1800,emphasis:{disconnect:2200,attach:1600}},
+    outbox:{travel:850,final:2000,emphasis:{delivery:1500,ack:2000}},
+    'effect-ledger':{travel:1050,final:2200,emphasis:{commit:1600,prepare:1600,effect:2400,proof:2000,record:1800,ignore:2000}},
+  };
+  for(const [kind,frames] of Object.entries(knowledgeChronologies)){
+    const track=directorTrack(kind),policy=expected[kind];
+    assert.equal(track[0].hold,1000);
+    assert.equal(track[0].travel,policy.travel);
+    assert.ok(track.at(-1).hold>=policy.final);
+    const seen=new Set();
+    track.forEach((cue,i)=>{
+      const signals=chronologyChange(frames[i-1],frames[i]).signals;
+      for(const signal of signals){seen.add(signal);assert.ok(cue.hold>=policy.emphasis[signal],kind+' / '+signal);}
+      assert.equal(cue.travel,i===track.length-1?0:policy.travel+(signals.length?200:0));
+      assert.equal(directorPosition(track,cue.start).frameId,frames[i].id);
+      if(i)assert.equal(directorPosition(track,cue.start-.001).frameId,frames[i-1].id);
+    });
+    assert.deepEqual([...seen].sort(),Object.keys(policy.emphasis).sort());
+  }
+});

@@ -9,6 +9,8 @@ for(const [kind,frames] of Object.entries(knowledgeChronologies))test('主动电
     await page.goto(publishedChapterHref('appserver',kind));
     const root=page.locator('[data-knowledge-phase]'),play=root.locator('#phase-play'),slider=root.getByRole('slider');
     await play.scrollIntoViewIfNeeded();await expect(play).toBeEnabled();
+    // 构建端独立导演节奏必须完整进入浏览器，不由运行时重新推导。
+    expect(JSON.parse(await root.locator('#phase-frames').getAttribute('data-director'))).toEqual(directorTrack(kind));
     await page.clock.runFor(500);await expect(slider).toHaveValue('0');
     await play.click();await expect(play).toHaveText('暂停');
     await page.clock.runFor(700);await expect(slider).toHaveValue('0');
