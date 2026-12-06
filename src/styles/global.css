@@ -10,11 +10,11 @@
 .chapter-opening{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(24px,5vw,64px);grid-template-rows:auto 1fr;align-items:start;}
 /* 世界身份由同一组材质令牌驱动；明暗尺度共享几何而非背景色。 */
 [data-world=appserver]{--world-ink:#28476e;--world-paper:#dce7f5;--field:repeating-radial-gradient(ellipse at 70% 30%,transparent 0 65px,var(--trace) 66px,transparent 68px 100px)}
-[data-world=memrix]{--world-ink:#77501c;--world-paper:#f5e9cf;--field:conic-gradient(from 235deg at 80% 16%,transparent,var(--trace) 12deg,transparent 28deg,var(--trace) 39deg,transparent 60deg);--node:20px 4px}
+[data-world=memrix]{--world-ink:#6e4818;--world-paper:#f5e9cf;--field:conic-gradient(from 235deg at 80% 16%,transparent,var(--trace) 12deg,transparent 28deg,var(--trace) 39deg,transparent 60deg);--node:20px 4px}
 [data-world=framix]{--world-ink:#3d4f87;--world-paper:#e1e5f6;--field:repeating-linear-gradient(112deg,transparent 0 85px,var(--trace) 86px,transparent 88px 136px);--node:0}
 [data-world=fabric]{--world-ink:#205f51;--world-paper:#d9eee5;--field:repeating-linear-gradient(45deg,transparent 0 64px,var(--trace) 65px),repeating-linear-gradient(-45deg,transparent 0 64px,var(--trace) 65px)}
 [data-world=mind]{--world-ink:#61458c;--world-paper:#eae0f5;--field:conic-gradient(from 90deg at 72% 25%,transparent 0 40deg,var(--trace) 41deg,transparent 43deg 115deg,var(--trace) 116deg,transparent 118deg 230deg,var(--trace) 231deg,transparent 233deg);--node:16px}
-[data-world=aether]{--world-ink:#176075;--world-paper:#d6eef3;--field:radial-gradient(circle at 20% 30%,var(--trace),transparent 24%),radial-gradient(circle at 80% 30%,var(--trace),transparent 24%)}
+[data-world=aether]{--world-ink:#15586c;--world-paper:#d6eef3;--field:radial-gradient(circle at 20% 30%,var(--trace),transparent 24%),radial-gradient(circle at 80% 30%,var(--trace),transparent 24%)}
 [data-world-scale]{--trace:color-mix(in srgb,var(--chapter) 17%,transparent);background:var(--field),linear-gradient(light-dark(var(--world-paper),color-mix(in srgb,var(--world-ink) 32%,#070a12)),transparent);background-size:100% 900px;background-repeat:no-repeat}
 [data-site-scale=micro]{color-scheme:light;--chapter:#28476e;background:#f0f4f6;color:var(--ink)}
 [data-site-scale=micro] [data-world]{--chapter:var(--world-ink)}
