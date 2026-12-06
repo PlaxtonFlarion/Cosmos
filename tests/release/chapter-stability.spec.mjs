@@ -99,18 +99,34 @@ for(const width of [320,760,761,1024]){
       for(const sample of contrast){
         expect.soft(sample.ratio,mode+'/'+slug+' '+sample.role+' 文字对比度').toBeGreaterThanOrEqual(sample.minimum);
       }
-      // 装饰绘制与几何占位分别验收，避免移除装饰时误伤主体留白。
+      // SVG 图形包围盒不等同于设计画布：以 viewBox 的实际屏幕投影验收留白。
+      // 同时记录元素 rect 与内部绘制轮廓，保留三种几何口径的差异证据。
       const composition=await prelude.locator('.scale-mark').evaluate(mark=>{
         const horizon=mark.querySelector('.scale-horizon');
         const symbol=mark.querySelector('.brand-symbol');
         const frame=mark.getBoundingClientRect(),body=symbol.getBoundingClientRect();
+        const view=symbol.viewBox.baseVal,ctm=symbol.getScreenCTM();
+        if(!ctm||view.width<=0||view.height<=0)throw Error('SVG 设计画布不可测量');
+        const corners=[[view.x,view.y],[view.x+view.width,view.y],
+          [view.x,view.y+view.height],[view.x+view.width,view.y+view.height]]
+          .map(([x,y])=>new DOMPoint(x,y).matrixTransform(ctm));
+        const xs=corners.map(p=>p.x),ys=corners.map(p=>p.y);
+        const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+        const style=getComputedStyle(symbol);
+        const ink=symbol.querySelector('.brand-body').getBBox();
         return {
           outer:getComputedStyle(mark,'::before').display,
           horizon:getComputedStyle(horizon).display,
-          widthRatio:body.width/frame.width,
-          heightRatio:body.height/frame.height,
-          centerX:body.left+body.width/2-frame.left-frame.width/2,
-          centerY:body.top+body.height/2-frame.top-frame.height/2,
+          reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
+          transform:style.transform,
+          cssWidth:style.width,cssHeight:style.height,
+          viewBox:[view.x,view.y,view.width,view.height],
+          elementRect:[body.x,body.y,body.width,body.height],
+          inkBounds:[ink.x,ink.y,ink.width,ink.height],
+          widthRatio:(right-left)/frame.width,
+          heightRatio:(bottom-top)/frame.height,
+          centerX:(left+right)/2-frame.left-frame.width/2,
+          centerY:(top+bottom)/2-frame.top-frame.height/2,
         };
       });
       for(const layer of ['outer','horizon']){
@@ -118,10 +134,12 @@ for(const width of [320,760,761,1024]){
         if(mode==='microcosm')expect.soft(composition[layer],label).toBe('none');
         else expect.soft(composition[layer],label).not.toBe('none');
       }
-      expect.soft(composition.widthRatio,mode+'/'+slug+' 主体宽度占比').toBeCloseTo(.7,2);
-      expect.soft(composition.heightRatio,mode+'/'+slug+' 主体高度占比').toBeCloseTo(.7,2);
-      expect.soft(Math.abs(composition.centerX),mode+'/'+slug+' 主体水平居中').toBeLessThanOrEqual(1);
-      expect.soft(Math.abs(composition.centerY),mode+'/'+slug+' 主体垂直居中').toBeLessThanOrEqual(1);
+      expect.soft(composition.reduced,mode+'/'+slug+' 静态验收媒体状态').toBe(true);
+      expect.soft(composition.transform,mode+'/'+slug+' 静态主体无外部变换').toBe('none');
+      expect.soft(composition.widthRatio,mode+'/'+slug+' 设计画布宽度占比').toBeCloseTo(.7,2);
+      expect.soft(composition.heightRatio,mode+'/'+slug+' 设计画布高度占比').toBeCloseTo(.7,2);
+      expect.soft(Math.abs(composition.centerX),mode+'/'+slug+' 设计画布水平居中').toBeLessThanOrEqual(1);
+      expect.soft(Math.abs(composition.centerY),mode+'/'+slug+' 设计画布垂直居中').toBeLessThanOrEqual(1);
       const bounds=await prelude.evaluate(el=>{
         const header=document.querySelector('header.nav').getBoundingClientRect();
         const coordinate=el.querySelector('.chapter-coordinate').getBoundingClientRect();
