@@ -45,8 +45,8 @@ const links = chapterLinks(universe.slug);
   .scale-direction{font-size:clamp(18px,2.4vw,26px);color:var(--chapter);}
   .scale-note{font-size:14px;line-height:1.8;color:var(--muted);}
   .scale-actions{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:center;}
-  .scale-actions .action{padding-inline:16px;text-align:center;background:light-dark(#0d1420,var(--world-paper));color:light-dark(var(--world-light),var(--world-ink));border-color:transparent;}
-  .scale-actions .action:is(:hover,:focus-visible){border-color:var(--chapter)}
+  .scale-actions .action{padding-inline:16px;text-align:center;background:light-dark(#0d1420,var(--world-paper));color:light-dark(var(--world-light,#d6e2f8),var(--world-ink,#28476e));border-color:transparent;}
+  .scale-actions .action:is(:hover,:focus-visible){border-color:var(--chapter);color:light-dark(var(--world-light,#d6e2f8),var(--world-ink,#28476e))}
   .scale-actions .text-link{display:inline-flex;align-items:center;min-height:44px;white-space:normal;}
   [data-portal-scale=microcosm]{justify-items:start;text-align:left;border-block:1px solid var(--line);padding:16px;background:light-dark(var(--world-paper),#111e30)}
   [data-portal-scale=microcosm] .scale-mark{width:clamp(108px,16vw,180px)}
