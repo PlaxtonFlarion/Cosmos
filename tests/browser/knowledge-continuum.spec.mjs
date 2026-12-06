@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {knowledgeChronologies} from '../../src/engine/knowledge-continuum.ts';
+import {knowledgeChronologies,chronologyChange} from '../../src/engine/knowledge-continuum.ts';
 import {publishedChapterHref} from '../../src/content/knowledge-publications.ts';
 test.describe('连续视觉相位与离散事实',()=>{
   test.use({reducedMotion:'no-preference'});
@@ -67,6 +67,22 @@ test('三个时间轴支持原生按钮直接定位、逆向跳转及同帧因�
       const box=await button.boundingBox();
       expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.width).toBeGreaterThanOrEqual(44);
+    }
+  }
+});
+
+test('因果信号与相位边界同步，反向回看只呈现历史变化',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  for(const [kind,frames] of Object.entries(knowledgeChronologies)){
+    await page.goto(publishedChapterHref('appserver',kind));
+    const root=page.locator('[data-knowledge-phase="'+kind+'"]');
+    await expect(root.locator('[data-phase-event]')).toHaveCount(frames.length);
+    for(const i of [...frames.keys(),...frames.keys()].reverse()){
+      await root.locator('[data-phase-seek="'+i+'"]').click();
+      const change=chronologyChange(frames[i-1],frames[i]),shown=root.locator('[data-phase-frame]:visible');
+      await expect(shown.locator('[data-chronology-change]')).toHaveAttribute('data-chronology-change',change.label);
+      expect(await shown.locator('[data-chronology-signal]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-chronology-signal')))).toEqual(change.signals);
+      expect(await shown.locator('[data-chronology-visual]').evaluate(svg=>svg.getAnimations({subtree:true}).length)).toBe(0);
     }
   }
 });

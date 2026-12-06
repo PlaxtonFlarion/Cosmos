@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {knowledgeChronologies} from '../src/engine/knowledge-continuum.ts';
+import {knowledgeChronologies,chronologyChange} from '../src/engine/knowledge-continuum.ts';
 import {persistenceTrials} from '../src/engine/persistence-causality.ts';
 import {ledgerFrames} from '../src/engine/effect-ledger.ts';
 test('连续路径只从已有合法模型状态提取，不串联反事实',()=>{
@@ -23,4 +23,18 @@ test('连续图面投影独立核对实际工程证据，而非依据视觉相�
   assert.deepEqual(knowledgeChronologies.outbox.map(f=>[f.projection.message,f.projection.accepted,f.projection.confirmed]),[['MSG-1',0,false],['MSG-1',1,false],['MSG-1',2,true],['MSG-1',2,true]]);
   assert.deepEqual(knowledgeChronologies['effect-ledger'].map(f=>f.projection.state),ledgerFrames().filter(f=>f.id!=='rollback').map(f=>f.safe));
   assert.deepEqual(knowledgeChronologies['effect-ledger'].map(f=>f.projection.state.receipt),['none','none','none','unknown','observed','recorded','recorded']);
+});
+
+test('信号只来自历史相邻事实；无变化不伪造投递或效果',()=>{
+  const expected={
+    'durable-turn':[[],['disconnect'],['attach']],
+    outbox:[[],['delivery'],['delivery','ack'],[]],
+    'effect-ledger':[[],['commit'],['prepare'],['effect'],['proof'],['record'],['ignore']],
+  };
+  for(const [kind,frames] of Object.entries(knowledgeChronologies)){
+    const changes=frames.map((f,i)=>chronologyChange(frames[i-1],f));
+    assert.deepEqual(changes.map(c=>c.signals),expected[kind]);
+    assert.ok(changes.every(c=>c.label&&c.detail));
+    assert.deepEqual(frames.map((f,i)=>chronologyChange(frames[i-1],f)),changes);
+  }
 });

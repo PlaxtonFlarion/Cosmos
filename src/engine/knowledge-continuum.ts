@@ -29,3 +29,31 @@ export const knowledgeChronologies={
 export type ChronologyKind=keyof typeof knowledgeChronologies;
 
 export type ChronologyFrame=typeof knowledgeChronologies[ChronologyKind][number];
+
+/** 只描述历史相邻关键帧的变化，不依赖用户进入该帧的方向。 */
+export function chronologyChange(previous:ChronologyFrame|undefined,current:ChronologyFrame){
+  const p=current.projection,q=previous?.projection;
+  const signals:string[]=[];
+  let label='基线',detail='起始证据快照，不代表新执行。';
+  if(p.kind==='turn'&&q?.kind==='turn'){
+    if(p.connected!==q.connected){
+      label=p.connected?'附着':'断线';
+      detail=p.connected?'观察连接恢复，仍是原持久轮次。':'观察连接中断，远端执行身份和执行门保持不变。';
+      signals.push(p.connected?'attach':'disconnect');
+    }
+  }else if(p.kind==='outbox'&&q?.kind==='outbox'){
+    if(p.accepted>q.accepted)signals.push('delivery');
+    if(p.confirmed&&!q.confirmed)signals.push('ack');
+    label=signals.includes('ack')?'确认':signals.includes('delivery')?'接受':'无变化';
+    detail=signals.includes('ack')?'代理再次接受同一消息，本地确认落盘。':signals.includes('delivery')?'代理已接受消息，但本地没有确认。':'重复唤醒未产生新的代理接受。';
+  }else if(p.kind==='ledger'&&q?.kind==='ledger'){
+    const a=p.state,b=q.state;
+    if(a.business&&!b.business){label='提交';detail='本地业务和 Outbox 原子提交。';signals.push('commit');}
+    else if(a.ignored>b.ignored){label='去重';detail='重复投递已被完成账本拦截，不再调用外部工具。';signals.push('ignore');}
+    else if(a.deliveries>b.deliveries){label='准备';detail='代理接收消息，消费者登记准备记录。';signals.push('prepare');}
+    else if(a.effects>b.effects){label='未知';detail='外部效果已发生，但权威回执仍未知。';signals.push('effect');}
+    else if(a.receipt==='observed'&&b.receipt!=='observed'){label='核对';detail='取得可信回执，不重复执行外部效果。';signals.push('proof');}
+    else if(a.receipt==='recorded'&&b.receipt!=='recorded'){label='落盘';detail='已有回执与完成账本持久化。';signals.push('record');}
+  }
+  return {label,detail,signals};
+}
