@@ -122,5 +122,5 @@
   .scale-actions .text-link{display:inline-flex;align-items:center;min-height:44px;white-space:normal;}
   [data-portal-scale=microcosm]{background:var(--world-paper)}
   /* 微观校准框与宏观轨道共用边界，仅改变绘制形态。 */
-  [data-portal-scale=microcosm] .scale-orbit{border-radius:0}
+  [data-portal-scale=microcosm] .scale-orbit{border-radius:0;background:var(--field);z-index:-1}
   @media(max-width:650px){.scale-portal{padding:16px 0 0;border-top:1px solid var(--line);}.scale-mark{width:min(66vw,250px)}}

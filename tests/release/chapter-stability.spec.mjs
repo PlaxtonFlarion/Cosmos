@@ -7,7 +7,7 @@ import {measureChapterLayout,layoutDifferences} from '../chapter-layout.mjs';
 for(const width of [320,760,761,1024]){
   test('世界切换坐标与往返导航 '+width,async({page},testInfo)=>{
     await page.setViewportSize({width,height:900});
-    const reference={},worlds=[];
+    const reference={},worlds=[],calibrationFields=new Set();
     const portalKeys=['.scale-mark','.scale-portal a.action'];
     const pick=layout=>Object.fromEntries(portalKeys.map(key=>[key,layout[key]]));
     const report=()=>writeFile(testInfo.outputPath('responsive-layout.json'),JSON.stringify({browser:testInfo.project.name,width,worlds},null,2));
@@ -17,7 +17,14 @@ for(const width of [320,760,761,1024]){
       await expect(prelude).toHaveAttribute('data-chapter-scale',mode);
       await page.evaluate(()=>document.fonts.ready);
       const geometry=await prelude.evaluate(measureChapterLayout);
-      const rim=await prelude.locator('.scale-orbit').evaluate(el=>getComputedStyle(el).borderTopLeftRadius);
+      const {rim,field}=await prelude.locator('.scale-orbit').evaluate(el=>{
+        const style=getComputedStyle(el);
+        return {rim:style.borderTopLeftRadius,field:style.backgroundImage};
+      });
+      if(mode==='microcosm'){
+        expect.soft(field,slug+' 校准底纹').not.toBe('none');
+        calibrationFields.add(field);
+      }else expect.soft(field,slug+' 宏观轨道保持透明').toBe('none');
       expect.soft(rim,mode+'/'+slug+' 门户绘制形态').toBe(mode==='microcosm'?'0px':'50%');
       const bounds=await prelude.evaluate(el=>{
         const header=document.querySelector('header.nav').getBoundingClientRect();
@@ -26,7 +33,7 @@ for(const width of [320,760,761,1024]){
       });
       if(!reference[mode])reference[mode]=geometry;
       const differences=layoutDifferences(reference[mode],geometry);
-      worlds.push({mode,slug,geometry,bounds,differences,rim});
+      worlds.push({mode,slug,geometry,bounds,differences,rim,field});
       await report();
       expect.soft(bounds.overflow,mode+'/'+slug+' 横向溢出').toBeLessThanOrEqual(1);
       expect.soft(bounds.navOverlap,mode+'/'+slug+' 导航重叠').toBeLessThanOrEqual(1);
@@ -58,5 +65,6 @@ for(const width of [320,760,761,1024]){
       expect.soft(roundTrip,u.slug+' 往返坐标偏差').toEqual([]);
     }
     expect(worlds).toHaveLength(12);
+    expect(calibrationFields.size).toBe(6);
   });
 }

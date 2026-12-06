@@ -68,6 +68,8 @@ Layout Stability IV.1 · Geometry Closure：实际解析 III [六份布局坐标
 
 Layout Stability IV.2 / World Atmosphere 预备：实际解析 IV [18 份坐标报告](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47687641768/artifacts/16003113598)，六视口 × 三引擎 × 十二入口共 216 个页面组合，原始同尺度及跨尺度门户坐标最大偏差均为 0 CSS px，新增四视口 72 次往返均无超限偏差，横向溢出为 0，导航最小间距 16 px。审阅两视口 24 张真实首屏，明暗与世界色彩区分清晰、Logo 骨架一致。保持所有布局属性不变，微观门户内侧轨道改为精密方形虚线校准框，宏观保持圆形轨道；仅调整装饰性 border-radius，不改变外框、尺寸、触区或语义。新增真实浏览器绘制形态断言并保留原坐标门禁。IV.1 两套构建预算通过，但完整浏览器及新发布审计仍待完成；新样式预算和实际画面待 CI，不宣称全部稳定性或艺术阶段已完成。
 
+World Atmosphere V.1 · Optical Identity：IV.2 [构建报告](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47688444346/artifacts/16003734287) 30,595 / 148,874 / 12,255 / 23,997 B，普通和安全候选四项通过；[发布证据](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47688444346/artifacts/16004158108) 18 份报告覆盖 216 组合、72 次往返，全部无超限坐标偏差，四新增视口实际轨道半径符合宏观 50%、微观 0px。微观校准框复用现有六套 --field 纹理，在独立堆叠上下文内置于 Logo 之后，宏观内环保持透明；仅改变装饰绘制，不改变任何网格、尺寸、文字、导航或动画。新增实际计算背景及六套微观纹理唯一性断言，发布档案采集两视口十二入口共 24 张门户局部截图。CSS 余量 33 B，预算不放宽；最新构建、视觉及完整回归待 CI，人工对比度仍待核查。
+
 ## 自动化验收
 
 - [ ] 最新 main 完整 CI 通过（包含新发布审计任务）。

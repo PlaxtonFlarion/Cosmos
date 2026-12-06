@@ -76,6 +76,8 @@ for (const width of [390, 1440]) {
           }
         }
         // 首屏之外的真实正文：宏观叙事与微观知识建筑各自归档。
+        const mark=page.locator('.scale-mark');
+        if(await mark.count()===1)await mark.screenshot({path:testInfo.outputPath(name+'-optical.png'),animations:'disabled'});
         const reading=page.locator('.chapter-essay,.knowledge-world');
         if(await reading.count()===1){
           await reading.evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
