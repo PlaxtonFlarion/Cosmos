@@ -72,10 +72,12 @@ for(const [kind,frames] of Object.entries(knowledgeChronologies))test('末帧完
   await page.emulateMedia({reducedMotion:'no-preference'});
   const start=new Date('2026-01-01T00:00:00Z');
   await page.clock.install({time:start});
-  await page.clock.pauseAt(new Date(+start+60000));
   await page.goto(publishedChapterHref('appserver',kind));
   const root=page.locator('[data-knowledge-phase]'),play=root.locator('#phase-play'),slider=root.getByRole('slider');
+  // 真实浏览器先完成挂载、布局稳定与可见性观察，之后再冻结导演时钟。
   await play.scrollIntoViewIfNeeded();await expect(play).toBeEnabled();
+  const now=await page.evaluate(()=>Date.now());
+  await page.clock.pauseAt(new Date(now+1000));
   const track=directorTrack(kind),last=track.at(-1),phase=frames.length-1.5;
   const elapsed=directorElapsed(track,phase);
   await slider.evaluate((input,value)=>{input.value=String(value);input.dispatchEvent(new Event('input',{bubbles:true}));},phase);
