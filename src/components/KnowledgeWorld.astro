@@ -16,10 +16,10 @@ const world = getKnowledgeWorld(universe.slug);
   <p class="lead">{world.question}</p>
   <p class="eyebrow">探索媒介 · {world.medium}</p>
   <p class="notice">原创工程知识导读 · 非产品内部架构或实际能力承诺。现有机制实验使用合成数据。</p>
-  {universe.slug==='appserver' && <KnowledgePlan universe={universe}/>}
-  <nav class="micro-toc" aria-label="知识章节">
+  <nav class="knowledge-index" aria-label="知识章节">
     {world.chapters.map(([id,title],i)=><a href={'#knowledge-'+id}><span aria-hidden="true">{String(i+1).padStart(2,'0')}</span>{title}</a>)}
   </nav>
+  {universe.slug==='appserver' && <KnowledgePlan universe={universe}/>}
   <div class="knowledge-chapters">
     {world.chapters.map(([id,title,question,insight,target],i)=><details id={'knowledge-'+id} open={i===0} data-knowledge-chapter={id}>
       <summary><span class="eyebrow" aria-hidden="true">{String(i+1).padStart(2,'0')}</span><span>{title}</span></summary>

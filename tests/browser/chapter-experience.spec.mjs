@@ -50,4 +50,17 @@ test.describe('连续星域阅读与原生双尺度导航',()=>{
     await page.getByRole('navigation',{name:'主导航'}).getByRole('link',{name:'星图',exact:true}).click();
     await expect(page).toHaveURL(/\/atlas\/$/);
   });
+  test('首页与星图复用物理样式文件，世界入口不加载星图样式',async({page})=>{
+    await page.goto('/');
+    const link=page.locator('head link[data-shared-atlas]');
+    await expect(link).toHaveCount(1);
+    const href=await link.getAttribute('href');
+    expect(href).toMatch(/\.css$/);
+    const response=await page.request.get(href);expect(response.ok()).toBe(true);
+    expect(await response.text()).toContain('.space-stage');
+    await page.goto('/atlas/');
+    await expect(link).toHaveAttribute('href',href);
+    await page.goto('/microcosm/appserver/');
+    await expect(link).toHaveCount(0);
+  });
 });
