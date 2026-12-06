@@ -2,10 +2,10 @@
 .micro-docs { display: grid; gap: 24px; margin: 0 auto 32px; padding-inline: clamp(20px,5vw,64px); max-width: 1240px; }
 .micro-toc { display: flex; flex-wrap: wrap; gap: 10px 18px; padding: 16px 0; }
 .micro-toc a, .micro-panel a, .micro-search a { color: var(--chapter, #b9d6ff); overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 3px; }
-.micro-panel { min-width: 0; padding: clamp(16px, 3vw, 28px); border: 1px solid var(--line); border-radius: 16px; background: #0d1420; scroll-margin-top: 24px; }
+.micro-panel { min-width: 0; padding: clamp(16px, 3vw, 28px); border: 1px solid var(--line); border-radius: 16px; background: light-dark(transparent,#0d1420); scroll-margin-top: 24px; }
 .micro-panel h2 { margin: 0 0 16px; font-size: clamp(21px, 3vw, 30px); }
 .micro-panel p, .micro-panel li, .micro-search p { line-height: 1.8; color: var(--muted); }
-.micro-panel pre { max-width: 100%; overflow: auto; background: #080d18; border: 1px solid var(--line); padding: 14px; border-radius: 8px; font-size: 13px; line-height: 1.7; }
+.micro-panel pre { max-width: 100%; overflow: auto; background: #080d18; color:#e9edf6; border: 1px solid var(--line); padding: 14px; border-radius: 8px; font-size: 13px; line-height: 1.7; }
 .micro-flow { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; padding: 0; list-style: none; }
 .micro-flow li { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
 .micro-flow span { color: var(--chapter, #b9d6ff); font-size: 12px; }
@@ -16,7 +16,7 @@
 .micro-reference p { margin: 5px 0; font-size: 14px; }
 .micro-reference [hidden], [data-guide-controls][hidden], [data-lab-control][hidden] { display: none !important; }
 [data-guide-controls]:not([hidden]) { display: grid; gap: 8px; max-width: 620px; margin: 20px 0; }
-[data-guide-controls] input, [data-guide-controls] select { width: 100%; min-height: 44px; background: #080d18; color: #e4ecfa; border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: inherit; }
+[data-guide-controls] input, [data-guide-controls] select { width: 100%; min-height: 44px; background: light-dark(white,#080d18); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: inherit; }
 [data-lab-control] input { width: 100%; accent-color: var(--chapter); min-height: 44px; }
 .micro-result { color: var(--chapter, #b9d6ff) !important; font-weight: 600; }
 @media (max-width: 600px) { .micro-flow { grid-template-columns: repeat(2,minmax(0,1fr)); } }

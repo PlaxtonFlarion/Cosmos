@@ -47,8 +47,8 @@ const links = chapterLinks(universe.slug);
   .scale-actions{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:center;}
   .scale-actions .action{padding-inline:16px;text-align:center;}
   .scale-actions .text-link{display:inline-flex;align-items:center;min-height:44px;white-space:normal;}
-  [data-portal-scale=microcosm]{justify-items:start;text-align:left;border:1px solid var(--line);padding:16px;background:var(--control-surface)}
-  [data-portal-scale=microcosm] .scale-mark{width:108px}
+  [data-portal-scale=microcosm]{justify-items:start;text-align:left;border-block:1px solid var(--line);padding:16px;background:light-dark(var(--world-paper),#111e30)}
+  [data-portal-scale=microcosm] .scale-mark{width:clamp(108px,16vw,180px)}
   [data-portal-scale=microcosm] .scale-actions{justify-content:flex-start}
   @media(max-width:650px){.scale-portal{padding:16px 0 0;border-top:1px solid var(--line);}.scale-mark{width:min(66vw,250px)}[data-portal-scale=microcosm]{padding:12px}}
 </style>

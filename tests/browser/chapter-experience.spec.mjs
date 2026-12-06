@@ -5,6 +5,7 @@ test.describe('连续星域阅读与原生双尺度导航',()=>{
   test.use({javaScriptEnabled:false,reducedMotion:'reduce'});
   test('两个目录保留六章、12 个序章使用同一星域轨道和尺度标识',async({page})=>{
     test.setTimeout(90_000);
+    const fields={macrocosm:new Set(),microcosm:new Set()};
     for(const mode of ['macrocosm','microcosm']){
       await page.goto('/'+mode+'/');
       await expect(page.locator('[data-chapter-index] a.chapter')).toHaveCount(6);
@@ -19,7 +20,7 @@ test.describe('连续星域阅读与原生双尺度导航',()=>{
         await expect(shell).toHaveAttribute('data-world',u.slug);
         await expect(shell).toHaveAttribute('data-world-scale',micro?'micro':'macro');
         const field=await shell.evaluate(node=>getComputedStyle(node).backgroundImage);
-        expect(field).not.toBe('none');
+        expect(field).not.toBe('none');fields[mode].add(field);
         await expect(prelude.locator('[data-portal-scale]')).toHaveAttribute('data-portal-scale',mode);
         if(micro){
           const jumps=prelude.getByRole('navigation',{name:'工程阅读入口'});
@@ -40,6 +41,7 @@ test.describe('连续星域阅读与原生双尺度导航',()=>{
         expect(bounds,u.slug+' '+mode).toBe(true);
       }
     }
+    expect(fields.macrocosm.size).toBe(6);expect(fields.microcosm.size).toBe(6);
     const rail=page.getByRole('navigation',{name:'星域导航'});
     await rail.getByRole('link',{name:'Memrix',exact:true}).click();
     await expect(page).toHaveURL(/\/microcosm\/memrix\/$/);

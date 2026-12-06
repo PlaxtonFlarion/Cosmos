@@ -19,12 +19,12 @@ const world=getKnowledgeWorld(universe.slug);
   <nav class="chapter-rail" aria-label="星域导航">
     {universes.map(u=>{
       const target=chapterLinks(u.slug);
-      return <a href={macro?target.macro:target.micro} data-world={u.slug} style={macro?`--sector:${u.color}`:'--sector:var(--world-ink)'} aria-current={u.slug===universe.slug?'page':undefined}>{u.name}</a>;
+      return <a href={macro?target.macro:target.micro} data-world={macro?undefined:u.slug} style={macro?`--sector:${u.color}`:'--sector:var(--world-ink)'} aria-current={u.slug===universe.slug?'page':undefined}>{u.name}</a>;
     })}
   </nav>
   <div class="chapter-opening">
     <div class="chapter-opening-copy">
-      <p class="eyebrow">{macro?'宏观宇宙 / MACROCOSM':'微观宇宙 / MICROCOSM'} · {universe.name} / {universe.theme}</p>
+      <p class="eyebrow">{macro?'MACROCOSM':'微观宇宙 / MICROCOSM'} / {universe.theme}</p>
       <h1>{macro?universe.title:universe.name}</h1>
       <p class="chapter-translation">{macro?universe.en+' / '+universe.name:world.name+' / '+world.signature}</p>
       <p class="chapter-manifesto">{macro?universe.line:universe.use}</p>
