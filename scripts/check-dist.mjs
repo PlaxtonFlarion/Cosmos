@@ -1,6 +1,8 @@
 import { stat, readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
 import { resolve, relative, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
+import { routeEvidence } from './route-evidence.mjs';
 import { siteRoutes as routes } from '../src/content/site-routes.ts';
 import { budgets,budgetViolations } from './asset-budgets.mjs';
 
@@ -38,10 +40,12 @@ async function resolveTarget(url) {
 }
 
 let linkCount = 0;
+const pages=[];
 for (const route of routes) {
   const sourceUrl = new URL(route, origin);
   const file = await resolveTarget(sourceUrl);
   const html = await readHtml(file);
+  pages.push({route,name:relative(root,file).split(sep).join('/'),html});
   if (!html.includes('<title>') || !html.includes('id="main"')) {
     throw new Error('缺失页面基本结构：' + route);
   }
@@ -138,6 +142,26 @@ if(process.env.COSMOS_ASSET_REPORT){
   const output=resolve(process.env.COSMOS_ASSET_REPORT);
   await mkdir(resolve(output,'..'),{recursive:true});
   await writeFile(output,JSON.stringify({budgets,measurements,violations,assets:[...assets].sort((a,b)=>a.name.localeCompare(b.name))},null,2)+'\n');
+  const directory=resolve(output,'..'),chunkFiles=(await readdir(directory)).filter(name=>/^chunks-[a-f0-9]+\.json$/.test(name));
+  if(chunkFiles.length){
+    const chunks=[];
+    for(const name of chunkFiles){
+      const data=JSON.parse(await readFile(resolve(directory,name),'utf8'));
+      for(const chunk of data.chunks){
+        if(!jsAssets.some(asset=>asset.name===chunk.file))continue;
+        const actual=createHash('sha256').update(await readFile(resolve(root,chunk.file))).digest('hex');
+        if(actual===chunk.sha256&&!chunks.some(c=>c.file===chunk.file))chunks.push(chunk);
+      }
+    }
+    const evidence=routeEvidence(pages,assets,chunks,rendererNames);
+    await writeFile(resolve(directory,'routes.json'),JSON.stringify({
+      method:'静态 HTML 声明及同一构建 SHA256 匹配的 Rollup 静态/动态 JS 闭包，逐页独立去重 Gzip；不含图片、字体、外部资源、动态 CSS、缓存与真实网络请求。',
+      routes:evidence
+    },null,2)+'\n');
+    for(const page of evidence)console.log('ROUTE '+JSON.stringify({route:page.route,html:page.htmlGzip,eager:page.eagerGzip,lazy:page.additionalPotentialGzip,total:page.initialDocumentAndAssetsGzip,unresolved:page.unresolved}));
+    if(evidence.some(page=>page.unresolved.length))throw Error('页面依赖证据不完整，检查构建块哈希及依赖报告');
+    if(evidence.some(page=>page.eagerGzip.rendererJs>0))throw Error('页面静态依赖闭包提前加载 WebGL');
+  }
 }
 if (violations.length) throw new Error('静态产物预算超限：' + violations.join('；'));
 console.log('四项静态产物 Gzip 预算与 共享 WebGL 独立分块检查通过。');
