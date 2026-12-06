@@ -203,13 +203,11 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
       render(motion.matches?Math.round(phase*scene.segments)/scene.segments:phase);
       schedule();
     };
-    motion.addEventListener('change', syncMotion, { signal });
-    window.addEventListener('blur',()=>{pause();hover=null;schedule();},{signal});
     syncButton();
     render(input.valueAsNumber / max);
     control.hidden = false;
     return [{ section: scene.section, follows: () => follows, render,playing,syncButton,stop,
-      pause,
+      pause,syncMotion,blur:()=>{pause();hover=null;schedule();},
       tick: (now: number) => {
         if(motion.matches)return false;
         const progress=director.tick(id,now);
@@ -232,6 +230,9 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
       }, flushDrag }];
   });
 
+  // 同一导演所有者的偏好与失焦事件统一分发，避免每个章节分别注册。
+  motion.addEventListener('change',()=>items.forEach(item=>item.syncMotion()),{signal});
+  window.addEventListener('blur',()=>items.forEach(item=>item.blur()),{signal});
   const gallery=mountBrandGallery(root,schedule,signal,motion);
   function frame(now: number) {
     pending = 0;

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {engineeringFrame,engineeringSteps} from '../src/engine/engineering-model.ts';
+import {engineeringFrame,engineeringSteps,engineeringSeries,sandboxControls} from '../src/engine/engineering-model.ts';
 const ids=['appserver','memrix','framix','fabric','mind','aether'];
 const modes=['normal','fault','compare'];
 test('六章三个独立场景的全部步骤确定、可回放，指标与轨迹有限',()=>{
@@ -32,5 +32,25 @@ test('效果去重、内存释放、帧缺失、预算与授权隔离、设备�
   for(const mode of modes)for(let step=0;step<=12;step++){
     const f=engineeringFrame('aether',mode,step);
     assert.equal(Number.parseInt(f.nodes[0])+Number.parseInt(f.nodes[2])+Number.parseInt(f.nodes[3]),12);
+  }
+});
+
+test('全域沙箱单次序列覆盖所有整数事件且历史快照独立',()=>{
+  for(const [id,[a,b]] of Object.entries(sandboxControls)){
+    for(let x=a.min;x<=a.max;x+=a.step)for(let y=b.min;y<=b.max;y+=b.step){
+      const frames=Array.from(engineeringSeries(id,'compare',12,[x,y]));
+      assert.equal(frames.length,13);
+      for(let i=0;i<frames.length;i++){
+        const f=frames[i];
+        assert.equal(f.trace.length,i+1);
+        assert.ok(f.trace.every(Number.isFinite));
+        assert.deepEqual(f,engineeringFrame(id,'compare',i,[x,y]));
+        if(i){
+          assert.notEqual(f.trace,frames[i-1].trace);
+          assert.deepEqual(f.trace.slice(0,-1),frames[i-1].trace);
+          assert.notEqual(f.metrics,frames[i-1].metrics);
+        }
+      }
+    }
   }
 });

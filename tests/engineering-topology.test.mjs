@@ -33,3 +33,14 @@ test('故障与安全分支可区分，对照共享同一量程并可逆',()=>{
   assert.deepEqual(mem.at(99),mem.at(12));assert.deepEqual(mem.at(NaN),mem.at(0));
   assert.deepEqual(mem.at(6).map(s=>s.mode),[...replayModes]);
 });
+
+test('回放预计算完整因果投影，往返读取同一关键帧而不重复生成',()=>{
+  for(const id of Object.keys(topologies)){
+    const replay=createEngineeringReplay(id);
+    const first=replay.at(5);
+    replay.at(12);replay.at(0);
+    assert.equal(replay.at(5),first);
+    assert.equal(replay.at(5)[2].flow,first[2].flow);
+    assert.notEqual(createEngineeringReplay(id).at(5),first);
+  }
+});

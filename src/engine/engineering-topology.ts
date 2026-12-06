@@ -1,4 +1,4 @@
-import { engineeringFrame, engineeringSteps, normalizeSandbox, type EngineeringFrame, type Scenario, type SandboxParameters } from './engineering-model.ts';
+import { engineeringSeries, engineeringSteps, normalizeSandbox, type EngineeringFrame, type Scenario, type SandboxParameters } from './engineering-model.ts';
 import type { LabId } from './micro-labs.ts';
 
 type Point = readonly [number,number];
@@ -69,14 +69,16 @@ export function eventFlow(id:LabId,mode:Scenario,step:number,current:Engineering
 /** 仅在挂载时预计算 39 个离散状态；所有场景共享完整量程，回放不再重复模拟。 */
 export function createEngineeringReplay(id:LabId, parameters?:SandboxParameters) {
   const custom=parameters?normalizeSandbox(id,parameters):undefined;
-  const series=replayModes.map(mode=>Array.from({length:engineeringSteps+1},(_,step)=>engineeringFrame(id,mode,step,mode==='compare'?custom:undefined)));
+  const series=replayModes.map(mode=>Array.from(engineeringSeries(id,mode,engineeringSteps,mode==='compare'?custom:undefined)));
   const all=series.flatMap(states=>states[engineeringSteps].trace);
   const lo=Math.min(...all),hi=Math.max(lo+1,...all);
+  // 同一回放中的因果边只生成一次，观测器与历史跳转复用。
+  const frames=series[0].map((_,step)=>replayModes.map((mode,i)=>({mode,frame:series[i][step],flow:eventFlow(id,mode,step,series[i][step],series[i][Math.max(0,step-1)],mode==='compare'?custom:undefined)})));
   return {
     lo,hi,
     at(raw:number){
       const step=Math.round(Math.max(0,Math.min(engineeringSteps,Number.isFinite(raw)?raw:0)));
-      return replayModes.map((mode,i)=>({mode,frame:series[i][step],flow:eventFlow(id,mode,step,series[i][step],series[i][Math.max(0,step-1)],mode==='compare'?custom:undefined)}));
+      return frames[step];
     },
     history(mode:Scenario,step:number){return series[replayModes.indexOf(mode)].slice(0,step+1);},
   };
