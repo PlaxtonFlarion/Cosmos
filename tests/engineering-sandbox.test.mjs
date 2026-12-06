@@ -43,3 +43,16 @@ test('六章自定义参数实际影响计算、故障分支与恢复',()=>{
   assert.equal(get('aether',[1,1]).metrics[1].value,'1');
   assert.ok(createEngineeringReplay('aether',[1,1]).at(2)[2].flow.edges.includes('2-0'));
 });
+
+test('所有合法参数及预设路径无重复因果边，计数模型保持任务守恒',()=>{
+  for(const [id,[a,b]] of Object.entries(sandboxControls)){
+    for(let x=a.min;x<=a.max;x+=a.step)for(let y=b.min;y<=b.max;y+=b.step){
+      const replay=createEngineeringReplay(id,[x,y]);
+      for(let step=0;step<=12;step++)for(const {frame,flow} of replay.at(step)){
+        assert.equal(new Set(flow.edges).size,flow.edges.length);
+        if(id==='aether')assert.equal([0,2,3].reduce((sum,i)=>sum+parseInt(frame.nodes[i]),0),12);
+        if(id==='mind')assert.equal(+frame.metrics[0].value+ +frame.metrics[1].value,step);
+      }
+    }
+  }
+});

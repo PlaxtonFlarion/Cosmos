@@ -1,4 +1,4 @@
-import { engineeringSeries, engineeringSteps, normalizeSandbox, type EngineeringFrame, type Scenario, type SandboxParameters } from './engineering-model.ts';
+import { engineeringSeries, engineeringSteps, scenarios, replayStep, normalizeSandbox, type EngineeringFrame, type Scenario, type SandboxParameters } from './engineering-model.ts';
 import type { LabId } from './micro-labs.ts';
 
 type Point = readonly [number,number];
@@ -13,7 +13,7 @@ export const topologies = {
   mind: {positions:[[22,23],[22,77],[78,77],[78,23]],edges:[[0,1],[1,2],[1,3]]},
   aether: {positions:[[22,77],[22,23],[78,23],[78,77]],edges:[[0,1],[1,2],[2,3],[2,0]]},
 } as const satisfies Record<LabId,Topology>;
-export const replayModes = ['normal','fault','compare'] as const;
+export const replayModes = scenarios;
 export const edgeKey = (from:number,to:number) => from+'-'+to;
 
 /** 矩形节点之间的有向边，避开节点中心；对角线使用轻微弧度。 */
@@ -63,7 +63,8 @@ export function eventFlow(id:LabId,mode:Scenario,step:number,current:Engineering
       else if(current.active===1)route(0,1);
       break;
   }
-  return {edges:[...new Set(edges)],attention};
+  // 各分支只追加互异的有向边；全域沙箱测试保护该不变量。
+  return {edges,attention};
 }
 
 /** 仅在挂载时预计算 39 个离散状态；所有场景共享完整量程，回放不再重复模拟。 */
@@ -77,7 +78,7 @@ export function createEngineeringReplay(id:LabId, parameters?:SandboxParameters)
   return {
     lo,hi,
     at(raw:number){
-      const step=Math.round(Math.max(0,Math.min(engineeringSteps,Number.isFinite(raw)?raw:0)));
+      const step=replayStep(raw);
       return frames[step];
     },
     history(mode:Scenario,step:number){return series[replayModes.indexOf(mode)].slice(0,step+1);},
