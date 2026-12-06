@@ -104,6 +104,7 @@ const stars = Array.from({ length: 120 }, (_, i) => ({
   }
 </style>
 <script>
+  import {createPageLifetime} from '../engine/page-lifetime';
   import { mountSpatialAtlas } from '../engine/spatial-atlas';
   import {atlasHandoff,syncScaleLinks} from '../engine/scale-journey';
   const sectors=Array.from(document.querySelectorAll<HTMLElement>('.atlas-sector'));
@@ -112,16 +113,15 @@ const stars = Array.from({ length: 120 }, (_, i) => ({
   if(incoming?.phase!==undefined)syncScaleLinks(sectors[incoming.index],incoming.phase);
   const root=document.querySelector<HTMLElement>('.atlas [data-spatial-atlas]');
   if(root){
-    const life=new AbortController();
-    let pending=0,suspended=false;
-    function schedule(){if(!pending&&!suspended&&!document.hidden&&!life.signal.aborted)pending=requestAnimationFrame(frame);}
-    function frame(now:number){pending=0;if(atlas?.frame(now))schedule();}
+    const life=createPageLifetime(suspend,schedule);
+    let pending=0;
+    function schedule(){if(!pending&&life.active())pending=requestAnimationFrame(frame);}
+    function frame(now:number){pending=0;if(life.active()&&atlas?.frame(now))schedule();}
+    function suspend(){cancelAnimationFrame(pending);pending=0;atlas?.suspend();}
     const atlas=mountSpatialAtlas(root,schedule,life.signal,matchMedia('(prefers-reduced-motion: reduce)'));
     if(atlas){
       root.hidden=false;schedule();
-      document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(pending);pending=0;atlas.suspend();}else schedule();},{signal:life.signal});
-      window.addEventListener('pagehide',event=>{suspended=true;cancelAnimationFrame(pending);pending=0;atlas.suspend();if(!event.persisted)life.abort();},{signal:life.signal});
-      window.addEventListener('pageshow',event=>{if(event.persisted){suspended=false;schedule();}},{signal:life.signal});
+
     }
   }
 </script>

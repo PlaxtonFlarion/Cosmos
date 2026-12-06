@@ -1,3 +1,4 @@
+import {createPageLifetime} from './page-lifetime.ts';
 import { motionPose } from './chapter-motion-model.ts';
 
 /** 每页最多六个标识；只在输入帧读取布局，先读后写，不触碰链接或文字。 */
@@ -5,13 +6,14 @@ export function mountChapterMotion(){
   const items=Array.from(document.querySelectorAll<HTMLElement>('[data-motion-art]'));
   if(!items.length)return;
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
-  const life=new AbortController(),{signal}=life;
-  let pending=0,suspended=false;
+  const life=createPageLifetime(reset,schedule),{signal}=life;
+  let pending=0;
   let pointer:{node:HTMLElement;x:number;y:number}|undefined;
   function cancel(){if(pending)cancelAnimationFrame(pending);pending=0;}
-  function schedule(){if(!pending&&!suspended&&!document.hidden&&!motion.matches)pending=requestAnimationFrame(frame);}
+  function schedule(){if(!pending&&life.active()&&!motion.matches)pending=requestAnimationFrame(frame);}
   function frame(){
     pending=0;
+    if(!life.active()||motion.matches)return;
     const height=innerHeight;
     const poses=items.map(node=>{
       const rect=node.getBoundingClientRect();
@@ -42,8 +44,6 @@ export function mountChapterMotion(){
   window.addEventListener('scroll',schedule,{passive:true,signal});
   window.addEventListener('resize',schedule,{passive:true,signal});
   motion.addEventListener('change',()=>{reset();schedule();},{signal});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();else schedule();},{signal});
-  window.addEventListener('pagehide',event=>{suspended=true;reset();if(!event.persisted){resize.disconnect();life.abort();}},{signal});
-  window.addEventListener('pageshow',event=>{if(event.persisted){suspended=false;schedule();}},{signal});
+  signal.addEventListener('abort',()=>resize.disconnect(),{once:true});
   schedule();
 }

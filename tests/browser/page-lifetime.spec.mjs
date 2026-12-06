@@ -1,0 +1,24 @@
+import {test,expect} from '@playwright/test';
+test('机制实验页面挂起取消计时器，缓存恢复不自行运行，手动输入仍可用',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.clock.install();
+  await page.goto('/microcosm/appserver/#mechanisms');
+  const root=page.locator('[data-engineering]'),button=root.locator('[data-engineering-play]'),slider=root.locator('[data-engineering-step]');
+  await button.scrollIntoViewIfNeeded();await button.click();
+  await page.clock.runFor(700);
+  await expect(slider).toHaveValue('1');
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+  await expect(button).toBeDisabled();await expect(button).toHaveAttribute('aria-pressed','false');
+  await page.clock.runFor(1800);await expect(slider).toHaveValue('1');
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await expect(button).toBeDisabled();
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+  await expect(button).toBeEnabled();await expect(button).toHaveAttribute('aria-pressed','false');
+  await page.clock.runFor(1200);await expect(slider).toHaveValue('1');
+  await slider.fill('4');await expect(slider).toHaveValue('4');
+  await button.click();await page.clock.runFor(700);await expect(slider).toHaveValue('5');
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:false})));
+  await expect(button).toBeDisabled();await page.clock.runFor(1200);await expect(slider).toHaveValue('5');
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+  await expect(button).toBeDisabled();
+});

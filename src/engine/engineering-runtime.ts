@@ -1,3 +1,4 @@
+import {createPageLifetime} from './page-lifetime.ts';
 import { mountObservation } from './engineering-observatory.ts';
 import { decodeExperiment,type Experiment } from './engineering-observation.ts';
 import { createEngineeringReplay,replayModes } from './engineering-topology.ts';
@@ -57,7 +58,7 @@ export function mountEngineering(root:HTMLElement){
   const upper=q<SVGTextElement>('engineering-upper');
   const lower=q<SVGTextElement>('engineering-lower');
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
-  const life=new AbortController(),{signal}=life;
+  const life=createPageLifetime(syncMotion,syncMotion),{signal}=life;
   let scenario:Scenario='normal',step=0,playing=false,timer:number|undefined,visible=false;
   const put=(node:Element|undefined|null,text:string)=>{if(node&&node.textContent!==text)node.textContent=text;};
   function readExperiment():Experiment {
@@ -137,13 +138,13 @@ export function mountEngineering(root:HTMLElement){
   function seek(value:number){pause();step=replayStep(value);render();}
   function tick(){
     timer=undefined;
-    if(!playing||document.hidden||!visible||motion.matches||signal.aborted){pause();return;}
+    if(!playing||!life.active()||!visible||motion.matches){pause();return;}
     step++;render();
     if(step>=engineeringSteps)pause();else timer=window.setTimeout(tick,600);
   }
   playButton.addEventListener('click',()=>{
     if(playing){pause();return;}
-    if(motion.matches||document.hidden||!visible)return;
+    if(motion.matches||!life.active()||!visible)return;
     if(step===engineeringSteps){step=0;render();}
     playing=true;put(playButton,'暂停');playButton.setAttribute('aria-pressed','true');timer=window.setTimeout(tick,600);
   },{signal});
@@ -193,10 +194,9 @@ export function mountEngineering(root:HTMLElement){
   nodes.forEach((node,i)=>{node.disabled=false;node.addEventListener('click',()=>{inspected=i;inspect();},{signal});});
   const observer=new IntersectionObserver(entries=>{visible=entries.some(e=>e.isIntersecting);if(!visible)pause();});
   observer.observe(root);
-  function syncMotion(){pause();playButton.disabled=motion.matches;}
+  function syncMotion(){pause();playButton.disabled=motion.matches||!life.active();}
   motion.addEventListener('change',syncMotion,{signal});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();},{signal});
-  window.addEventListener('pagehide',event=>{pause();if(!event.persisted){observer.disconnect();life.abort();}},{signal});
+  signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
   syncMotion();
   const requested=decodeExperiment(slug,new URLSearchParams(location.search).get('experiment'));
   if(requested)restoreExperiment(requested);else render();

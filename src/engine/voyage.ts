@@ -1,3 +1,4 @@
+import {createPageLifetime} from './page-lifetime.ts';
 import { mountBrandGallery } from './brand-gallery.ts';
 import { brandAct } from './brand-timeline.ts';
 import {createVoyageDirector} from './voyage-director.ts';
@@ -35,10 +36,9 @@ export function pointerAxis(value: number, start: number, size: number) {
 export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRenderer) {
   if (!scenes.length) return;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const life = new AbortController();
-  const { signal } = life;
-  let pending = 0;
-  let suspended = false;
+  const life=createPageLifetime(suspend,schedule);
+  const {signal}=life;
+  let pending=0;
   let active = '';
   const director=createVoyageDirector();
   const cuts = Array.from(root.querySelectorAll<HTMLElement>('[data-voyage-cut]')).flatMap(node=>{
@@ -236,7 +236,7 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
   const gallery=mountBrandGallery(root,schedule,signal,motion);
   function frame(now: number) {
     pending = 0;
-    if (suspended || document.hidden || signal.aborted) return;
+    if(!life.active())return;
     if(gallery?.open){
       items.forEach(item=>item.pause());
       brand?.show(gallery.frame(now),schedule);
@@ -291,16 +291,12 @@ export function mountVoyage(root: HTMLElement, scenes: Scene[], brand?: BrandRen
     }
   }
   function schedule() {
-    if (!pending && !suspended && !document.hidden && !signal.aborted) pending = requestAnimationFrame(frame);
+    if(!pending&&life.active())pending=requestAnimationFrame(frame);
   }
   function cancel() { if (pending) cancelAnimationFrame(pending); pending = 0; }
   window.addEventListener('scroll', schedule, { passive: true, signal });
   window.addEventListener('resize', schedule, { passive: true, signal });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { cancel(); gallery?.suspend(); items.forEach(item => item.pause()); brand?.show(null); } else schedule(); }, { signal });
-  window.addEventListener('pagehide', event => {
-    suspended = true; cancel(); gallery?.suspend(); items.forEach(item => item.pause()); brand?.show(null);
-    if (!event.persisted) { life.abort(); brand?.dispose(); }
-  }, { signal });
-  window.addEventListener('pageshow', event => { if (event.persisted) { suspended = false; schedule(); } }, { signal });
+  function suspend(){cancel();gallery?.suspend();items.forEach(item=>item.pause());brand?.show(null);}
+  signal.addEventListener('abort',()=>brand?.dispose(),{once:true});
   schedule();
 }

@@ -1,3 +1,4 @@
+import {createPageLifetime} from './page-lifetime.ts';
 import {incomingPhase,syncScaleLinks} from './scale-journey';
 import { createNarrativePlayback } from './narrative-playback';
 
@@ -41,14 +42,14 @@ export function mountNarrativeTimeline(root: HTMLElement, segments: number, draw
     onPlaying: playing => { button.textContent = playing ? '暂停' : '播放'; },
   });
   let visible = false;
-  let suspended = false;
-  const lifetime = new AbortController();
-  const { signal } = lifetime;
-  const eligible = () => visible && !document.hidden && !suspended && !motion.matches && !signal.aborted;
-  const reconcile = () => {
-    if (!eligible()) player.pause();
-    button.disabled = !eligible();
-  };
+  const lifetime=createPageLifetime(reconcile,reconcile);
+  const {signal}=lifetime;
+  const eligible=()=>visible&&lifetime.active()&&!motion.matches;
+  function reconcile(){
+    const allowed=eligible();
+    if(!allowed)player.pause();
+    button.disabled=!allowed;
+  }
   const observer = typeof IntersectionObserver === 'function'
     ? new IntersectionObserver(entries => {
         const entry = entries.find(item => item.target === root);
@@ -73,18 +74,7 @@ export function mountNarrativeTimeline(root: HTMLElement, segments: number, draw
     else if (eligible()) player.play();
   }, { signal });
   motion.addEventListener('change', syncMotion, { signal });
-  document.addEventListener('visibilitychange', reconcile, { signal });
-  window.addEventListener('pagehide', event => {
-    suspended = true;
-    reconcile();
-    if (!event.persisted) {
-      observer?.disconnect();
-      lifetime.abort();
-    }
-  }, { signal });
-  window.addEventListener('pageshow', event => {
-    if (event.persisted) { suspended = false; reconcile(); }
-  }, { signal });
+  signal.addEventListener('abort',()=>observer?.disconnect(),{once:true});
   root.hidden = false;
   observer?.observe(root);
 }
