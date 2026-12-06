@@ -76,7 +76,8 @@ for (const width of [390, 1440]) {
         const chapters=tutorial.locator('[data-published-chapter]');
         await expect(chapters).toHaveCount(3);
         const readings=await tutorial.evaluate(root=>{
-          const pageHead=root.querySelector('.page-head').getBoundingClientRect();
+          // 验证可见首行，不把页眉用于避让导航的空白内边距误判为内容重叠。
+          const pageHead=root.querySelector('.page-head>.eyebrow').getBoundingClientRect();
           const nav=document.querySelector('header.nav').getBoundingClientRect();
           const directory=root.querySelector('nav[aria-label="领域知识章节"]').getBoundingClientRect();
           return [...root.querySelectorAll('[data-published-chapter]')].map(article=>{
