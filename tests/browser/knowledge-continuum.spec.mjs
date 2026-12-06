@@ -19,9 +19,11 @@ test.describe('连续视觉相位与离散事实',()=>{
       expect(Number(await marker.getAttribute('cy'))).toBeCloseTo(56+Number(await marker.getAttribute('data-bend'))*t*(1-t),4);
     }
     await seek(.25);await seek(.75);await seek(1);await seek(1.5);await seek(.25);
-    await seek(frames.length-1);await seek(0);
+    await seek(frames.length-1);await seek(0);await seek(.75);
     await page.emulateMedia({reducedMotion:'reduce'});
     await expect(slider).toHaveAttribute('step','1');
+    await expect(slider).toHaveValue('0');
+    await expect(root.locator('[data-phase-frame]:visible [data-phase-facts]')).toHaveText(frames[0].facts);
     await slider.focus();
     await page.keyboard.press('ArrowRight');
     await expect(root.locator('[data-phase-frame]:visible [data-phase-facts]')).toHaveText(frames[1].facts);
