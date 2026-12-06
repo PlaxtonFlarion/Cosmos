@@ -60,6 +60,8 @@ V.5 · Spatial Personality：V.4 [预算](https://github.com/PlaxtonFlarion/Cosm
 
 Layout Stability II · Typography Alignment：I [实际预算](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47686299883/artifacts/16002349885) 30,595 / 148,874 / 12,149 / 23,993 B，普通和安全候选四项均通过。统一序章坐标三列、宏观故事四行预留、艺术签名内部两行名称/两行原则/三行解释、核心概念三等列及门户说明行高。文字仍可自然增长，禁止截断。浏览器与三引擎发布审计共用坐标测量函数，增加签名内部、概念格、门户说明、整个序章和下一正文起点的坐标比较（1 CSS px 容差）；软断言收集所有世界偏差并归档 chapter-layout.json，不放宽失败门禁。I 完整回归仍未结束，II 新预算及实际几何待 CI。
 
+Layout Stability III · Spatial Continuity：II [构建报告](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47686716475/artifacts/16003590760) 实测 30,595 / 148,874 / 12,197 / 23,994 B，四项通过；[发布档案](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47686716475/artifacts/16003625774) 六份 chapter-layout.json 实际覆盖 72 个组合，同尺度全部测量偏差为 0 CSS px，桌面跨尺度 Logo 及主按钮一致，移动跨尺度 Logo/按钮纵向偏差约 143–147 px。拆分共同标题与可变阅读内容，门户在 DOM 中位于标题与正文之间；桌面仍为右栏跨两行，小屏统一在标题之后、可变描述之前，同用移动标题字号，保持阅读及键盘顺序，不用空白填补尺度差异。增加两视口跨尺度 Logo 与主按钮坐标门禁（1 CSS px 容差）。II 发布审计通过，axe 两视口 25 页各无确认违规，仍有对比度人工核查项；III 实际布局、预算及完整回归待 CI。
+
 ## 自动化验收
 
 - [ ] 最新 main 完整 CI 通过（包含新发布审计任务）。

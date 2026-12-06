@@ -27,10 +27,12 @@ const world=getKnowledgeWorld(universe.slug);
       <p class="eyebrow">{macro?'MACROCOSM':'微观宇宙 / MICROCOSM'} / {universe.theme}</p>
       <h1>{macro?universe.title:universe.name}</h1>
       <p class="chapter-translation">{macro?universe.en+' / '+universe.name:world.name+' / '+world.signature}</p>
+    </div>
+    <ScalePortal universe={universe} mode={mode}/>
+    <div class="chapter-opening-copy chapter-opening-details">
       <p class="chapter-manifesto">{macro?universe.line:universe.use}</p>
       {macro?<p class="chapter-opening-story">{universe.story}</p>:<ul class="chapter-concepts" aria-label="核心概念">{universe.concepts.map(concept=><li>{concept}</li>)}</ul>}
       {macro?<ArtSignature universe={universe} mode={mode}/>:<nav class="world-jumps" aria-label="工程阅读入口"><a class="text-link" href="#knowledge">知识世界 ↘</a><a class="text-link" href="#mechanisms">机制实验 ↘</a><a class="text-link" href="#architecture">技术导读 ↘</a></nav>}
     </div>
-    <ScalePortal universe={universe} mode={mode}/>
   </div>
 </section>

@@ -36,8 +36,10 @@ test.describe('连续星域阅读与原生双尺度导航',()=>{
         const layout=await prelude.evaluate(measureChapterLayout);
         if(!layouts[mode])layouts[mode]=layout;
         expect.soft(layoutDifferences(layouts[mode],layout),mode+' '+u.slug+' 布局坐标差异').toEqual([]);
-        if(micro&&(await page.viewportSize()).width>760){
-          layout['.scale-mark'].forEach((value,i)=>expect(Math.abs(value-layouts.macrocosm['.scale-mark'][i]),u.slug+' 双尺度 Logo ['+i+']').toBeLessThanOrEqual(1));
+        if(micro){
+          for(const selector of ['.scale-mark','.scale-portal a.action']){
+            layout[selector].forEach((value,i)=>expect.soft(Math.abs(value-layouts.macrocosm[selector][i]),u.slug+' 双尺度 '+selector+' ['+i+']').toBeLessThanOrEqual(1));
+          }
         }
         const portal=prelude.locator('.scale-portal a.action');
         const surface=await portal.evaluate(el=>getComputedStyle(el).backgroundColor);

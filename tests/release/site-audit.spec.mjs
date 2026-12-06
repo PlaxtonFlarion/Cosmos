@@ -40,7 +40,12 @@ for (const width of [390, 1440]) {
         const geometry=await prelude.evaluate(measureChapterLayout);
         if(!layouts[mode])layouts[mode]=geometry;
         const differences=layoutDifferences(layouts[mode],geometry);
-        layoutEvidence.push({route,mode,geometry,differences});
+        const crossScale=mode==='microcosm'&&layouts.macrocosm?layoutDifferences(
+          Object.fromEntries(['.scale-mark','.scale-portal a.action'].map(key=>[key,layouts.macrocosm[key]])),
+          Object.fromEntries(['.scale-mark','.scale-portal a.action'].map(key=>[key,geometry[key]]))
+        ):[];
+        layoutEvidence.push({route,mode,geometry,differences,crossScale});
+        expect.soft(crossScale,route+' 双尺度门户偏差').toEqual([]);
         // 软断言保留所有世界的完整测量，即使其中某个世界发生偏移。
         expect.soft(differences,route+' 布局坐标偏差').toEqual([]);
       }
