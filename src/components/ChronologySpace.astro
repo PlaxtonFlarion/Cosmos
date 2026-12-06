@@ -13,7 +13,7 @@ const zones:Record<typeof kind,Partial<Record<ChronologyFocus,readonly [number,n
 ---
 <defs>
   <radialGradient id={prefix+'-space'}><stop stop-color={tint} stop-opacity=".16"/><stop offset=".65" stop-color="#172b43" stop-opacity=".14"/><stop offset="1" stop-color="#0b1422" stop-opacity="0"/></radialGradient>
-  <linearGradient id={prefix+'-plane'} x1="0" y1="0" x2="0" y2="1"><stop stop-color={tint} stop-opacity=".18"/><stop offset="1" stop-color={tint} stop-opacity=".015"/></linearGradient>
+  <linearGradient id={prefix+'-plane'} x1="0" y1="0" x2="0" y2="1"><stop stop-color={tint} stop-opacity=".14"/><stop offset="1" stop-color={tint} stop-opacity=".015"/></linearGradient>
   <radialGradient id={prefix+'-focus'}><stop stop-color={tint} stop-opacity=".13"/><stop offset=".75" stop-color={tint} stop-opacity=".04"/><stop offset="1" stop-color={tint} stop-opacity="0"/></radialGradient>
   <linearGradient id={prefix+'-material'} x1="0" y1="0" x2="1" y2="1"><stop data-cinematic-material stop-color="#263e58" style="stop-opacity:var(--camera-light,.55)"/><stop offset=".48" stop-color="#15243a"/><stop offset="1" stop-color="#0b1524"/></linearGradient>
 </defs>
@@ -25,22 +25,22 @@ const zones:Record<typeof kind,Partial<Record<ChronologyFocus,readonly [number,n
     <g fill="none" stroke={tint} stroke-opacity=".20">
       <ellipse cx="267" cy="82" rx="76" ry="67"/><ellipse cx="267" cy="82" rx="75" ry="28" transform="rotate(-26 267 82)"/>
       <ellipse cx="75" cy="82" rx="62" ry="52" stroke-dasharray="2 6"/>
-      <path d="M6 82H354" stroke-dasharray="1 7"/>
+      <path d="M6 82H18M345 82H354" stroke-dasharray="1 7"/>
     </g>
-    <path d="M22 132L97 111H288L338 132L288 153H97Z" fill={glow('plane')} stroke={tint} stroke-opacity=".17"/>
-    <path d="M97 111L97 153M288 111V153" stroke={tint} stroke-opacity=".12"/>
+    <path d="M12 134L46 118H104L138 134 104 150H46ZM194 134L232 114H302L340 134 302 154H232Z" fill={glow('plane')} stroke={tint} stroke-opacity=".17"/>
+    <path d="M46 118V150M104 118V150M232 114V154M302 114V154" stroke={tint} stroke-opacity=".12"/>
   </>:kind==='outbox'?<>
     <path d="M12 57L45 29H309L348 57V103L309 131H45L12 103Z" fill={glow('plane')} stroke={tint} stroke-opacity=".18"/>
-    <g fill="none" stroke={tint} stroke-opacity=".19"><path d="M16 52H344M16 106H344"/><path d="M125 57L142 49H218L235 57M125 99L142 107H218L235 99"/><path d="M119 132Q180 173 241 132" stroke-dasharray="2 5"/></g>
-    <path d="M24 143L52 131H308L336 143L308 154H52Z" fill={glow('plane')} stroke={tint} stroke-opacity=".17"/>
+    <g fill="none" stroke={tint} stroke-opacity=".19"><path d="M16 52H344M16 106H344"/><path d="M125 57L142 49H218L235 57M125 99L142 107H218L235 99"/><path d="M125 49V57M235 49V57M125 99V107M235 99V107"/></g>
+    <path d="M24 139V151H92M268 151H336V139" fill="none" stroke={tint} stroke-opacity=".17"/>
   </>:<>
     <g fill={glow('plane')} stroke={tint} stroke-opacity=".17">
       <path d="M8 46L25 24H115L132 46V123L115 141H25L8 123Z"/>
       <path d="M223 40L244 23H318L352 40V120L318 137H244L223 120Z"/>
       <path d="M135 29L155 19H207L225 29V133L207 144H155L135 133Z" fill-opacity=".45" stroke-dasharray="3 5"/>
     </g>
-    <path d="M145 37V125M215 37V125" stroke={tint} stroke-opacity=".25" stroke-dasharray="2 5"/>
-    <path d="M17 145L54 134H307L343 145L307 154H54Z" fill={glow('plane')} stroke={tint} stroke-opacity=".15"/>
+    <path d="M159 37H145V61M145 88V125H159M201 37H215V61M215 88V125H201" fill="none" stroke={tint} stroke-opacity=".25"/>
+    <path d="M17 140L54 154H96M264 154H307L343 140" fill="none" stroke={tint} stroke-opacity=".15"/>
   </>}
   {focus.map(key=>{
     const [x,y,rx,ry]=zones[kind][key]!;

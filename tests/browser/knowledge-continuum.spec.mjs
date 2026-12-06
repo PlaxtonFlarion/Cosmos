@@ -104,9 +104,13 @@ test('空间焦域、独立材质引用及窄屏图面保持完整',async({page}
           const ids=[...node.querySelectorAll('defs [id]')].map(n=>n.id);
           const refs=[...node.querySelectorAll('[fill^="url(#"]')].map(n=>n.getAttribute('fill').slice(5,-1));
           const rect=node.getBoundingClientRect(),stage=node.closest('[data-knowledge-phase]').getBoundingClientRect();
-          return {unique:ids.every(id=>document.querySelectorAll('[id="'+id+'"]').length===1),valid:refs.every(id=>ids.includes(id)),inside:rect.left>=stage.left-1&&rect.right<=stage.right+1,geometry:[...node.querySelectorAll('[data-chronology-focus]')].every(n=>n.getBBox().width>0&&n.getBBox().height>0)};
+          const architecture=node.querySelector('[data-chronology-space]');
+          const decorative=[...architecture.querySelectorAll('path,ellipse,rect,circle')];
+          return {unique:ids.every(id=>document.querySelectorAll('[id="'+id+'"]').length===1),valid:refs.every(id=>ids.includes(id)),inside:rect.left>=stage.left-1&&rect.right<=stage.right+1,geometry:[...node.querySelectorAll('[data-chronology-focus]')].every(n=>n.getBBox().width>0&&n.getBBox().height>0),
+            passive:architecture.getAttribute('aria-hidden')==='true'&&getComputedStyle(architecture).pointerEvents==='none'&&!architecture.querySelector('[data-chronology-signal],[data-chronology-delivery],[data-chronology-effect],[data-chronology-ack],[data-chronology-receipt]'),
+            bounded:decorative.every(shape=>{const b=shape.getBBox();return Number.isFinite(b.x+b.y+b.width+b.height)&&b.x>=0&&b.y>=0&&b.x+b.width<=360&&b.y+b.height<=174;})};
         });
-        expect(evidence).toEqual({unique:true,valid:true,inside:true,geometry:true});
+        expect(evidence).toEqual({unique:true,valid:true,inside:true,geometry:true,passive:true,bounded:true});
       }
     }
   }
