@@ -117,6 +117,19 @@ test('摄影变换与空间热区共享坐标，连续相位及反向回看不�
           expect(actual.length).toBeGreaterThan(0);
           actual.forEach(value=>expect(value).toBeCloseTo(sample.pose.light,5));
         }
+        // 字幕属于固定阅读层，不随摄影缩放；保留完整边界、历史事实及可读尺寸。
+        const caption=root.locator('[data-phase-frame]:visible [data-chronology-caption]');
+        await expect(caption).toHaveCount(1);
+        await expect(world.locator('[data-chronology-caption]')).toHaveCount(0);
+        const labels=await caption.locator('text').evaluateAll(nodes=>nodes.map(node=>{
+          const svg=node.ownerSVGElement,box=node.getBBox(),matrix=node.getCTM();
+          const a=new DOMPoint(box.x,box.y).matrixTransform(matrix),b=new DOMPoint(box.x+box.width,box.y+box.height).matrixTransform(matrix);
+          const inverse=svg.getCTM().inverse(),left=a.matrixTransform(inverse),right=b.matrixTransform(inverse);
+          return {left:left.x,right:right.x,top:left.y,bottom:right.y};
+        }));
+        expect(labels.length).toBe(kind==='durable-turn'?1:2);
+        for(const label of labels){expect(label.left).toBeGreaterThanOrEqual(0);expect(label.right).toBeLessThanOrEqual(360);expect(label.top).toBeGreaterThanOrEqual(170);expect(label.bottom).toBeLessThan(194);}
+        if(labels.length===2)expect(labels[0].right).toBeLessThan(labels[1].left);
         const signals=await world.locator('[data-chronology-signal]').evaluateAll(nodes=>nodes.map(node=>node.dataset.chronologySignal).sort());
         expect(signals).toEqual([...chronologyChange(frames[sample.index-1],frames[sample.index]).signals].sort());
         for(const [id,anchor] of Object.entries(anchors)){

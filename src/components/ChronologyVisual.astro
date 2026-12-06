@@ -21,7 +21,6 @@ const focus=chronologyFocus(frame,change);
     <path data-chronology-connection={String(p.connected)} d={p.connected?'M127 82H212':'M127 82H157 M188 82H212'} fill="none" stroke={p.connected?light:warn} stroke-width="2" stroke-dasharray={p.connected?undefined:'3 4'}/>
     {!p.connected&&<path data-chronology-signal={has('disconnect')?'disconnect':undefined} d="M164 74L180 90M180 74L164 90" stroke={warn} stroke-width="2"/>}
     {has('attach')&&<path data-chronology-signal="attach" d="M212 82H127" class="engineering-edge is-active"/>}
-    <text x="180" y="161" fill={light} font-size="11" text-anchor="middle">执行身份与执行门不随观察连接改变</text>
   </>:p.kind==='outbox'?<>
     <path d="M19 40L29 32H103L113 40V116L103 124H29L19 116Z" fill="#101c2d" stroke={dim}/><rect x="19" y="40" width="94" height="76" rx="13" fill={dark} stroke={light}/><text x="66" y="61" fill={light} font-size="10" text-anchor="middle">OUTBOX</text><text x="66" y="80" fill="white" font-size="12" text-anchor="middle">{p.message}</text><text x="66" y="99" fill={p.confirmed?light:warn} font-size="10" text-anchor="middle">{p.confirmed?'已确认':'待确认'}</text>
     <path d="M113 78H246" stroke={p.accepted?light:dim} stroke-dasharray="3 5"/>
@@ -30,7 +29,6 @@ const focus=chronologyFocus(frame,change);
     <path data-chronology-ack={String(p.confirmed)} d="M287 116Q180 164 66 116" fill="none" stroke={p.confirmed?light:warn} stroke-dasharray={p.confirmed?undefined:'2 5'} stroke-opacity={p.confirmed?1:.5}/>
     {has('delivery')&&<path data-chronology-signal="delivery" d="M113 78H246" class="engineering-edge is-active"/>}
     {has('ack')&&<path data-chronology-signal="ack" d="M287 116Q180 164 66 116" class="engineering-edge is-active"/>}
-    <text x="180" y="161" fill={light} font-size="11" text-anchor="middle">{p.confirmed?'确认已落盘 · 不再发布':p.accepted?'已接受 · 本地确认仍缺失':'尚未发布 · 尚无代理接受'}</text>
   </>:<>
     <path d="M16 40L26 31H107L117 40V123L107 132H26L16 123Z" fill="#101c2d" stroke={dim}/><rect x="16" y="40" width="101" height="83" rx="12" fill={dark} stroke={p.state.business?light:dim}/><text x="66" y="56" fill={light} font-size="10" text-anchor="middle">事务 / LEDGER</text><text x="66" y="77" fill="white" font-size="11" text-anchor="middle">{p.state.business?'业务已提交':'尚未提交'}</text><text x="66" y="95" fill={light} font-size="11" text-anchor="middle">{p.state.ledger==='complete'?'账本完成':p.state.ledger==='prepared'?'账本准备':'无账本'}</text><text x="66" y="111" fill={light} font-size="9" text-anchor="middle">投递 {p.state.deliveries} 次</text>
     <path d="M117 71H229" stroke={p.state.ledger==='absent'?dim:light} stroke-dasharray="3 4"/>
@@ -42,10 +40,18 @@ const focus=chronologyFocus(frame,change);
     {has('proof')&&<path data-chronology-signal="proof" d="M281 124Q180 162 66 124" class="engineering-edge is-active"/>}
     {has('record')&&<path data-chronology-signal="record" d="M29 100H104" class="engineering-edge is-active"/>}
     {has('ignore')&&<path data-chronology-signal="ignore" d="M126 63L142 79M142 63L126 79" fill="none" stroke={warn} stroke-width="2"/>}
-    <text x="180" y="150" data-chronology-receipt={p.state.receipt} fill={p.state.receipt==='unknown'?warn:light} font-size="11" text-anchor="middle">回执 {receiptLabels[p.state.receipt]}</text>
-    <text x="180" y="165" fill={light} font-size="10" text-anchor="middle">核对 {p.state.queries} · 重试 {p.state.retries} · 忽略 {p.state.ignored}</text>
   </>}
   </g></g>
+  <!-- 事实字幕独立于摄影变换；确认状态与统计信息分列，避开中心观察热区。 -->
+  <g data-chronology-caption fill={light} font-size="11">
+    {p.kind==='turn'?<text x="180" y="185" text-anchor="middle">执行身份与执行门不随观察连接改变</text>:p.kind==='outbox'?<>
+      <text x="18" y="185" fill={p.confirmed?light:warn}>{p.confirmed?'确认已落盘':p.accepted?'已接受':'尚未发布'}</text>
+      <text x="342" y="185" text-anchor="end">{p.confirmed?'不再发布':p.accepted?'本地确认仍缺失':'尚无代理接受'}</text>
+    </>:<>
+      <text x="18" y="185" data-chronology-receipt={p.state.receipt} fill={p.state.receipt==='unknown'?warn:light}>回执 {receiptLabels[p.state.receipt]}</text>
+      <text x="342" y="185" text-anchor="end">核对 {p.state.queries} · 重试 {p.state.retries} · 忽略 {p.state.ignored}</text>
+    </>}
+  </g>
   <path d="M18 194H342" stroke={dim} stroke-opacity=".5"/>
   <text x="18" y="210" font-size="10" fill={light}>EVENT {ordinal} / {total}</text><text x="342" y="210" text-anchor="end" font-size="11" fill={light}>{change.label}</text>
 </svg>
