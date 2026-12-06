@@ -124,4 +124,6 @@
   [data-portal-scale=microcosm]{background:var(--world-paper)}
   /* 微观校准框与宏观轨道共用边界，仅改变绘制形态。 */
   [data-portal-scale=microcosm] .scale-orbit{border-radius:0;background:var(--field);z-index:-1}
+  /* 微观只保留精密校准框，宏观椭圆与地平线不进入仪器构图。 */
+  [data-portal-scale=microcosm] .scale-mark::before,[data-portal-scale=microcosm] .scale-horizon{display:none}
   @media(max-width:650px){.scale-portal{padding:16px 0 0;border-top:1px solid var(--line);}.scale-mark{width:min(66vw,250px)}}
