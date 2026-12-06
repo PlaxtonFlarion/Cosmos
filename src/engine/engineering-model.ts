@@ -3,8 +3,9 @@ import type { LabId } from './micro-labs.ts';
 export type Metric = { label: string; value: string };
 export type EngineeringFrame = { nodes: string[]; active: number; metrics: Metric[]; event: string; trace: number[]; trend: string };
 export const engineeringSteps = 12;
-const metric = (label: string, value: string | number): Metric => ({label,value:String(value)});
-const frame = (nodes: string[], active: number, metrics: Metric[], event: string, trace: number[], trend: string): EngineeringFrame => ({nodes,active,metrics,event,trace:trace.slice(),trend});
+export type EngineeringLabels = Readonly<{metrics:readonly string[];trend:string}>;
+type EmitFrame = (nodes:string[],active:number,values:(string|number)[],event:string,trace:number[])=>EngineeringFrame;
+
 export const scenarios = ['normal','fault','compare'] as const;
 export const replayStep=(raw:number)=>Math.round(Math.max(0,Math.min(engineeringSteps,Number.isFinite(raw)?raw:0)));
 export type Scenario = typeof scenarios[number];
@@ -41,7 +42,7 @@ export function normalizeSandbox(id:LabId,values:SandboxParameters):SandboxParam
 
 
 /** 相同任务身份、效果账本与响应分别建模；故障发生在效果提交后、响应前。 */
-function* execution(scenario: Scenario, limit: number, custom?: SandboxParameters) {
+function* execution(scenario: Scenario, limit: number, custom: SandboxParameters|undefined, emit: EmitFrame) {
   let effects=0,duplicates=0,acked=false,recorded=false;
   const trace=[0];let event='等待稳定任务身份 task-001';let active=0;
   for(let step=0;step<=limit;step++){
@@ -55,11 +56,11 @@ function* execution(scenario: Scenario, limit: number, custom?: SandboxParameter
       else{acked=true;event='返回已记录的结果';active=3;}
       trace.push(effects);
     }
-    yield frame(['task-001',recorded?'已登记':'待登记',effects+' 次效果',acked?'已确认':'未确认'],active,[metric('已提交效果',effects),metric('去重次数',duplicates),metric('响应',acked?'确认':'待确认')],event,trace,'累计效果次数');
+    yield emit(['task-001',recorded?'已登记':'待登记',effects+' 次效果',acked?'已确认':'未确认'],active,[effects,duplicates,acked?'确认':'待确认'],event,trace);
   }
 }
 /** 同一合成负载；对照仅改变释放行为，不以趋势直接诊断泄漏。 */
-function* sampling(scenario: Scenario, limit: number, custom?: SandboxParameters) {
+function* sampling(scenario: Scenario, limit: number, custom: SandboxParameters|undefined, emit: EmitFrame) {
   let retained=100,peak=100;const trace=[100];let event='基线 100 MiB';let active=0;
   for(let step=0;step<=limit;step++){
     if(step){
@@ -72,11 +73,11 @@ function* sampling(scenario: Scenario, limit: number, custom?: SandboxParameters
       active=i%3===0?3:1;
       event=allocation?'分配 '+allocation+' MiB'+(cache?'，并模拟额外缓存 '+cache+' MiB':''):'释放 '+release+' MiB';
     }
-    yield frame(['合成负载',step+' 次采样',retained+' MiB','基线 100 MiB'],active,[metric('当前',retained+' MiB'),metric('峰值',peak+' MiB'),metric('净增长',(retained-100)+' MiB')],event,trace,'内存采样 / MiB');
+    yield emit(['合成负载',step+' 次采样',retained+' MiB','基线 100 MiB'],active,[retained+' MiB',peak+' MiB',(retained-100)+' MiB'],event,trace);
   }
 }
 /** 时间戳与帧号分开，缺帧不会被误认为零时间。 */
-function* timing(scenario: Scenario, limit: number, custom?: SandboxParameters) {
+function* timing(scenario: Scenario, limit: number, custom: SandboxParameters|undefined, emit: EmitFrame) {
   let elapsed=0,received=0,missing=0;const trace=[0];let event='起点 PTS = 0 ms';let active=0;
   for(let step=0;step<=limit;step++){
     if(step){
@@ -88,11 +89,11 @@ function* timing(scenario: Scenario, limit: number, custom?: SandboxParameters) 
       trace.push(elapsed);
     }
     const estimate=received*1000/30;
-    yield frame(['30 fps 假设',received+' 帧',elapsed.toFixed(1)+' ms',missing+' 帧缺失'],active,[metric('时间戳差',elapsed.toFixed(1)+' ms'),metric('帧数估计',estimate.toFixed(1)+' ms'),metric('估计误差',(estimate-elapsed).toFixed(1)+' ms')],event,trace,'时间戳 / ms');
+    yield emit(['30 fps 假设',received+' 帧',elapsed.toFixed(1)+' ms',missing+' 帧缺失'],active,[elapsed.toFixed(1)+' ms',estimate.toFixed(1)+' ms',(estimate-elapsed).toFixed(1)+' ms'],event,trace);
   }
 }
 /** 按到达顺序计算单位向量余弦，再以独立预算判断执行候选。 */
-function* vectors(scenario: Scenario, limit: number, custom?: SandboxParameters) {
+function* vectors(scenario: Scenario, limit: number, custom: SandboxParameters|undefined, emit: EmitFrame) {
   const angles=[72,18,110,45,9,135,32,90,61,15,120,27];
   const budget=custom?custom[0]:scenario==='fault'?3:scenario==='compare'?1:6;
   const threshold=custom?custom[1]/100:.5;
@@ -107,11 +108,11 @@ function* vectors(scenario: Scenario, limit: number, custom?: SandboxParameters)
       else{used+=cost;accepted++;best=Math.max(best,score);event='候选 '+(i+1)+'：通过筛选，消耗 '+cost+' 单位预算';active=3;}
       trace.push(used);
     }
-    yield frame(['查询向量',step+' 个候选',used+' / '+budget+' 单位',accepted+' 个通过'],active,[metric('最高已接受相似度',best<0?'—':best.toFixed(3)),metric('已用预算',used+' / '+budget),metric('接受候选',accepted)],event,trace,'累计资源使用');
+    yield emit(['查询向量',step+' 个候选',used+' / '+budget+' 单位',accepted+' 个通过'],active,[best<0?'—':best.toFixed(3),used+' / '+budget,accepted],event,trace);
   }
 }
 /** 合成权限规则；任何未知或撤销授权都不进入效果集合。 */
-function* authorization(scenario: Scenario, limit: number, custom?: SandboxParameters) {
+function* authorization(scenario: Scenario, limit: number, custom: SandboxParameters|undefined, emit: EmitFrame) {
   const actions=['read','write','execute','read','network','write','read','execute','network','read','write','read'];
   let effects=0,blocked=0;const trace=[0];let event='等待虚构工具请求';let active=0;
   for(let step=0;step<=limit;step++){
@@ -124,11 +125,11 @@ function* authorization(scenario: Scenario, limit: number, custom?: SandboxParam
       else{blocked++;active=2;event='请求 '+(i+1)+' / '+action+'：'+(revoked?'授权已撤销':'未获授权')+'，拒绝';}
       trace.push(effects);
     }
-    yield frame([step+' 个请求',(custom?step>custom[1]:scenario==='fault'&&step>5)?'授权撤销':'最小权限',blocked+' 项拒绝',effects+' 项效果'],active,[metric('允许',effects),metric('拒绝',blocked),metric('未授权效果',0)],event,trace,'累计获准效果');
+    yield emit([step+' 个请求',(custom?step>custom[1]:scenario==='fault'&&step>5)?'授权撤销':'最小权限',blocked+' 项拒绝',effects+' 项效果'],active,[effects,blocked,0],event,trace);
   }
 }
 /** 离散事件调度：失败任务回队，只有完成回执才进入完成集合。 */
-function* dispatch(scenario: Scenario, limit: number, custom?: SandboxParameters) {
+function* dispatch(scenario: Scenario, limit: number, custom: SandboxParameters|undefined, emit: EmitFrame) {
   const capacity=custom?custom[0]:scenario==='compare'?1:3;
   const failure=custom?(custom[1]===0?0:custom[1]+1):scenario==='fault'?3:0;
   // 等时、FIFO、最多一次设备失效；故障前的首个运行任务身份为 done+1。
@@ -145,15 +146,72 @@ function* dispatch(scenario: Scenario, limit: number, custom?: SandboxParameters
       event=failed?'任务 '+failed+' 失去设备，回到队列':'完成 '+done+' / 12；运行 '+running+'，等待 '+pending;
       trace.push(done);
     }
-    yield frame([pending+' 等待',capacity+' 台配置设备',running+' 运行',done+' 完成'],active,[metric('完成任务',done+' / 12'),metric('回队重试',retries),metric('等待 / 运行',pending+' / '+running)],event,trace,'累计完成任务');
+    yield emit([pending+' 等待',capacity+' 台配置设备',running+' 运行',done+' 完成'],active,[done+' / 12',retries,pending+' / '+running],event,trace);
   }
 }
 /** 每条路径只推进一次，逐步输出独立证据快照；构建端和浏览器共用相同模型。 */
-export function engineeringSeries(id:LabId, scenario:Scenario, raw=engineeringSteps, parameters?:SandboxParameters):Iterable<EngineeringFrame> {
+/** 固定展示文案仅供构建端与独立模型调用；浏览器复用现有 DOM 标签。 */
+export const engineeringLabels: Record<LabId,EngineeringLabels> = {
+  "appserver": {
+    "metrics": [
+      "已提交效果",
+      "去重次数",
+      "响应"
+    ],
+    "trend": "累计效果次数"
+  },
+  "memrix": {
+    "metrics": [
+      "当前",
+      "峰值",
+      "净增长"
+    ],
+    "trend": "内存采样 / MiB"
+  },
+  "framix": {
+    "metrics": [
+      "时间戳差",
+      "帧数估计",
+      "估计误差"
+    ],
+    "trend": "时间戳 / ms"
+  },
+  "fabric": {
+    "metrics": [
+      "最高已接受相似度",
+      "已用预算",
+      "接受候选"
+    ],
+    "trend": "累计资源使用"
+  },
+  "mind": {
+    "metrics": [
+      "允许",
+      "拒绝",
+      "未授权效果"
+    ],
+    "trend": "累计获准效果"
+  },
+  "aether": {
+    "metrics": [
+      "完成任务",
+      "回队重试",
+      "等待 / 运行"
+    ],
+    "trend": "累计完成任务"
+  }
+};
+
+export function engineeringSeriesWithLabels(id:LabId,labels:EngineeringLabels,scenario:Scenario,raw=engineeringSteps,parameters?:SandboxParameters):Iterable<EngineeringFrame> {
+  const emit:EmitFrame=(nodes,active,values,event,trace)=>({nodes,active,metrics:values.map((value,i)=>({label:labels.metrics[i],value:String(value)})),event,trace:trace.slice(),trend:labels.trend});
   const step=replayStep(raw);
   const mode=scenarios.includes(scenario)?scenario:'normal';
   const custom=parameters?normalizeSandbox(id,parameters):undefined;
-  switch(id){case 'appserver':return execution(mode,step,custom);case 'memrix':return sampling(mode,step,custom);case 'framix':return timing(mode,step,custom);case 'fabric':return vectors(mode,step,custom);case 'mind':return authorization(mode,step,custom);case 'aether':return dispatch(mode,step,custom);}
+  switch(id){case 'appserver':return execution(mode,step,custom,emit);case 'memrix':return sampling(mode,step,custom,emit);case 'framix':return timing(mode,step,custom,emit);case 'fabric':return vectors(mode,step,custom,emit);case 'mind':return authorization(mode,step,custom,emit);case 'aether':return dispatch(mode,step,custom,emit);}
+}
+
+export function engineeringSeries(id:LabId,scenario:Scenario,raw=engineeringSteps,parameters?:SandboxParameters):Iterable<EngineeringFrame>{
+  return engineeringSeriesWithLabels(id,engineeringLabels[id],scenario,raw,parameters);
 }
 
 /** 保留原有单帧入口，避免知识章节维护第二套状态模型。 */

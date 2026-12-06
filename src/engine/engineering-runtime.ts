@@ -1,7 +1,7 @@
 import {createPageLifetime} from './page-lifetime.ts';
 import { mountObservation } from './engineering-observatory.ts';
 import { decodeExperiment,type Experiment } from './engineering-observation.ts';
-import { createEngineeringReplay,replayModes } from './engineering-topology.ts';
+import { createEngineeringReplayWithLabels,replayModes } from './engineering-topology.ts';
 import { engineeringSteps,replayStep,normalizeSandbox,type Scenario } from './engineering-model.ts';
 import type { LabId } from './micro-labs.ts';
 
@@ -42,7 +42,9 @@ export function mountEngineering(root:HTMLElement){
   const inspectorState=q<HTMLElement>('inspector-state');
   const inspectorNote=q<HTMLElement>('inspector-note');
   const inspectorInvariant=q<HTMLElement>('inspector-invariant');
-  let replay=createEngineeringReplay(slug);
+  const labels={metrics:all('engineering-label').map(node=>node.textContent??''),trend:root.dataset.engineeringTrend??''};
+  const createReplay=(parameters?:import('./engineering-model.ts').SandboxParameters)=>createEngineeringReplayWithLabels(slug,labels,parameters);
+  let replay=createReplay();
   const sandbox=q<HTMLInputElement>('sandbox-enabled')!;
   const fieldset=q<HTMLFieldSetElement>('sandbox-fields')!;
   const knobs=all<HTMLInputElement|HTMLSelectElement>('sandbox-param');
@@ -179,7 +181,7 @@ export function mountEngineering(root:HTMLElement){
     put(legendName,'C / '+(enabled?'自定义实验':original));
     heading.title=enabled?'自定义实验':original;
     const key=enabled?values.join(':'):'false';
-    if(key!==lastSandboxKey){replay=createEngineeringReplay(slug,enabled?values:undefined);lastSandboxKey=key;}
+    if(key!==lastSandboxKey){replay=createReplay(enabled?values:undefined);lastSandboxKey=key;}
     if(enabled&&activate){scenario='compare';select.value='compare';}
     root.dataset.sandboxActive=String(enabled);
     render();

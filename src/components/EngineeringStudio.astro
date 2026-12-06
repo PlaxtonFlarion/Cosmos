@@ -17,7 +17,7 @@ const arrow='engineering-arrow-'+slug;
 const knobs=sandboxControls[slug];
 const isOrder=slug==='appserver';
 ---
-<section id="mechanisms" class="micro-panel engineering" data-engineering={slug} aria-labelledby="mechanism-title">
+<section id="mechanisms" class="micro-panel engineering" data-engineering={slug} data-engineering-trend={initial.trend} aria-labelledby="mechanism-title">
   <p class="eyebrow">ENGINEERING STUDIO / {lesson.subtitle}</p>
   <h2 id="mechanism-title">{lesson.title}</h2>
   <p class="engineering-question">{lesson.question}</p>
