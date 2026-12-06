@@ -1,11 +1,11 @@
-import {sceneSlots,readSceneKeyframes,setSceneAttribute as set} from '../scene-bindings.ts';
+import {bindSceneTrack,setSceneAttribute as set} from '../scene-bindings.ts';
 import {interpolateMind,mindOptics,type MindKeyframe} from '../mind-field.ts';
 
 /** 只负责将原有纯模型映射到固定 SVG 节点。 */
 export function bindMindScene(root:HTMLElement){
-  const slots=sceneSlots(root,'mind-timeline-field',[["[data-mind-channel=\"signals\"]",1],["[data-mind-channel=\"branches\"]",1],["[data-mind-channel=\"selected\"]",1],["[data-mind-channel=\"action\"]",1],["[data-mind-halo]",1],["[data-mind-gate]",1],["[data-mind-receiver]",1]]);
-  const track=readSceneKeyframes<MindKeyframe>(root,'mind-timeline-field',4,f=>!!f&&[f.signals,f.branches,f.selected,f.action].every(Number.isFinite));
-  if(!slots||!track)return;
+  const binding=bindSceneTrack<MindKeyframe>(root,'mind-timeline-field',[["[data-mind-channel=\"signals\"]",1],["[data-mind-channel=\"branches\"]",1],["[data-mind-channel=\"selected\"]",1],["[data-mind-channel=\"action\"]",1],["[data-mind-halo]",1],["[data-mind-gate]",1],["[data-mind-receiver]",1]],4,f=>!!f&&[f.signals,f.branches,f.selected,f.action].every(Number.isFinite));
+  if(!binding)return;
+  const {slots,track}=binding;
   const [[signals],[branches],[selected],[action],[halo],[gate],[receiver]]=slots;
   return (progress:number)=>{
     const f=interpolateMind(track,progress),o=mindOptics(f);

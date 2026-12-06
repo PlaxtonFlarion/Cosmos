@@ -1,5 +1,5 @@
 import type {SceneKeyframes} from './narrative-keyframes.ts';
-import { sampleNarrativeTrack } from './narrative-progress.ts';
+import { sampleNarrativeTrack,mixSceneFields } from './narrative-progress.ts';
 
 /** 星辰之间的信号与分支仅为艺术隐喻，不代表实际代理的决策。 */
 export const mindPresets = {
@@ -20,10 +20,7 @@ export function interpolateMind<S extends string>(track:SceneKeyframes<MindKeyfr
   const {stage,a,b,mix}=sampleNarrativeTrack(track.stages,(_,i)=>track.frames[i],progress);
   return {
     stage,
-    signals: mix(a.signals, b.signals),
-    branches: mix(a.branches, b.branches),
-    selected: mix(a.selected, b.selected),
-    action: mix(a.action, b.action),
+    ...mixSceneFields(a,b,mix,['signals','branches','selected','action']),
   };
 }
 

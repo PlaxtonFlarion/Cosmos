@@ -1,11 +1,11 @@
-import {sceneSlots,readSceneKeyframes,setSceneAttribute as set} from '../scene-bindings.ts';
+import {bindSceneTrack,setSceneAttribute as set} from '../scene-bindings.ts';
 import {interpolateLight, lightOptics,type LightKeyframe} from '../narrative-keyframes.ts';
 
 /** 只负责将原有纯模型映射到固定 SVG 节点。 */
 export function bindLightScene(root:HTMLElement){
-  const slots=sceneSlots(root,'light-timeline-field',[["[data-beam]",1],["[data-wavefront]",5],["[data-detector]",1],["[data-envelope]",1],["[data-receiver-glow]",1]]);
-  const track=readSceneKeyframes<LightKeyframe>(root,'light-timeline-field',4,frame=>Array.isArray(frame?.wavefronts)&&frame.wavefronts.length<=5);
-  if(!slots||!track)return;
+  const binding=bindSceneTrack<LightKeyframe>(root,'light-timeline-field',[["[data-beam]",1],["[data-wavefront]",5],["[data-detector]",1],["[data-envelope]",1],["[data-receiver-glow]",1]],4,frame=>Array.isArray(frame?.wavefronts)&&frame.wavefronts.length<=5);
+  if(!binding)return;
+  const {slots,track}=binding;
   const [[beam],waves,[detector],[envelope],[glow]]=slots;
   return (progress:number)=>{
     const f=interpolateLight(track,progress),o=lightOptics(f);

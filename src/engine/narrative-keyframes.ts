@@ -1,4 +1,4 @@
-import {sampleNarrativeTrack} from './narrative-progress.ts';
+import {sampleNarrativeTrack,mixSceneFields} from './narrative-progress.ts';
 
 export type GravityKeyframe={
   particles:{x:number;y:number;r:number;opacity:number}[];
@@ -37,13 +37,7 @@ export function interpolateGravity<S extends string>(track:SceneKeyframes<Gravit
         opacity: mix(left ? 1 : 0, right ? 1 : 0),
       };
     }),
-    core: mix(a.core, b.core),
-    haloRadius: mix(a.haloRadius, b.haloRadius),
-    aura: mix(a.aura, b.aura),
-    diskRx: mix(a.diskRx, b.diskRx),
-    diskRy: mix(a.diskRy, b.diskRy),
-    diskOpacity: mix(a.diskOpacity, b.diskOpacity),
-    tiltDegrees: mix(a.tiltDegrees, b.tiltDegrees),
+    ...mixSceneFields(a,b,mix,['core','haloRadius','aura','diskRx','diskRy','diskOpacity','tiltDegrees']),
   };
 }
 
@@ -55,9 +49,7 @@ export function interpolateLight<S extends string>(track:SceneKeyframes<LightKey
   const {stage,a,b,mix}=sampleNarrativeTrack(track.stages,(_,i)=>track.frames[i],progress);
   return {
     stage,
-    energy: mix(a.energy, b.energy),
-    beamEnd: mix(a.beamEnd, b.beamEnd),
-    detectorOpacity: mix(a.detectorOpacity, b.detectorOpacity),
+    ...mixSceneFields(a,b,mix,['energy','beamEnd','detectorOpacity']),
     wavefronts: Array.from({ length: 5 }, (_, i) => {
       const left = a.wavefronts[i];
       const right = b.wavefronts[i];

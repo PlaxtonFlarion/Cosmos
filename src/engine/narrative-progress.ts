@@ -16,3 +16,10 @@ export function sampleNarrativeTrack<S extends string,T>(stages:readonly S[],rea
   const {index,stageIndex,mix}=narrativeProgress(progress,stages.length);
   return {stage:stages[stageIndex],a:read(stages[index],index),b:read(stages[index+1],index+1),mix};
 }
+
+/** 固定数值字段共享同一插值契约；几何数组仍由各场域独立处理。 */
+export function mixSceneFields<T,K extends keyof T>(a:T,b:T,mix:(from:number,to:number)=>number,keys:readonly K[]):{[P in K]:number}{
+  const out={} as {[P in K]:number};
+  for(const key of keys)out[key]=mix(a[key] as number,b[key] as number);
+  return out;
+}
