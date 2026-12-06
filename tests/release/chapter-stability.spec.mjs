@@ -31,37 +31,41 @@ for(const width of [320,760,761,1024]){
         calibrationFields.add(field);
       }else expect.soft(field,slug+' 宏观轨道保持透明').toBe('none');
       expect.soft(rim,mode+'/'+slug+' 门户绘制形态').toBe(mode==='microcosm'?'0px':'50%');
-      // 仅对真实的实色底材计算 WCAG 对比度；宏观渐变正文另需画面核查。
-      const contrast=await prelude.locator('.scale-portal').evaluate(portal=>{
-        const canvas=document.createElement('canvas');
-        canvas.width=canvas.height=1;
-        const ctx=canvas.getContext('2d',{willReadFrequently:true});
-        const luminance=color=>{
-          ctx.clearRect(0,0,1,1);
-          ctx.fillStyle=color;
-          ctx.fillRect(0,0,1,1);
-          const [r,g,b,a]=ctx.getImageData(0,0,1,1).data;
-          if(a!==255)throw new Error('对比度底材不是实色：'+color);
-          return [r,g,b].map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
-            .reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
-        };
-        const ratio=(foreground,background)=>{
-          const a=luminance(foreground),b=luminance(background);
-          return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
-        };
+      // 采集实际计算样式，不经 Canvas 像素读回或透明度取整。
+      // 导航后仅在稳定、不透明的实色状态下计算；异常保留原始颜色以便诊断。
+      await page.mouse.move(0,0);
+      const readContrast=()=>prelude.locator('.scale-portal').evaluate(portal=>{
         const action=getComputedStyle(portal.querySelector('a.action'));
-        const result=[{role:'action',foreground:action.color,background:action.backgroundColor,image:action.backgroundImage,ratio:ratio(action.color,action.backgroundColor),minimum:6}];
+        const result=[{role:'action',foreground:action.color,background:action.backgroundColor,image:action.backgroundImage,minimum:6}];
         if(portal.dataset.portalScale==='microcosm'){
           const surface=getComputedStyle(portal);
           for(const node of portal.querySelectorAll('.scale-copy .eyebrow,.scale-direction,.scale-note,.scale-actions .text-link')){
-            const foreground=getComputedStyle(node).color;
-            result.push({role:node.className,foreground,background:surface.backgroundColor,image:surface.backgroundImage,ratio:ratio(foreground,surface.backgroundColor),minimum:4.5});
+            result.push({role:node.className,foreground:getComputedStyle(node).color,background:surface.backgroundColor,image:surface.backgroundImage,minimum:4.5});
           }
         }
         return result;
       });
+      const luminance=color=>{
+        // CSSOM 对 sRGB 计算颜色使用 rgb()/rgba()，亦兼容 color(srgb ...)。
+        const srgb=color.startsWith('color(srgb ');
+        if(!srgb&&!/^rgba?\(/.test(color))return null;
+        const channels=color.slice(srgb?11:color.indexOf('(')+1,-1).trim().split(/[\s,\/]+/);
+        if(channels.length!==3&&channels.length!==4)return null;
+        const alpha=channels.length===4?Number(channels[3]):1;
+        const rgb=channels.slice(0,3).map(v=>Number(v)/(srgb?1:255));
+        if(alpha!==1||rgb.some(v=>!Number.isFinite(v)||v<0||v>1))return null;
+        return rgb.map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+          .reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+      };
+      let contrast=[];
+      await expect.poll(async()=>{
+        contrast=(await readContrast()).map(sample=>{
+          const a=luminance(sample.foreground),b=luminance(sample.background);
+          return {...sample,ratio:a===null||b===null?null:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
+        });
+        return contrast.filter(sample=>sample.ratio===null||sample.image!=='none');
+      },{message:mode+'/'+slug+' 等待真实不透明实色底材',timeout:5000}).toEqual([]);
       for(const sample of contrast){
-        expect.soft(sample.image,mode+'/'+slug+' '+sample.role+' 实色底材').toBe('none');
         expect.soft(sample.ratio,mode+'/'+slug+' '+sample.role+' 文字对比度').toBeGreaterThanOrEqual(sample.minimum);
       }
       // 装饰绘制与几何占位分别验收，避免移除装饰时误伤主体留白。
