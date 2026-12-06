@@ -85,3 +85,21 @@ test('共享时钟支持电影时长及不回写的手动接管',()=>{
   assert.equal(values.at(-1),1);assert.equal(callbacks.size,0);
   assert.throws(()=>fixture(0),RangeError);
 });
+
+test('播放共用帧队列：已消费回调不能重复推进，重入暂停恢复仍只保留一帧',()=>{
+  const callbacks=new Map(),values=[];let id=0,reenter=true;
+  const player=createNarrativePlayback({
+    request(cb){callbacks.set(++id,cb);return id},
+    cancel(key){callbacks.delete(key)},
+    render(value){values.push(value);if(reenter){reenter=false;player.pause();player.play();}},
+    onPlaying(){},
+  },2000);
+  player.play();
+  const first=callbacks.get(1);callbacks.delete(1);first(100);
+  assert.equal(callbacks.size,1);first(200);
+  assert.deepEqual(values,[0]);assert.equal(callbacks.size,1);
+  const [key,next]=callbacks.entries().next().value;callbacks.delete(key);next(1000);
+  assert.deepEqual(values,[0,0]);assert.equal(callbacks.size,1);
+  next(1100);assert.deepEqual(values,[0,0]);assert.equal(callbacks.size,1);
+  player.pause();assert.equal(callbacks.size,0);
+});

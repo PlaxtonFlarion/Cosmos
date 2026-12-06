@@ -1,3 +1,4 @@
+import {engineeringUI,put} from './engineering-ui.ts';
 import {createPageLifetime} from './page-lifetime.ts';
 import { mountObservation } from './engineering-observatory.ts';
 import { decodeExperiment,type Experiment } from './engineering-observation.ts';
@@ -9,8 +10,9 @@ import type { LabId } from './micro-labs.ts';
 export function mountEngineering(root:HTMLElement){
   const slug=root.dataset.engineering as LabId;
   // 数据属性集中查询，避免同一选择器前缀重复进入客户端产物。
-  const q=<T extends Element=HTMLElement>(key:string)=>root.querySelector<T>('[data-'+key+']');
-  const all=<T extends Element=HTMLElement>(key:string)=>Array.from(root.querySelectorAll<T>('[data-'+key+']'));
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  const life=createPageLifetime(syncMotion,syncMotion),{signal}=life;
+  const {q,all,on}=engineeringUI(root,signal);
   // 这些元素是 EngineeringStudio 的固定结构，挂载入口仅传入完整场景。
   const select=q<HTMLSelectElement>('engineering-scenario')!,input=q<HTMLInputElement>('engineering-step')!,
     playButton=q<HTMLButtonElement>('engineering-play')!,previous=q<HTMLButtonElement>('engineering-prev')!,
@@ -59,10 +61,7 @@ export function mountEngineering(root:HTMLElement){
   const values=all<HTMLElement>('engineering-value');
   const upper=q<SVGTextElement>('engineering-upper');
   const lower=q<SVGTextElement>('engineering-lower');
-  const motion=matchMedia('(prefers-reduced-motion: reduce)');
-  const life=createPageLifetime(syncMotion,syncMotion),{signal}=life;
   let scenario:Scenario='normal',step=0,playing=false,timer:number|undefined,visible=false;
-  const put=(node:Element|undefined|null,text:string)=>{if(node&&node.textContent!==text)node.textContent=text;};
   function readExperiment():Experiment {
     return {mode:scenario,step,...(sandbox.checked?{parameters:normalizeSandbox(slug,[Number(knobs[0].value),Number(knobs[1].value)])}:{})};
   }
@@ -144,16 +143,16 @@ export function mountEngineering(root:HTMLElement){
     step++;render();
     if(step>=engineeringSteps)pause();else timer=window.setTimeout(tick,600);
   }
-  playButton.addEventListener('click',()=>{
+  on(playButton,'click',()=>{
     if(playing){pause();return;}
     if(motion.matches||!life.active()||!visible)return;
     if(step===engineeringSteps){step=0;render();}
     playing=true;put(playButton,'暂停');playButton.setAttribute('aria-pressed','true');timer=window.setTimeout(tick,600);
-  },{signal});
-  previous.addEventListener('click',()=>seek(step-1),{signal});
-  following.addEventListener('click',()=>seek(step+1),{signal});
-  q('engineering-reset')!.addEventListener('click',()=>seek(0),{signal});
-  input.addEventListener('input',()=>seek(input.valueAsNumber),{signal});
+  });
+  on(previous,'click',()=>seek(step-1));
+  on(following,'click',()=>seek(step+1));
+  on(q('engineering-reset')!,'click',()=>seek(0));
+  on(input,'input',()=>seek(input.valueAsNumber));
   // 图面拖动复用同一离散事件时钟；同一步内不重复重绘，触屏保留原生滚动。
   const surface=chart.ownerSVGElement!;
   function scrub(event:PointerEvent){
@@ -164,40 +163,39 @@ export function mountEngineering(root:HTMLElement){
     if(target!==step)seek(target);else pause();
     if(!motion.matches)phase(Math.max(0,Math.min(1,raw-target+.5)));
   }
-  surface.addEventListener('pointerdown',event=>{
+  on(surface,'pointerdown',event=>{
     if(event.button!==0||event.pointerType==='touch')return;
     surface.setPointerCapture(event.pointerId);scrub(event);
-  },{signal});
-  surface.addEventListener('pointermove',event=>{if(surface.hasPointerCapture(event.pointerId))scrub(event);},{signal});
-  surface.addEventListener('lostpointercapture',()=>phase(1),{signal});
-  select.addEventListener('change',()=>{scenario=select.value as Scenario;seek(0);},{signal});
+  });
+  on(surface,'pointermove',event=>{if(surface.hasPointerCapture(event.pointerId))scrub(event);});
+  on(surface,'lostpointercapture',()=>phase(1));
+  on(select,'change',()=>{scenario=select.value as Scenario;seek(0);});
   function syncSandbox(activate:boolean){
     pause();
     const enabled=sandbox.checked;
     const values=normalizeSandbox(slug,[Number(knobs[0].value),Number(knobs[1].value)]);
     knobs.forEach((knob,i)=>{knob.value=String(values[i]);put(outputs[i],knob instanceof HTMLSelectElement?knob.selectedOptions[0]?.textContent??'':values[i]+(knob.dataset.unit??''));});
     fieldset.disabled=!enabled;
-    put(option,enabled?'自定义实验':original);
-    put(legendName,'C / '+(enabled?'自定义实验':original));
-    heading.title=enabled?'自定义实验':original;
+    const label=enabled?'自定义实验':original;
+    put(option,label);put(legendName,'C / '+label);heading.title=label;
     const key=enabled?values.join(':'):'false';
     if(key!==lastSandboxKey){replay=createReplay(enabled?values:undefined);lastSandboxKey=key;}
     if(enabled&&activate){scenario='compare';select.value='compare';}
     root.dataset.sandboxActive=String(enabled);
     render();
   }
-  sandbox.addEventListener('change',()=>syncSandbox(true),{signal});
-  knobs.forEach(knob=>knob.addEventListener(knob instanceof HTMLSelectElement?'change':'input',()=>syncSandbox(true),{signal}));
-  q('sandbox-defaults')!.addEventListener('click',()=>{
+  on(sandbox,'change',()=>syncSandbox(true));
+  knobs.forEach(knob=>on(knob,knob instanceof HTMLSelectElement?'change':'input',()=>syncSandbox(true)));
+  on(q('sandbox-defaults')!,'click',()=>{
     knobs.forEach((knob,i)=>knob.value=String(defaults[i]));
     syncSandbox(true);
-  },{signal});
-  compare.addEventListener('change',()=>{pause();render();},{signal});
-  nodes.forEach((node,i)=>{node.disabled=false;node.addEventListener('click',()=>{inspected=i;inspect();},{signal});});
+  });
+  on(compare,'change',()=>{pause();render();});
+  nodes.forEach((node,i)=>{node.disabled=false;on(node,'click',()=>{inspected=i;inspect();});});
   const observer=new IntersectionObserver(entries=>{visible=entries.some(e=>e.isIntersecting);if(!visible)pause();});
   observer.observe(root);
   function syncMotion(){pause();playButton.disabled=motion.matches||!life.active();}
-  motion.addEventListener('change',syncMotion,{signal});
+  on(motion,'change',syncMotion);
   signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
   syncMotion();
   const requested=decodeExperiment(slug,new URLSearchParams(location.search).get('experiment'));

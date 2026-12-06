@@ -1,3 +1,5 @@
+import {createFrameQueueCore} from './frame-queue-core.ts';
+
 type PlaybackOptions = {
   request: (callback: (time: number) => void) => number;
   cancel: (id: number) => void;
@@ -10,14 +12,11 @@ export function createNarrativePlayback(options: PlaybackOptions, duration = 160
   if (!Number.isFinite(duration) || duration <= 0) throw new RangeError('播放时长必须为正数');
   let progress = 0;
   let playing = false;
-  let pending: number | undefined;
   let last: number | undefined;
-  let generation = 0;
+  const queue=createFrameQueueCore(()=>playing,tick,options.request,options.cancel);
 
   function pause() {
-    generation++;
-    if (pending !== undefined) options.cancel(pending);
-    pending = undefined;
+    queue.cancel();
     last = undefined;
     if (playing) {
       playing = false;
@@ -25,19 +24,14 @@ export function createNarrativePlayback(options: PlaybackOptions, duration = 160
     }
   }
 
-  function schedule() {
-    const token = generation;
-    pending = options.request(time => {
-      if (!playing || token !== generation) return;
-      pending = undefined;
-      // 长帧不补播失去的时间，避免后台恢复或主线程卡顿导致跳跃。
-      const delta = last === undefined ? 0 : Math.max(0, Math.min(100, time - last));
-      last = time;
-      progress = Math.min(1, progress + delta / duration);
-      options.render(progress);
-      if (progress >= 1) pause();
-      else if (playing && token === generation) schedule();
-    });
+  function tick(time:number){
+    // 长帧不补播失去的时间，避免后台恢复或主线程卡顿导致跳跃。
+    const delta=last===undefined?0:Math.max(0,Math.min(100,time-last));
+    last=time;
+    progress=Math.min(1,progress+delta/duration);
+    options.render(progress);
+    if(progress>=1)pause();
+    else queue.schedule();
   }
 
   function play() {
@@ -48,7 +42,7 @@ export function createNarrativePlayback(options: PlaybackOptions, duration = 160
     }
     playing = true;
     options.onPlaying(true);
-    schedule();
+    queue.schedule();
   }
 
   function seek(value: number, notify = true) {

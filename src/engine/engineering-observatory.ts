@@ -1,3 +1,4 @@
+import {engineeringUI,put} from './engineering-ui.ts';
 import { captureExperiment,compareExperiment,encodeExperiment,observationFrame,observationEvents,type Experiment } from './engineering-observation.ts';
 import { replayModes,type createEngineeringReplay } from './engineering-topology.ts';
 import type { LabId } from './micro-labs.ts';
@@ -5,13 +6,12 @@ import type { LabId } from './micro-labs.ts';
 /** 只在观测面板展开时更新固定事件槽位，不启动新的计时器。 */
 export function mountObservation(root:HTMLElement,id:LabId,read:()=>{experiment:Experiment;replay:ReturnType<typeof createEngineeringReplay>},restore:(experiment:Experiment)=>void,seek:(step:number)=>void,signal:AbortSignal){
   const panel=root.querySelector<HTMLDetailsElement>('[data-observatory]')!;
-  const find=<T extends Element=HTMLElement>(name:string)=>panel.querySelector<T>('[data-observe-'+name+']')!;
-  const rows=Array.from(panel.querySelectorAll<HTMLElement>('[data-observe-row]')).map(row=>({row,button:row.querySelector('button')!,event:row.querySelector('[data-observe-event]')!,point:row.querySelector('[data-observe-point]')!}));
-  const metrics=Array.from(panel.querySelectorAll('[data-observe-metric]')).map(row=>Array.from(row.querySelectorAll('th,td')));
+  const {q:find,all,on}=engineeringUI(panel,signal,'observe-');
+  const rows=all('row').map(row=>({row,button:row.querySelector('button')!,event:row.querySelector('[data-observe-event]')!,point:row.querySelector('[data-observe-point]')!}));
+  const metrics=all('metric').map(row=>Array.from(row.querySelectorAll('th,td')));
   const filter=find<HTMLInputElement>('filter'),status=find('status'),restoreButton=find<HTMLButtonElement>('restore');
-  const diff=find('diff'),link=find('link'),url=find<HTMLInputElement>('url');
+  const diff=find('diff'),link=find('link'),url=find<HTMLInputElement>('url'),count=find('count'),context=find('context'),delta=find('delta');
   let snapshot:ReturnType<typeof captureExperiment>|undefined;
-  const put=(node:Element,value:string)=>{if(node.textContent!==value)node.textContent=value;};
   function describe(experiment:Experiment){return 'ABC'[replayModes.indexOf(experiment.mode)]+' · 第 '+experiment.step+' 步'+(experiment.parameters?' · 沙箱 '+experiment.parameters.join(' / '):' · 预设');}
   function render(){
     if(!panel.open)return;
@@ -28,37 +28,37 @@ export function mountObservation(root:HTMLElement,id:LabId,read:()=>{experiment:
       button.setAttribute('aria-current',i===experiment.step?'step':'false');
       row.classList.toggle('is-attention',item.attention);
     });
-    put(find('count'),'已发生 '+events.length+' 条 · 显示 '+shown+' 条');
+    put(count,'已发生 '+events.length+' 条 · 显示 '+shown+' 条');
     diff.hidden=!snapshot;
     restoreButton.disabled=!snapshot;
     if(snapshot){
       const current=observationFrame(replay,experiment).frame;
       const result=compareExperiment(snapshot,current);
-      put(find('context'),describe(snapshot.experiment)+' → '+describe(experiment));
-      put(find('delta'),snapshot.trend+'：'+Number(snapshot.value.toFixed(3))+' → '+Number(current.trace.at(-1)!.toFixed(3))+'（变化 '+(result.delta>0?'+':'')+result.delta+'）');
+      put(context,describe(snapshot.experiment)+' → '+describe(experiment));
+      put(delta,snapshot.trend+'：'+Number(snapshot.value.toFixed(3))+' → '+Number(current.trace.at(-1)!.toFixed(3))+'（变化 '+(result.delta>0?'+':'')+result.delta+'）');
       result.metrics.forEach((metric,i)=>{const cells=metrics[i];put(cells[0],metric.label);put(cells[1],metric.before);put(cells[2],metric.after);cells[2].classList.toggle('is-changed',metric.changed);});
     }
   }
-  find('capture').addEventListener('click',()=>{
+  on(find('capture'),'click',()=>{
     const {experiment,replay}=read();
     snapshot=captureExperiment(experiment,observationFrame(replay,experiment).frame);
     put(status,'已捕获当前步骤快照。');render();
-  },{signal});
-  restoreButton.addEventListener('click',()=>{if(snapshot){restore(snapshot.experiment);put(status,'已恢复快照参数及步骤。');}},{signal});
-  find('share').addEventListener('click',()=>{
+  });
+  on(restoreButton,'click',()=>{if(snapshot){restore(snapshot.experiment);put(status,'已恢复快照参数及步骤。');}});
+  on(find('share'),'click',()=>{
     const address=new URL(location.href);
     address.search='';
     address.searchParams.set('experiment',encodeExperiment(id,read().experiment));
     address.hash='mechanisms';
     url.value=address.href;link.hidden=false;
     put(status,'已生成当前实验配置链接。');
-  },{signal});
-  find('copy').addEventListener('click',async()=>{
+  });
+  on(find('copy'),'click',async()=>{
     try{await navigator.clipboard.writeText(url.value);put(status,'链接已复制。');}
     catch{url.focus();url.select();put(status,'请复制已选中的链接。');}
-  },{signal});
-  filter.addEventListener('change',render,{signal});
-  panel.addEventListener('toggle',render,{signal});
-  rows.forEach(({button},i)=>button.addEventListener('click',()=>seek(i),{signal}));
+  });
+  on(filter,'change',render);
+  on(panel,'toggle',render);
+  rows.forEach(({button},i)=>on(button,'click',()=>seek(i)));
   return {render};
 }
