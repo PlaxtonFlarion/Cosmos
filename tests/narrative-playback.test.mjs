@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createNarrativePlayback } from '../src/engine/narrative-playback.ts';
 
-function fixture() {
+function fixture(duration) {
   let next = 0;
   const callbacks = new Map();
   const values = [];
@@ -12,7 +12,7 @@ function fixture() {
     cancel(id) { callbacks.delete(id); },
     render(value) { values.push(value); },
     onPlaying(value) { states.push(value); },
-  });
+  },duration);
   function tick(time) {
     assert.equal(callbacks.size, 1);
     const [id, callback] = callbacks.entries().next().value;
@@ -71,4 +71,17 @@ test('手动定位取消播放，异常值与端点安全处理', () => {
   assert.equal(values.at(-1), 1);
   player.seek(NaN);
   assert.equal(values.at(-1), 0);
+});
+
+test('共享时钟支持电影时长及不回写的手动接管',()=>{
+  const {player,callbacks,values,tick}=fixture(2000);
+  player.seek(.25,false);
+  assert.deepEqual(values,[]);
+  player.play();tick(0);assert.equal(values.at(-1),.25);
+  tick(100);assert.equal(values.at(-1),.3);
+  player.seek(.5,false);assert.equal(callbacks.size,0);assert.equal(values.at(-1),.3);
+  player.play();tick(200);assert.equal(values.at(-1),.5);
+  for(let i=3;i<=12;i++)tick(i*100);
+  assert.equal(values.at(-1),1);assert.equal(callbacks.size,0);
+  assert.throws(()=>fixture(0),RangeError);
 });

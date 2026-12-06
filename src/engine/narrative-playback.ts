@@ -6,8 +6,8 @@ type PlaybackOptions = {
 };
 
 /** 单次播放时钟；调用方负责可见性和动效偏好，时钟不读取 DOM。 */
-export function createNarrativePlayback(options: PlaybackOptions) {
-  const duration = 16000;
+export function createNarrativePlayback(options: PlaybackOptions, duration = 16000) {
+  if (!Number.isFinite(duration) || duration <= 0) throw new RangeError('播放时长必须为正数');
   let progress = 0;
   let playing = false;
   let pending: number | undefined;
@@ -51,10 +51,10 @@ export function createNarrativePlayback(options: PlaybackOptions) {
     schedule();
   }
 
-  function seek(value: number) {
+  function seek(value: number, notify = true) {
     pause();
     progress = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
-    options.render(progress);
+    if (notify) options.render(progress);
   }
 
   return { play, pause, seek, isPlaying: () => playing };
