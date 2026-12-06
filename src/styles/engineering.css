@@ -114,3 +114,4 @@
 .authority-option{display:contents}
 .authority-option>div{order:1;width:100%}
 .authority-option:not(:has(:checked))>div{display:none}
+@media(prefers-reduced-motion:reduce){[data-authority-visual] *{animation:none!important;transition:none!important}}
