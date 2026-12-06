@@ -1,4 +1,5 @@
 ---
+import KnowledgeEvidence from './KnowledgeEvidence.astro';
 import KnowledgeScene from './KnowledgeScene.astro';
 import KnowledgeSceneOption from './KnowledgeSceneOption.astro';
 import KnowledgeChapterTrail from './KnowledgeChapterTrail.astro';
@@ -26,8 +27,9 @@ const related={
     <KnowledgeScene kind={chapter.id} attributes={{'data-eternity-lab':chapter.id}} signature="EXPERIMENT / CONTINUITY" title="在断裂中寻找可靠证据" description="选择独立条件，比较模型事实；不延续前一个条件，不连接真实服务。" notice={chapter.boundary+' 图中的外部实际效果是教学观察值，信号不代表再次执行。'}>
       {trials.map((trial,i)=><KnowledgeSceneOption kind={chapter.id} value={trial.id} choice={trial.choice} selected={i===0} attributes={{'data-eternity-trial':trial.id}}>
       <EternityVisual kind={chapter.id} trial={trial} prefix={'trial-'+chapter.id+'-'+trial.id}/>
-      <p><strong data-eternity-result>{trial.result}</strong> · {trial.note}</p>
+      <KnowledgeEvidence outcome={trial.result} explanation={trial.note} attributes={{'data-eternity-result':''}}>
       <dl class="engineering-metrics">{trial.labels.map((label,j)=><div><dt>{label}</dt><dd data-eternity-value={j}>{trial.values[j]}</dd></div>)}</dl>
+      </KnowledgeEvidence>
       </KnowledgeSceneOption>)}
     </KnowledgeScene>
     {planned.seed&&<p><a class="action" href={'/microcosm/appserver/#knowledge-'+planned.seed}>深入已有联合实验 ↗</a></p>}

@@ -1,4 +1,5 @@
 ---
+import KnowledgeEvidence from './KnowledgeEvidence.astro';
 import {authorityTrials,type TrialKind} from '../engine/authority-trials';
 import AuthorityTrialVisual from './AuthorityTrialVisual.astro';
 import KnowledgeScene from './KnowledgeScene.astro';
@@ -9,8 +10,9 @@ const {kind}=Astro.props;
 <KnowledgeScene kind={kind} attributes={{'data-authority-lab':kind}} signature="EXPERIMENT / COUNTERFACTUAL" title="改变条件，观察权威边界" description="选择一组条件。每组从指定初始状态独立计算，不会延续上一组写入；图形与结果即时切换。" notice="信号动画只表示所选条件的有限演示，不是运行时间或新的执行事件。减少动效时保留全部静态证据。">
   {authorityTrials[kind].map((trial,i)=><KnowledgeSceneOption kind={kind} value={trial.id} choice={trial.choice} selected={i===0} attributes={{'data-authority-trial':trial.id}}>
     <AuthorityTrialVisual kind={kind} trial={trial} prefix={'trial-'+kind+'-'+trial.id}/>
-    <p><strong data-trial-result>{trial.result}</strong> · {trial.note}</p>
+    <KnowledgeEvidence outcome={trial.result} explanation={trial.note} attributes={{'data-trial-result':''}}>
     <dl class="engineering-metrics">{trial.labels.map((label,j)=><div><dt>{label}</dt><dd data-trial-value={j}>{trial.values[j]}</dd></div>)}</dl>
+    </KnowledgeEvidence>
     <p class="engineering-notice">{trial.detail.join('：')}</p>
   </KnowledgeSceneOption>)}
 </KnowledgeScene>

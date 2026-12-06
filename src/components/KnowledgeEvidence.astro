@@ -1,0 +1,11 @@
+---
+interface Props {outcome:string;explanation:string;attributes:Record<string,string>}
+const {outcome,explanation,attributes}=Astro.props;
+---
+<!-- 结论与证据共用阅读层；不推断成功、失败或外部效果，原始模型是唯一事实来源。 -->
+<div data-tutorial-evidence style="border-top:1px solid var(--line);padding:16px 0 0;display:grid;gap:10px;max-width:720px;margin:0 auto">
+  <p class="eyebrow" style="margin:0">实验结果 / EVIDENCE</p>
+  <p style="margin:0;font-size:clamp(17px,2vw,21px);line-height:1.5"><strong {...attributes} data-evidence-result>{outcome}</strong></p>
+  <p data-evidence-explanation style="margin:0;line-height:1.8;color:var(--muted)">{explanation}</p>
+  <slot/>
+</div>

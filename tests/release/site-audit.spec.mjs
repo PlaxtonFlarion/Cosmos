@@ -91,6 +91,16 @@ for (const width of [390, 1440]) {
             const canvas=shown[0]?.querySelector('svg');
             const stageRect=stage.getBoundingClientRect();
             const canvasRect=canvas?.getBoundingClientRect();
+            const result=shown[0]?.querySelector('[data-tutorial-evidence]');
+            const outcome=result?.querySelector('[data-evidence-result]');
+            const explanation=result?.querySelector('[data-evidence-explanation]');
+            const metrics=result?.querySelector('.engineering-metrics');
+            const validCases=cases.filter(el=>{
+              const blocks=el.querySelectorAll('[data-tutorial-evidence]');
+              return blocks.length===1&&blocks[0].querySelector('[data-evidence-result]')?.textContent.trim()&&
+                blocks[0].querySelector('[data-evidence-explanation]')?.textContent.trim()&&
+                blocks[0].querySelectorAll('dt').length===3&&blocks[0].querySelectorAll('dd').length===3;
+            }).length;
             const box=el=>el.getBoundingClientRect();
             const size=el=>parseFloat(getComputedStyle(el).fontSize);
             return {id:article.dataset.publishedChapter,chapterSize:size(h2),questionSize:size(question),principleSize:size(principle),
@@ -100,7 +110,12 @@ for (const width of [390, 1440]) {
               directoryGap:box(root.querySelector('[data-tutorial-intro]')).top-directory.bottom,
               canvas:{visible:shown.length,selected:selected.length,width:canvasRect?.width??0,
                 center:canvasRect?Math.abs(canvasRect.left+canvasRect.width/2-stageRect.left-stageRect.width/2):null,
-                minControl:Math.min(...controls.map(el=>box(el).height)),controls:controls.length}};
+                minControl:Math.min(...controls.map(el=>box(el).height)),controls:controls.length},
+              evidence:{cases:cases.length,validCases,
+                order:!!(outcome&&explanation&&metrics&&canvasRect&&canvasRect.bottom<=box(result).top+1&&
+                  box(outcome).bottom<=box(explanation).top+1&&box(explanation).bottom<=box(metrics).top+1),
+                hierarchy:!!(outcome&&explanation&&size(outcome)>size(explanation)),
+                overflow:result?result.scrollWidth-result.clientWidth:null}};
           });
         });
         for(const item of readings){
@@ -118,6 +133,10 @@ for (const width of [390, 1440]) {
           expect.soft(item.canvas.width,label+' 图面占据可用宽度').toBeGreaterThanOrEqual(Math.min(720,item.stageWidth-44));
           expect.soft(item.canvas.center,label+' 图面居中').toBeLessThanOrEqual(1);
           expect.soft(item.canvas.minControl,label+' 实验操作触控尺寸').toBeGreaterThanOrEqual(44);
+          expect.soft(item.evidence.validCases,label+' 所有实验切面的完整证据结构').toBe(item.evidence.cases);
+          expect.soft(item.evidence.order,label+' 图面、结论、说明与指标阅读顺序').toBe(true);
+          expect.soft(item.evidence.hierarchy,label+' 实验结论字号层级').toBe(true);
+          expect.soft(item.evidence.overflow,label+' 证据区横向溢出').toBeLessThanOrEqual(1);
         }
         tutorialEvidence.push({route,readings});
       }
@@ -145,6 +164,7 @@ for (const width of [390, 1440]) {
           for(const lab of await page.locator('[data-living-scene]').all()){
             const kind=await lab.getAttribute('data-living-scene');
             await lab.locator('[data-scene-case]:visible svg').screenshot({path:testInfo.outputPath('knowledge-'+kind+'.png'),animations:'disabled'});
+            await lab.screenshot({path:testInfo.outputPath('tutorial-'+kind+'.png'),animations:'disabled'});
           }
         }
         // 首屏之外的真实正文：宏观叙事与微观知识建筑各自归档。
