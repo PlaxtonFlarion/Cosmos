@@ -1,4 +1,5 @@
 ---
+import KnowledgeContinuum from './KnowledgeContinuum.astro';
 import KnowledgeChapterTrail from './KnowledgeChapterTrail.astro';
 import KnowledgeScene from './KnowledgeScene.astro';
 import KnowledgeSceneOption from './KnowledgeSceneOption.astro';
@@ -27,6 +28,7 @@ const {domain}=Astro.props;
           <p class="engineering-notice" data-genesis-connection>观察连接：{c.state.connected?'已连接':'已断开'}。</p>
         </KnowledgeSceneOption>)}
       </KnowledgeScene>
+      {chapter.id==='durable-turn'&&<KnowledgeContinuum kind="durable-turn"/>}
       {planned.seed&&<p><a class="action" href={'/microcosm/appserver/#knowledge-'+planned.seed}>深入已有联合实验 ↗</a></p>}
       <KnowledgeChapterTrail chapter={chapter.id}/>
     </article>;
