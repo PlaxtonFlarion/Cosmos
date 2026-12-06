@@ -16,6 +16,27 @@ test.describe('持久性与因果秩序原生实验',()=>{
       await expect(root.locator('[data-persistence-trial]:visible')).toHaveCount(1);
       await expect(panel.locator('[data-persistence-result]')).toHaveText(t.result);
       await expect(panel.getByRole('img')).toBeVisible();
+      const svg=panel.locator('svg');
+      if(kind==='transaction'){
+        await expect(svg.locator('[data-transaction-boundary]')).toHaveAttribute('data-transaction-boundary',t.flow[0]?'committed':'uncommitted');
+        await expect(svg.locator('[data-atomic-commit]')).toHaveAttribute('data-atomic-commit',String(t.flow[0]));
+      }
+      if(kind==='outbox'){
+        await expect(svg.locator('[data-delivery]')).toHaveCount(Number(t.values[1]));
+        await expect(svg.locator('[data-publish-ack]')).toHaveAttribute('data-publish-ack',String(t.flow[1]));
+      }
+      if(kind==='tool-lifecycle'){
+        await expect(svg.locator('[data-tool-history]')).toHaveAttribute('data-tool-history',Number(t.values[2])>0?'effect':t.flow[0]?'prepared':'intent');
+        await expect(svg.locator('[data-effect-particle]')).toHaveCount(Number(t.values[2]));
+        await expect(svg.locator('[data-receipt-state]')).toHaveAttribute('data-receipt-state',t.values[1]);
+      }
+      if(kind==='effect-ledger'){
+        await expect(svg.locator('[data-ledger-history]')).toHaveAttribute('data-ledger-history',String(t.flow[0]));
+        await expect(svg.locator('[data-effect-particle]')).toHaveCount(Number(t.values[1]));
+        await expect(svg.locator('[data-ledger-retry]')).toHaveCount(Number(t.values[2])>0?1:0);
+        await expect(svg.locator('[data-ledger-reconciliation]')).toHaveCount(t.id==='proof'?1:0);
+        await expect(svg.locator('[data-ledger-confirmed]')).toHaveAttribute('data-ledger-confirmed',String(t.flow[1]));
+      }
       for(let i=0;i<3;i++)await expect(panel.locator('[data-persistence-value="'+i+'"]')).toHaveText(t.values[i]);
       await expect.poll(()=>panel.locator('svg').evaluate(el=>el.getAnimations({subtree:true}).map(a=>a.animationName??a.transitionProperty??a.id))).toEqual([]);
     }
