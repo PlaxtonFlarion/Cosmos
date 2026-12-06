@@ -8,6 +8,40 @@
 .chapter-rail a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:0;padding:4px;border-bottom:1px solid transparent;color:var(--muted);font-size:clamp(11px,1.25vw,14px);overflow-wrap:anywhere;}
 .chapter-rail a[aria-current=page],.chapter-rail a:hover{color:var(--sector);border-color:var(--sector);background:color-mix(in srgb,var(--sector) 7%,transparent);}
 .chapter-opening{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.85fr);gap:clamp(24px,5vw,64px);align-items:center;}
+/* 世界身份：深空光学与明亮工程材料；仪器维持自身暗色语义。 */
+[data-world=appserver]{--world-ink:#28476e;--world-paper:#dce7f5;--world-field:radial-gradient(ellipse at 68% 30%,#01040a 5%,transparent 17%),repeating-radial-gradient(ellipse at 68% 30%,transparent 0 64px,#a9bad51e 65px 66px,transparent 67px 100px)}
+[data-world=memrix]{--world-ink:#77501c;--world-paper:#f5e9cf;--world-field:conic-gradient(from 235deg at 80% 16%,transparent,#e8cba035 12deg,transparent 28deg,#b1c9f030 39deg,transparent 60deg)}
+[data-world=framix]{--world-ink:#3d4f87;--world-paper:#e1e5f6;--world-field:repeating-linear-gradient(112deg,transparent 0 85px,#b4c9ef25 86px 87px,transparent 88px 136px)}
+[data-world=fabric]{--world-ink:#205f51;--world-paper:#d9eee5;--world-field:repeating-linear-gradient(45deg,transparent 0 63px,#a3d9cc22 64px 65px),repeating-linear-gradient(-45deg,transparent 0 63px,#a3d9cc18 64px 65px)}
+[data-world=mind]{--world-ink:#61458c;--world-paper:#eae0f5;--world-field:conic-gradient(from 90deg at 72% 25%,transparent 0 40deg,#ceb9f235 41deg 42deg,transparent 43deg 115deg,#ceb9f235 116deg 117deg,transparent 118deg 230deg,#ceb9f235 231deg 232deg,transparent 233deg)}
+[data-world=aether]{--world-ink:#176075;--world-paper:#d6eef3;--world-field:radial-gradient(circle at 20% 30%,#a5dfeb35,transparent 22%),radial-gradient(circle at 80% 30%,#a5dfeb35,transparent 22%)}
+[data-world-scale=macro]{background:#070a12 var(--world-field) top center/100% 980px no-repeat}
+[data-site-scale=micro]{color-scheme:light;--ink:#192c40;--muted:#43566c;--line:#334e6638;--accent:#355c87;--chapter:#28476e;--control-surface:#e1e9f0;--notice-surface:#e3ebf1;background:#f0f4f6;color:var(--ink)}
+[data-site-scale=micro] [data-world]{--chapter:var(--world-ink)}
+[data-world-scale=micro]{background:linear-gradient(var(--world-paper),#f0f4f6 880px)}
+[data-site-scale=micro] .nav{background:linear-gradient(#f0f4f6,transparent)}
+[data-site-scale=micro] :is(.engineering,.engineering-stage,[data-micro-lab]){color-scheme:dark;--ink:#e9edf6;--muted:#aab5c9;--line:#a9bad52b;--accent:#d9b99c;--chapter:var(--world-light,#d6e2f8);--control-surface:#111e30;--notice-surface:#111827;color:var(--ink)}
+[data-site-scale=micro] :is(.text-link,a:hover){color:var(--chapter)}
+[data-site-scale=micro] .action{background:var(--control-surface);border-color:var(--line);color:var(--ink)}
+[data-site-scale=micro] .action:hover{border-color:var(--chapter)}
+[data-site-scale=micro] .notice{background:var(--notice-surface)}
+[data-site-scale=micro] .micro-panel pre{color:#e9edf6}
+[data-site-scale=micro] .micro-panel:not(.engineering):not([data-micro-lab]){background:transparent}
+[data-site-scale=micro] [data-guide-controls] :is(input,select){background:white;color:var(--ink)}
+[data-chapter-scale=microcosm] .chapter-opening{align-items:start;gap:24px}
+[data-chapter-scale=microcosm] h1{font-size:clamp(38px,5vw,64px)}
+.world-jumps{display:flex;flex-wrap:wrap;gap:16px}
+.world-jumps a{display:flex;align-items:center;min-height:44px}
+@media(min-width:761px){
+[data-world=appserver][data-world-scale=macro] .chapter-opening{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+[data-world=memrix][data-world-scale=macro] .chapter-opening{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+[data-world=memrix][data-world-scale=macro] .scale-portal,[data-world=fabric][data-world-scale=macro] .scale-portal{grid-column:1;grid-row:1}
+[data-world=framix][data-world-scale=macro] .chapter-opening,[data-world=aether][data-world-scale=macro] .chapter-opening{grid-template-columns:1fr;text-align:center}
+:is([data-world=framix],[data-world=aether])[data-world-scale=macro] .chapter-opening-story{margin-inline:auto}
+[data-chapter-index=macrocosm]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+[data-chapter-index=macrocosm] .chapter{grid-template-columns:1fr;justify-items:center;text-align:center}
+[data-chapter-index=macrocosm] .chapter-art{width:100%;max-width:220px}
+}
 .chapter-opening-copy{min-width:0;}
 .chapter-opening-copy h1{font-size:clamp(40px,6.8vw,92px);line-height:1.06;overflow-wrap:anywhere;margin:16px 0;}
 .chapter-translation{color:var(--muted);font-size:13px;letter-spacing:.055em;line-height:1.6;}

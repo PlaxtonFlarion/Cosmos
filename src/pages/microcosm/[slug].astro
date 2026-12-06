@@ -13,7 +13,7 @@ interface Props { u: Universe }
 const { u } = Astro.props;
 ---
 <Base title={u.name + ' 技术导航 · Cosmos'} active="micro">
-  <article class="detail" style={`--chapter:${u.color}`}>
+  <article class="detail" data-world={u.slug} data-world-scale="micro" style={`--world-light:${u.color}`}>
     <ChapterPrelude universe={u} mode="microcosm"/>
     <KnowledgeWorld universe={u}/>
     <MicroGuide universe={u}/>

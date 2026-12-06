@@ -2,11 +2,13 @@
 import { universes, type Universe } from '../content/universes';
 import { chapterLinks } from '../content/chapter-links';
 import ScalePortal from './ScalePortal.astro';
+import { getKnowledgeWorld } from '../content/knowledge-worlds';
 import ArtSignature from './ArtSignature.astro';
 interface Props { universe: Universe; mode:'macrocosm'|'microcosm' }
 const { universe,mode }=Astro.props;
 const macro=mode==='macrocosm';
 const links=chapterLinks(universe.slug);
+const world=getKnowledgeWorld(universe.slug);
 ---
 <section class="page-head chapter-prelude" data-chapter-prelude={universe.slug} data-chapter-scale={mode}>
   <div class="chapter-coordinate">
@@ -17,17 +19,17 @@ const links=chapterLinks(universe.slug);
   <nav class="chapter-rail" aria-label="星域导航">
     {universes.map(u=>{
       const target=chapterLinks(u.slug);
-      return <a href={macro?target.macro:target.micro} style={`--sector:${u.color}`} aria-current={u.slug===universe.slug?'page':undefined}>{u.name}</a>;
+      return <a href={macro?target.macro:target.micro} data-world={u.slug} style={macro?`--sector:${u.color}`:'--sector:var(--world-ink)'} aria-current={u.slug===universe.slug?'page':undefined}>{u.name}</a>;
     })}
   </nav>
   <div class="chapter-opening">
     <div class="chapter-opening-copy">
-      <p class="eyebrow">{macro?'MACROCOSM':'MICROCOSM'} / {universe.theme}</p>
+      <p class="eyebrow">{macro?'宏观宇宙 / MACROCOSM':'微观宇宙 / MICROCOSM'} · {universe.name} / {universe.theme}</p>
       <h1>{macro?universe.title:universe.name}</h1>
-      <p class="chapter-translation">{macro?universe.en+' / '+universe.name:universe.title+' / '+universe.en}</p>
+      <p class="chapter-translation">{macro?universe.en+' / '+universe.name:world.name+' / '+world.signature}</p>
       <p class="chapter-manifesto">{macro?universe.line:universe.use}</p>
       {macro?<p class="chapter-opening-story">{universe.story}</p>:<ul class="chapter-concepts" aria-label="核心概念">{universe.concepts.map(concept=><li>{concept}</li>)}</ul>}
-      <ArtSignature universe={universe} mode={mode}/>
+      {macro?<ArtSignature universe={universe} mode={mode}/>:<nav class="world-jumps" aria-label="工程阅读入口"><a class="text-link" href="#knowledge">知识世界 ↘</a><a class="text-link" href="#mechanisms">机制实验 ↘</a><a class="text-link" href="#architecture">技术导读 ↘</a></nav>}
     </div>
     <ScalePortal universe={universe} mode={mode}/>
   </div>

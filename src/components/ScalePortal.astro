@@ -8,7 +8,7 @@ const { universe, mode } = Astro.props;
 const inward = mode === 'macrocosm';
 const links = chapterLinks(universe.slug);
 ---
-<nav class="scale-portal" data-scale-portal={universe.slug} aria-label="尺度跃迁">
+<nav class="scale-portal" data-scale-portal={universe.slug} data-portal-scale={mode} aria-label="尺度跃迁">
   <div class="scale-mark" data-motion-art={universe.symbol} aria-hidden="true">
     <span class="scale-orbit"></span>
     <span class="scale-horizon"></span>
@@ -26,14 +26,14 @@ const links = chapterLinks(universe.slug);
   </div>
 </nav>
 <style>
-  /* 双尺度使用同一个标识及构图，链接始终走浏览器原生导航。 */
+  /* 双尺度共享标识身份而非构图，原生链接保持不变。 */
   .scale-portal {
     display:grid;grid-template-columns:1fr;justify-items:center;gap:16px;min-width:0;
     align-self:stretch;text-align:center;padding:20px 12px;margin:0;
     background:radial-gradient(ellipse at 50% 33%,color-mix(in srgb,var(--chapter) 10%,transparent),transparent 68%);
   }
   .scale-mark {
-    width:clamp(132px,21vw,228px);aspect-ratio:1;position:relative;display:grid;place-items:center;isolation:isolate;color:var(--chapter);
+    width:clamp(180px,34vw,390px);max-width:100%;aspect-ratio:1;position:relative;display:grid;place-items:center;isolation:isolate;color:var(--chapter);
   }
   .scale-mark::before,.scale-orbit {content:"";position:absolute;pointer-events:none;border-radius:50%;inset:3%;border:1px solid color-mix(in srgb,var(--chapter) 23%,transparent);}
   .scale-orbit{inset:12%;border-style:dashed;}
@@ -47,7 +47,10 @@ const links = chapterLinks(universe.slug);
   .scale-actions{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:center;}
   .scale-actions .action{padding-inline:16px;text-align:center;}
   .scale-actions .text-link{display:inline-flex;align-items:center;min-height:44px;white-space:normal;}
-  @media(max-width:650px){.scale-portal{padding:16px 0 0;border-top:1px solid var(--line);}.scale-mark{width:150px;}}
+  [data-portal-scale=microcosm]{justify-items:start;text-align:left;border:1px solid var(--line);padding:16px;background:var(--control-surface)}
+  [data-portal-scale=microcosm] .scale-mark{width:108px}
+  [data-portal-scale=microcosm] .scale-actions{justify-content:flex-start}
+  @media(max-width:650px){.scale-portal{padding:16px 0 0;border-top:1px solid var(--line);}.scale-mark{width:min(66vw,250px)}[data-portal-scale=microcosm]{padding:12px}}
 </style>
 
 <script>

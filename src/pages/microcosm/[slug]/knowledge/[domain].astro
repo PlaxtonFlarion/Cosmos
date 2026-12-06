@@ -17,10 +17,10 @@ const title=getDomains(world).find(d=>d[0]===domain)![1];
 const chapters=publishedChapters(world).filter(c=>publishedDomain(world,c.id)===domain);
 ---
 <Base title={universe.name+' · '+title+' · Cosmos'} active="micro">
-  <div class="detail" style={`--chapter:${universe.color}`}>
+  <div class="detail" data-world={world} data-world-scale="micro" style={`--world-light:${universe.color}`}>
     <section class="section">
       <header class="page-head">
-        <p class="eyebrow">LIVING KNOWLEDGE / {universe.name}</p>
+        <p class="eyebrow">微观宇宙 / {universe.name} / {universe.theme}</p>
         <h1>{title}</h1>
         <p class="notice">原创合成工程实验，不连接真实服务。每个案例的图形与证据由确定性模型生成。</p>
         <a class="action" href={'/microcosm/'+world+'/#knowledge-orbits'}>返回知识星图 ↗</a>

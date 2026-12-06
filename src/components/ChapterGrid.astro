@@ -9,7 +9,7 @@ const macro=mode==='macrocosm';
 <div class="grid chapter-index" data-chapter-index={mode}>
   {universes.map(u=>{
     const links=chapterLinks(u.slug);
-    return <a class="chapter" href={macro?links.macro:links.micro} style={`--chapter:${u.color}`}>
+    return <a class="chapter" href={macro?links.macro:links.micro} data-world={u.slug} style={macro?`--chapter:${u.color}`:undefined}>
       <div class="chapter-art" data-motion-art={u.symbol} aria-hidden="true"><Symbol kind={u.symbol} instance="directory"/></div>
       <div class="chapter-index-copy"><span class="eyebrow">{macro?u.name:u.title} / {u.en}</span><h3>{macro?u.title:u.name}</h3><p>{macro?u.line:u.use}</p><span class="chapter-index-direction">{artDirections[u.slug].name}</span>{!macro&&<p class="chapter-index-concepts">{u.concepts.join(' · ')}</p>}</div>
       <span class="chapter-index-enter">{macro?'进入故事':'技术与实践'} <span aria-hidden="true">↗</span></span>

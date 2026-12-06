@@ -13,6 +13,22 @@ test.describe('连续星域阅读与原生双尺度导航',()=>{
         const prelude=page.locator('[data-chapter-prelude]');
         await expect(prelude).toHaveAttribute('data-chapter-prelude',u.slug);
         await expect(prelude).toHaveAttribute('data-chapter-scale',mode);
+        const micro=mode==='microcosm',shell=page.locator('[data-world-scale]');
+        await expect(page.locator('body')).toHaveAttribute('data-site-scale',micro?'micro':'macro');
+        await expect(page.locator('body')).toHaveCSS('background-color',micro?'rgb(240, 244, 246)':'rgba(0, 0, 0, 0)');
+        await expect(shell).toHaveAttribute('data-world',u.slug);
+        await expect(shell).toHaveAttribute('data-world-scale',micro?'micro':'macro');
+        const field=await shell.evaluate(node=>getComputedStyle(node).backgroundImage);
+        expect(field).not.toBe('none');
+        await expect(prelude.locator('[data-portal-scale]')).toHaveAttribute('data-portal-scale',mode);
+        if(micro){
+          const jumps=prelude.getByRole('navigation',{name:'工程阅读入口'});
+          for(const id of ['knowledge','mechanisms','architecture']){
+            await expect(jumps.locator('a[href="#'+id+'"]')).toHaveCount(1);
+            await expect(page.locator('#'+id)).toHaveCount(1);
+          }
+          await expect(page.locator('#mechanisms')).toHaveCSS('color-scheme','dark');
+        }else await expect(prelude.getByRole('navigation',{name:'工程阅读入口'})).toHaveCount(0);
         await expect(prelude.locator('h1')).toHaveText(mode==='macrocosm'?u.title:u.name);
         const rail=prelude.getByRole('navigation',{name:'星域导航'});
         await expect(rail.getByRole('link')).toHaveCount(6);

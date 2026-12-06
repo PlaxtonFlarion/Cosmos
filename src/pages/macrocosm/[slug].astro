@@ -24,7 +24,7 @@ const scenes = {
 const Scene = scenes[u.slug];
 ---
 <Base title={u.title + ' · ' + u.name + ' · Cosmos'} active="macro">
-  <article class="detail" style={`--chapter:${u.color}`}>
+  <article class="detail" data-world={u.slug} data-world-scale="macro" style={`--chapter:${u.color}`}>
     <ChapterPrelude universe={u} mode="macrocosm"/>
     <Scene/>
     <ChapterEssay universe={u}/>
