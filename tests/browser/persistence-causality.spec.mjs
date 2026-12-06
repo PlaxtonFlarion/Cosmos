@@ -21,6 +21,14 @@ test.describe('持久性与因果秩序原生实验',()=>{
         await expect(svg.locator('[data-transaction-boundary]')).toHaveAttribute('data-transaction-boundary',t.flow[0]?'committed':'uncommitted');
         await expect(svg.locator('[data-atomic-commit]')).toHaveAttribute('data-atomic-commit',String(t.flow[0]));
       }
+      if(kind==='checkpoint'){
+        const cursor=Number(t.values[1]),discarded=['before','crash','wrong'].includes(t.id);
+        await expect(svg.locator('[data-durable-snapshot]')).toHaveCount(cursor+1);
+        await expect(svg.locator('[data-checkpoint-current]')).toHaveAttribute('data-checkpoint-current',String(cursor));
+        await expect(svg.locator('[data-checkpoint-chain]')).toHaveCount(cursor>0?1:0);
+        await expect(svg.locator('[data-checkpoint-discarded]')).toHaveCount(discarded?1:0);
+        if(discarded)await expect(svg.locator('[data-checkpoint-discarded]')).toHaveAttribute('data-checkpoint-discarded',String(cursor+1));
+      }
       if(kind==='outbox'){
         await expect(svg.locator('[data-delivery]')).toHaveCount(Number(t.values[1]));
         await expect(svg.locator('[data-publish-ack]')).toHaveAttribute('data-publish-ack',String(t.flow[1]));

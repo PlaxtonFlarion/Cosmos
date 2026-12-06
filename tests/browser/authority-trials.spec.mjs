@@ -28,6 +28,13 @@ for(const reducedMotion of ['reduce','no-preference']){
             await expect(svg.locator('[data-cas-commit]')).toHaveAttribute('data-cas-commit',String(trial.accepted));
             await expect(svg.locator('[data-cas-authority]')).toHaveAttribute('data-cas-authority',trial.values[1]+'/'+trial.values[2]);
           }
+          if(kind==='lease'){
+            await expect(svg.locator('[data-lease-original]')).toHaveAttribute('data-lease-original',trial.values[1]);
+            await expect(svg.locator('[data-lease-now]')).toHaveAttribute('data-lease-now',trial.values[0]);
+            await expect(svg.locator('[data-lease-exclusive-end]')).toHaveAttribute('cx',String(40+56*Number(trial.values[2])));
+            await expect(svg.locator('[data-renew-extension]')).toHaveCount(trial.accepted?1:0);
+            await expect(svg.locator('[data-lease-decision]')).toHaveAttribute('data-lease-decision',trial.accepted?'renewed':trial.flow[0]?'version':'expired');
+          }
           if(kind==='fencing'){
             const enabled=trial.id.endsWith('-1');
             await expect(svg.locator('[data-fencing-enabled]')).toHaveAttribute('data-fencing-enabled',String(enabled));
