@@ -1,11 +1,16 @@
 ---
 import ChronologyVisual from './ChronologyVisual.astro';
-import {knowledgeChronologies,chronologyChange,type ChronologyKind} from '../engine/knowledge-continuum';
+import {knowledgeChronologies,chronologyChange,chronologyFocus,type ChronologyKind} from '../engine/knowledge-continuum';
+import {spatialNodes,spatialAnchors,spatialEvidenceIndices} from '../engine/knowledge-spatial';
 interface Props {kind:ChronologyKind}
 const {kind}=Astro.props;
 const frames=knowledgeChronologies[kind];
 const max=frames.length-1;
 const changes=frames.map((frame,i)=>chronologyChange(frames[i-1],frame));
+const history=frames.map((frame,i)=>({frame,focus:chronologyFocus(frame,changes[i])}));
+const nodes=history.map(({frame,focus})=>spatialNodes(frame,focus));
+const indices=new Map(nodes[0].map(node=>[node.id,spatialEvidenceIndices(history,node.id)]));
+const anchors=spatialAnchors(frames[0].projection.kind);
 const bend={'durable-turn':-104,outbox:104,'effect-ledger':-152}[kind];
 const point=(t:number)=>56+bend*t*(1-t);
 ---
@@ -25,7 +30,20 @@ const point=(t:number)=>56+bend*t*(1-t);
     <input id="phase-input" type="range" min="0" max={max} step=".01" value="0" style="display:block;width:100%;min-height:44px;accent-color:var(--chapter)"/>
     <div class="engineering-transport" aria-label="直接定位事件">{frames.map((frame,i)=><button type="button" class="action" style="color:inherit;padding-inline:12px" value={i} data-phase-seek={i} aria-label={(i+1)+' · '+changes[i].label+'：'+frame.title}>{i+1} · {changes[i].label}</button>)}</div>
   </div>
-  {frames.map((frame,i)=><div data-phase-frame={frame.id} data-phase-label={frame.title+' · '+frame.facts} hidden={i!==0}><ChronologyVisual frame={frame} change={changes[i]} ordinal={i+1} total={frames.length}/><p><strong>{frame.title}</strong> · <span data-phase-facts>{frame.facts}</span></p><p>{frame.note}</p></div>)}
-  <p class="engineering-notice">关闭脚本时保留首帧及上方全部原生事件切面；减少动效时按整数事件步进。事件按钮可直接定位已完成事实，图面与游标同步；图中信号表示本事件相对上一事件的历史变化，不代表再次执行。没有自动播放，也不向真实服务发送请求。</p>
+  <div style="position:relative">
+  {frames.map((frame,i)=><div data-spatial-evidence={JSON.stringify(nodes[i])} data-phase-frame={frame.id} data-phase-label={frame.title+' · '+frame.facts} hidden={i!==0}><ChronologyVisual frame={frame} change={changes[i]} ordinal={i+1} total={frames.length}/><p><strong>{frame.title}</strong> · <span data-phase-facts>{frame.facts}</span></p><p>{frame.note}</p></div>)}
+    <div data-spatial-controls hidden style="position:absolute;inset:0 0 auto;aspect-ratio:360/220;pointer-events:none" role="group" aria-label="选择空间观察节点">
+      {nodes[0].map(node=>{const [x,y]=anchors[node.id]!;return <button type="button" data-spatial-node={node.id} data-evidence-indices={JSON.stringify(indices.get(node.id))} aria-label={node.label} aria-pressed="false" title={node.label} style={`position:absolute;left:${x/360*100}%;top:${y/220*100}%;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;min-width:44px;min-height:44px;pointer-events:auto;border-radius:50%;border:1px dashed #819abb;background:transparent;color:inherit;cursor:pointer`}/>;})}
+    </div>
+  </div>
+  <div data-spatial-panel hidden>
+    <p data-spatial-feedback role="status">选择图面节点，观察当前历史帧的证据。</p>
+    <div data-spatial-navigation hidden>
+      <p data-spatial-summary>关联历史事件</p>
+      <div class="engineering-transport" role="group" aria-label="关联历史事件">{frames.map((frame,i)=><button type="button" hidden class="action" data-spatial-seek={i} style="color:inherit;min-height:44px;min-width:44px" aria-label={(i+1)+' · '+changes[i].label+'：'+frame.title}>{i+1} · {changes[i].label}</button>)}</div>
+    </div>
+    <button type="button" class="action" data-spatial-clear style="color:inherit;min-height:44px">清除观察选择</button>
+  </div>
+  <p class="engineering-notice">关闭脚本时保留首帧及上方全部原生事件切面；减少动效时按整数事件步进。事件按钮可直接定位已完成事实，图面与游标同步；选择空间节点后，可沿关联历史事件追溯证据，观察选择本身不改变历史事实。图中信号表示本事件相对上一事件的历史变化，不代表再次执行。没有自动播放，也不向真实服务发送请求。</p>
 </section>
 <script is:inline type="module" src="/knowledge-phase.js"></script>
