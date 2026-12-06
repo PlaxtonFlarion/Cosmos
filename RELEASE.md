@@ -95,6 +95,8 @@ AppServer · Knowledge Architecture I—VI：八领域、24 个独立实验共�
 
 AppServer · Dynamic Education VIII.1—VIII.5：依据 [VIII.1 实际发布档案](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47698014178/artifacts/16008680111) 解析九份 tutorial-responsive.json，三浏览器 × 320/390/1440 CSS px，24 章、103 种独立条件，加返回初态共 1,143 组测量；最大相对布局偏差 0.000214 CSS px，最小操作尺寸 46 CSS px，页面横向溢出 0，全部未选中切面在减少动效条件下隐藏且无动画。发布审计 41 通过、4 跳过；VIII.2 发布审计同为 41 通过、4 跳过，VIII.3—VIII.4 两套构建预算已通过，完整浏览器回归尚未结束。320 px 下外围标注最小实测投影字号约 8.73 CSS px，仍需阅读精修。VIII.5 将桌面响应式专项改为正常动效，窄屏保留减少动效；新增历史事实静止、单次信号时长、焦点框实际边界与非交互断言；三引擎、两视口补齐所有历史边界两侧的正反向定位与摄影一致性，保存 cinematic-boundaries.json。仅修改验收与文档，不改变生产资源。最新组合版本及真实设备阅读仍待验收，不能以此前通过替代最终发布门禁。
 
+IX.1 排版回归：实际 [发布审计 47699721942](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47699721942/job/146240756724) 38 通过、3 失败、4 跳过。Firefox 三种视口报告 intent-identity、lease、fencing 双行外围标注重叠。保留 14 SVG 单位和投影字号门禁，仅对这三章扩大固定画幅的纵向阅读空间、将相邻标注基线间距增至 30 单位，并增加标注实际包围盒证据；同章各切面保持相同视口，不改节点及工程事实。另 [IX.2 实际构建报告](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47700026390/artifacts/16009156259) WebGL JS 154125/153600 B（超 525 B），非渲染 JS 30593/30720 B、CSS 12284/12288 B、最大 HTML 24064/24576 B 均通过。并行 Horizon 构建交付优化 f51b3f6 已提交，预算恢复待验收，不放宽任何阈值。暂停新增章节关联，先确认回归修复。
+
 ## 自动化验收
 
 - [ ] 最新 main 完整 CI 通过（包含新发布审计任务）。

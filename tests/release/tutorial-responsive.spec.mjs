@@ -56,7 +56,7 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
           const labelOverlap=labelRects.some((a,i)=>labelRects.slice(i+1).some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1));
           const labels=labelNodes.map(node=>{
             const b=node.getBBox(),ctm=node.getScreenCTM();
-            return {size:parseFloat(getComputedStyle(node).fontSize),screenSize:parseFloat(getComputedStyle(node).fontSize)*Math.hypot(ctm.a,ctm.b),
+            return {text:node.textContent,box:{x:b.x,y:b.y,width:b.width,height:b.height},size:parseFloat(getComputedStyle(node).fontSize),screenSize:parseFloat(getComputedStyle(node).fontSize)*Math.hypot(ctm.a,ctm.b),
               inside:b.x>=view.x-1&&b.y>=view.y-1&&b.x+b.width<=view.x+view.width+1&&b.y+b.height<=view.y+view.height+1};
           });
           const trail=article.querySelector('[data-chapter-trail]'),bounds=box(trail),index=box(trail.querySelector('a[href$="#knowledge-orbits"]'));

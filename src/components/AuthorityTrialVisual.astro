@@ -10,7 +10,7 @@ const leaseCheck=!t.flow[0]?'skipped':t.accepted?'expired':'held';
 const fenced=t.id.endsWith('-1');
 const edge=(on:boolean)=>on?'engineering-edge is-active':'engineering-edge';
 ---
-<svg viewBox="0 0 360 210" width="100%" role="img" aria-label={t.result+'；'+t.labels.map((label,i)=>label+' '+t.values[i]).join('；')+'；'+t.detail.join(' ')} data-authority-visual={kind}>
+<svg viewBox={kind==='lease'||kind==='fencing'?'0 0 360 244':'0 0 360 210'} width="100%" role="img" aria-label={t.result+'；'+t.labels.map((label,i)=>label+' '+t.values[i]).join('；')+'；'+t.detail.join(' ')} data-authority-visual={kind}>
   <defs>
     <radialGradient id={prefix+'-halo'}><stop stop-color={color} stop-opacity=".28"/><stop offset="1" stop-color={color} stop-opacity="0"/></radialGradient>
   </defs>
@@ -80,7 +80,7 @@ const edge=(on:boolean)=>on?'engineering-edge is-active':'engineering-edge';
     <path data-lease-now={t.values[0]} d={`M${40+56*Number(t.values[0])} 45v30`} stroke={color} stroke-width="2"/>
     <text x={40+56*Number(t.values[0])} y="35" fill={color} font-size="12" text-anchor="middle">t={t.values[0]}</text>
     <text x="180" y="145" text-anchor="middle" fill={light} font-size="14" data-reading-label>租约有效区间 [0, {t.values[2]})</text>
-    <text x="180" y="162" text-anchor="middle" fill={t.accepted?light:warn} font-size="14" data-reading-label data-lease-decision={t.accepted?'renewed':t.flow[0]?'version':'expired'}>{t.accepted?'续约 · 令牌不变':t.flow[0]?'版本不匹配':'已到原截止 · 不可续约'}</text>
+    <text x="180" y="175" text-anchor="middle" fill={t.accepted?light:warn} font-size="14" data-reading-label data-lease-decision={t.accepted?'renewed':t.flow[0]?'version':'expired'}>{t.accepted?'续约 · 令牌不变':t.flow[0]?'版本不匹配':'已到原截止 · 不可续约'}</text>
   </>:<>
     <g fill="none" stroke={muted} stroke-opacity=".55"><ellipse cx="180" cy="83" rx="155" ry="64"/><path d="M70 83H290" stroke-dasharray="2 4"/></g>
     <text x="64" y="32" text-anchor="middle" font-size="12" fill={light}>旧请求</text>
@@ -92,8 +92,8 @@ const edge=(on:boolean)=>on?'engineering-edge is-active':'engineering-edge';
     <circle cx="64" cy="83" r="26" fill="#111e30" stroke={light}/><text x="64" y="87" text-anchor="middle" font-size="15" fill="white">T1</text>
     <circle cx="296" cy="83" r="29" fill="#111e30" stroke={color}/><text x="296" y="87" text-anchor="middle" font-size="16" fill="white">{t.values[2]}</text>
     <text x="180" y="148" text-anchor="middle" font-size="14" data-reading-label fill={light}>{fenced?'校验启用':'反事实 · 校验关闭'}</text>
-    <text x="180" y="165" text-anchor="middle" font-size="14" data-reading-label data-fencing-highest={t.values[0]+'/'+t.values[1]} fill={light}>最高已见 {t.values[0]} → {t.values[1]}</text>
+    <text x="180" y="178" text-anchor="middle" font-size="14" data-reading-label data-fencing-highest={t.values[0]+'/'+t.values[1]} fill={light}>最高已见 {t.values[0]} → {t.values[1]}</text>
   </>}
-  <text x="180" y="184" text-anchor="middle" font-size="14" fill={color}>{t.result}</text>
-  <text x="180" y="200" text-anchor="middle" font-size="10" fill={light}>{t.detail.join(' · ')}</text>
+  <text x="180" y={kind==='lease'||kind==='fencing'?208:184} text-anchor="middle" font-size="14" fill={color}>{t.result}</text>
+  <text x="180" y={kind==='lease'||kind==='fencing'?230:200} text-anchor="middle" font-size="10" fill={light}>{t.detail.join(' · ')}</text>
 </svg>
