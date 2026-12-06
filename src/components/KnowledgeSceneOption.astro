@@ -3,6 +3,7 @@ interface Props {kind:string;value:string;choice:string;selected:boolean;attribu
 const {kind,value,choice,selected,attributes}=Astro.props;
 ---
 <div class="authority-option">
-  <label class="action" style="gap:8px;cursor:pointer"><input type="radio" name={'trial-'+kind} value={value} checked={selected}/>{choice}</label>
-  <div {...attributes} data-scene-case={value}><slot/></div>
+  <label class="action" style="flex:1 1 144px;min-width:0;padding:8px 12px;gap:8px;justify-content:flex-start;cursor:pointer;border-radius:8px;overflow-wrap:anywhere"><input type="radio" name={'trial-'+kind} value={value} checked={selected} style="flex:none;accent-color:var(--chapter)"/>{choice}</label>
+  <!-- 保留原生单选可见性契约；限制实验画幅，不改变 SVG 坐标或工程数据。 -->
+  <div {...attributes} data-scene-case={value} style="max-width:720px;margin:12px auto 0;min-width:0"><slot/></div>
 </div>

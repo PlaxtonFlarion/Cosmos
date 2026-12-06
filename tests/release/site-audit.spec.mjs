@@ -83,14 +83,24 @@ for (const width of [390, 1440]) {
           return [...root.querySelectorAll('[data-published-chapter]')].map(article=>{
             const intro=article.querySelector('[data-tutorial-intro]');
             const h2=intro.querySelector('h2'),question=intro.querySelector('.lead'),principle=intro.querySelector('.prose');
-            const stage=article.querySelector('.engineering-stage');
+            const stage=article.querySelector('[data-living-scene]');
+            const cases=[...stage.querySelectorAll('[data-scene-case]')];
+            const shown=cases.filter(el=>el.getClientRects().length>0);
+            const controls=[...stage.querySelectorAll('label.action')];
+            const selected=controls.filter(el=>el.querySelector('input').checked);
+            const canvas=shown[0]?.querySelector('svg');
+            const stageRect=stage.getBoundingClientRect();
+            const canvasRect=canvas?.getBoundingClientRect();
             const box=el=>el.getBoundingClientRect();
             const size=el=>parseFloat(getComputedStyle(el).fontSize);
             return {id:article.dataset.publishedChapter,chapterSize:size(h2),questionSize:size(question),principleSize:size(principle),
               headingSize:size(root.querySelector('h1')),measure:box(principle).width,stageWidth:box(stage).width,
               order:box(h2).bottom<=box(question).top&&box(question).bottom<=box(principle).top&&box(principle).bottom<=box(stage).top,
               inset:Math.abs(box(intro).left-box(stage).left),navOverlap:nav.bottom-pageHead.top,
-              directoryGap:box(root.querySelector('[data-tutorial-intro]')).top-directory.bottom};
+              directoryGap:box(root.querySelector('[data-tutorial-intro]')).top-directory.bottom,
+              canvas:{visible:shown.length,selected:selected.length,width:canvasRect?.width??0,
+                center:canvasRect?Math.abs(canvasRect.left+canvasRect.width/2-stageRect.left-stageRect.width/2):null,
+                minControl:Math.min(...controls.map(el=>box(el).height)),controls:controls.length}};
           });
         });
         for(const item of readings){
@@ -102,6 +112,12 @@ for (const width of [390, 1440]) {
           expect.soft(item.order,label+' 图文阅读顺序').toBe(true);
           expect.soft(item.inset,label+' 图文左侧对齐').toBeLessThanOrEqual(1);
           expect.soft(item.navOverlap,label+' 页眉重叠').toBeLessThanOrEqual(1);
+          expect.soft(item.canvas.visible,label+' 唯一实验切面').toBe(1);
+          expect.soft(item.canvas.selected,label+' 唯一选中条件').toBe(1);
+          expect.soft(item.canvas.width,label+' 图面最大宽度').toBeLessThanOrEqual(720);
+          expect.soft(item.canvas.width,label+' 图面占据可用宽度').toBeGreaterThanOrEqual(Math.min(720,item.stageWidth-44));
+          expect.soft(item.canvas.center,label+' 图面居中').toBeLessThanOrEqual(1);
+          expect.soft(item.canvas.minControl,label+' 实验操作触控尺寸').toBeGreaterThanOrEqual(44);
         }
         tutorialEvidence.push({route,readings});
       }
