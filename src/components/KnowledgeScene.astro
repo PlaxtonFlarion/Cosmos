@@ -1,0 +1,20 @@
+---
+interface Props {
+  kind:string;
+  attributes:Record<string,string>;
+  signature:string;
+  title:string;
+  description:string;
+  notice:string;
+  legend?:string;
+}
+const {kind,attributes,signature,title,description,notice,legend='实验条件（方向键切换）'}=Astro.props;
+---
+<section class="engineering-stage" {...attributes} data-living-scene={kind} aria-labelledby={'lab-'+kind}>
+  <header><p class="eyebrow">{signature}</p><h3 id={'lab-'+kind}>{title}</h3><p>{description}</p></header>
+  <fieldset style="border:0;padding:0;margin:0;min-width:0">
+    <legend>{legend}</legend>
+    <div class="engineering-transport"><slot/></div>
+  </fieldset>
+  <p class="engineering-notice">{notice}</p>
+</section>

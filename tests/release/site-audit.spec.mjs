@@ -53,6 +53,12 @@ for (const width of [390, 1440]) {
           }
         }
         if(route==='/microcosm/appserver/')await page.locator('[data-knowledge-orbits]').screenshot({path:testInfo.outputPath('appserver-knowledge-orbits.png'),animations:'disabled'});
+        if(route.includes('/knowledge/')){
+          for(const lab of await page.locator('[data-living-scene]').all()){
+            const kind=await lab.getAttribute('data-living-scene');
+            await lab.locator('[data-scene-case]:visible svg').screenshot({path:testInfo.outputPath('knowledge-'+kind+'.png'),animations:'disabled'});
+          }
+        }
         const scene = page.locator('.narrative-stages details[open] svg').first();
         if (await scene.count()) await scene.screenshot({ path: testInfo.outputPath(name + '-scene.png'), animations: 'disabled' });
       }

@@ -1,4 +1,6 @@
 ---
+import KnowledgeScene from './KnowledgeScene.astro';
+import KnowledgeSceneOption from './KnowledgeSceneOption.astro';
 import KnowledgeChapterTrail from './KnowledgeChapterTrail.astro';
 import {persistenceChapters,publishedDomain,publishedChapterHref} from '../content/knowledge-publications';
 import {getPlanChapter} from '../content/knowledge-plan';
@@ -13,23 +15,13 @@ const {domain}=Astro.props;
   return <article id={'chapter-'+chapter.id} data-published-chapter={chapter.id}>
     <h2>{planned.title}</h2><p class="eyebrow">{chapter.signature}</p>
     <p><strong>{chapter.question}</strong> {chapter.insight}</p>
-    <section class="engineering-stage" data-persistence-lab={chapter.id} aria-labelledby={'lab-'+chapter.id}>
-      <header><p class="eyebrow">EXPERIMENT / EVIDENCE</p><h3 id={'lab-'+chapter.id}>选择事件与条件，观察持久事实</h3><p>每组独立从明确的合成初态计算；外部实际效果仅为教学观察者可见。</p></header>
-      <fieldset style="border:0;padding:0;margin:0;min-width:0">
-        <legend>实验条件（方向键切换）</legend>
-        <div class="engineering-transport">
-          {trials.map((trial,i)=><div class="authority-option">
-            <label class="action" style="gap:8px;cursor:pointer"><input type="radio" name={'trial-'+chapter.id} value={trial.id} checked={i===0}/>{trial.choice}</label>
-            <div data-persistence-trial={trial.id}>
-              <PersistenceVisual kind={chapter.id} trial={trial} prefix={'trial-'+chapter.id+'-'+trial.id}/>
-              <p><strong data-persistence-result>{trial.result}</strong> · {trial.note}</p>
-              <dl class="engineering-metrics">{trial.labels.map((label,j)=><div><dt>{label}</dt><dd data-persistence-value={j}>{trial.values[j]}</dd></div>)}</dl>
-            </div>
-          </div>)}
-        </div>
-      </fieldset>
-      <p class="engineering-notice">{chapter.boundary} 信号动效仅为有限演示，不代表真实执行时钟。</p>
-    </section>
+    <KnowledgeScene kind={chapter.id} attributes={{'data-persistence-lab':chapter.id}} signature="EXPERIMENT / EVIDENCE" title="选择事件与条件，观察持久事实" description="每组独立从明确的合成初态计算；外部实际效果仅为教学观察者可见。" notice={chapter.boundary+' 信号动效仅为有限演示，不代表真实执行时钟。'}>
+      {trials.map((trial,i)=><KnowledgeSceneOption kind={chapter.id} value={trial.id} choice={trial.choice} selected={i===0} attributes={{'data-persistence-trial':trial.id}}>
+      <PersistenceVisual kind={chapter.id} trial={trial} prefix={'trial-'+chapter.id+'-'+trial.id}/>
+      <p><strong data-persistence-result>{trial.result}</strong> · {trial.note}</p>
+      <dl class="engineering-metrics">{trial.labels.map((label,j)=><div><dt>{label}</dt><dd data-persistence-value={j}>{trial.values[j]}</dd></div>)}</dl>
+      </KnowledgeSceneOption>)}
+    </KnowledgeScene>
     {planned.seed&&<p><a class="action" href={'/microcosm/appserver/#knowledge-'+planned.seed}>深入已有联合实验 ↗</a></p>}
     <nav aria-label={planned.title+' 关联章节'} class="engineering-transport">
       {(['transaction','checkpoint','outbox','tool-lifecycle','approval-lifecycle','effect-ledger'] as const).filter(id=>id!==chapter.id).map(id=><a class="action" href={publishedChapterHref('appserver',id)}>{getPlanChapter(['appserver',id]).title} ↗</a>)}

@@ -1,4 +1,6 @@
 ---
+import KnowledgeScene from './KnowledgeScene.astro';
+import KnowledgeSceneOption from './KnowledgeSceneOption.astro';
 import KnowledgeChapterTrail from './KnowledgeChapterTrail.astro';
 import {eternityChapters,publishedDomain,publishedChapterHref} from '../content/knowledge-publications';
 import {getPlanChapter} from '../content/knowledge-plan';
@@ -21,23 +23,13 @@ const related={
   return <article id={'chapter-'+chapter.id} data-published-chapter={chapter.id}>
     <h2>{planned.title}</h2><p class="eyebrow">{chapter.signature}</p>
     <p><strong>{chapter.question}</strong> {chapter.insight}</p>
-    <section class="engineering-stage" data-eternity-lab={chapter.id} aria-labelledby={'lab-'+chapter.id}>
-      <header><p class="eyebrow">EXPERIMENT / CONTINUITY</p><h3 id={'lab-'+chapter.id}>在断裂中寻找可靠证据</h3><p>选择独立条件，比较模型事实；不延续前一个条件，不连接真实服务。</p></header>
-      <fieldset style="border:0;padding:0;margin:0;min-width:0">
-        <legend>实验条件（方向键切换）</legend>
-        <div class="engineering-transport">
-          {trials.map((trial,i)=><div class="authority-option">
-            <label class="action" style="gap:8px;cursor:pointer"><input type="radio" name={'trial-'+chapter.id} value={trial.id} checked={i===0}/>{trial.choice}</label>
-            <div data-eternity-trial={trial.id}>
-              <EternityVisual kind={chapter.id} trial={trial} prefix={'trial-'+chapter.id+'-'+trial.id}/>
-              <p><strong data-eternity-result>{trial.result}</strong> · {trial.note}</p>
-              <dl class="engineering-metrics">{trial.labels.map((label,j)=><div><dt>{label}</dt><dd data-eternity-value={j}>{trial.values[j]}</dd></div>)}</dl>
-            </div>
-          </div>)}
-        </div>
-      </fieldset>
-      <p class="engineering-notice">{chapter.boundary} 图中的外部实际效果是教学观察值，信号不代表再次执行。</p>
-    </section>
+    <KnowledgeScene kind={chapter.id} attributes={{'data-eternity-lab':chapter.id}} signature="EXPERIMENT / CONTINUITY" title="在断裂中寻找可靠证据" description="选择独立条件，比较模型事实；不延续前一个条件，不连接真实服务。" notice={chapter.boundary+' 图中的外部实际效果是教学观察值，信号不代表再次执行。'}>
+      {trials.map((trial,i)=><KnowledgeSceneOption kind={chapter.id} value={trial.id} choice={trial.choice} selected={i===0} attributes={{'data-eternity-trial':trial.id}}>
+      <EternityVisual kind={chapter.id} trial={trial} prefix={'trial-'+chapter.id+'-'+trial.id}/>
+      <p><strong data-eternity-result>{trial.result}</strong> · {trial.note}</p>
+      <dl class="engineering-metrics">{trial.labels.map((label,j)=><div><dt>{label}</dt><dd data-eternity-value={j}>{trial.values[j]}</dd></div>)}</dl>
+      </KnowledgeSceneOption>)}
+    </KnowledgeScene>
     {planned.seed&&<p><a class="action" href={'/microcosm/appserver/#knowledge-'+planned.seed}>深入已有联合实验 ↗</a></p>}
     <nav aria-label={planned.title+' 关联章节'} class="engineering-transport">
       {related[chapter.id].map(id=><a class="action" href={publishedChapterHref('appserver',id)}>{getPlanChapter(['appserver',id]).title} ↗</a>)}

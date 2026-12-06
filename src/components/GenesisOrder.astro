@@ -1,53 +1,34 @@
 ---
 import KnowledgeChapterTrail from './KnowledgeChapterTrail.astro';
-import { genesisChapters,publishedDomain } from '../content/knowledge-publications';
-import { genesisScenes,phaseLabels } from '../engine/genesis-order';
-import { getPlanChapter } from '../content/knowledge-plan';
+import KnowledgeScene from './KnowledgeScene.astro';
+import KnowledgeSceneOption from './KnowledgeSceneOption.astro';
+import GenesisVisual from './GenesisVisual.astro';
+import {genesisChapters,publishedDomain} from '../content/knowledge-publications';
+import {genesisScenes} from '../engine/genesis-order';
+import {getPlanChapter} from '../content/knowledge-plan';
 interface Props {domain:string}
 const {domain}=Astro.props;
 ---
 <section data-genesis-order>
   {genesisChapters.filter(c=>publishedDomain('appserver',c.id)===domain).map(chapter=>{
     const planned=getPlanChapter(['appserver',chapter.id]);
-    const cases=genesisScenes[chapter.id];
     return <article id={'chapter-'+chapter.id} data-published-chapter={chapter.id}>
       <h2>{planned.title}</h2><p class="eyebrow">{chapter.signature}</p>
       <p><strong>{chapter.question}</strong> {chapter.insight}</p>
-      <div class="engineering-stage">
-        {cases.map((c,i)=><details name={'genesis-'+chapter.id} data-genesis-case={i} open={i===0}>
-          <summary style="padding:12px 0;min-height:44px;cursor:pointer">{c.title}</summary>
-          <svg viewBox="0 0 320 108" width="100%" role="img" aria-label={'执行门 '+(c.state.gate??'空闲')+'；队列 '+(c.state.queue.join('、')||'空')+'；观察 '+(c.state.connected?'连接':'断开')+'；'+c.outcome}>
-            {chapter.id==='system-boundaries'?<>
-              <g fill="none" stroke="#9db9e8" stroke-opacity=".5"><ellipse cx="160" cy="54" rx="143" ry="42"/><path d="M77 54H137M183 54H243"/></g>
-              {['CLIENT','RUNTIME','COMPUTE'].map((label,j)=><g transform={`translate(${54+j*106} 54)`}>
-                <circle r="32" fill="#111e30" stroke={i===0&&j===0||i===2&&j===1||i===3&&j===2?'#d6e2f8':'#607795'}/>
-                <text y="3" text-anchor="middle" font-size="9" fill="#e9edf6">{label}</text>
-                {i===1&&j===0&&<path d="M-8 -15L8 1M8 -15L-8 1" stroke="#eac09a"/>}
-              </g>)}
-            </>:<>
-              <path d="M28 54H292" stroke="#7794bd" stroke-opacity=".5" stroke-dasharray="2 4"/>
-              <g fill="#111e30" stroke="#7794bd"><ellipse cx="160" cy="54" rx="44" ry="39"/><ellipse cx="160" cy="54" rx="51" ry="46" fill="none" stroke-dasharray="2 4"/></g>
-              <text x="160" y="42" text-anchor="middle" font-size="9" fill="#afc3df">GATE</text>
-              <text x="160" y="62" text-anchor="middle" font-size="15" fill="#e9edf6">{c.state.gate??'空闲'}</text>
-              {c.state.turns.map((t,j)=><g transform={`translate(${j===0?48:272} 54)`}>
-                <rect x="-29" y="-21" width="58" height="42" rx="7" fill="#111e30" stroke={t.phase==='terminal'?'#607795':'#a8c4e9'}/>
-                <text y="-3" text-anchor="middle" font-size="12" fill="#e9edf6">{t.id}</text>
-                <text y="12" text-anchor="middle" font-size="10" fill="#afc3df">{phaseLabels[t.phase]}</text>
-              </g>)}
-            </>}
-          </svg>
+      <KnowledgeScene kind={chapter.id} attributes={{'data-genesis-lab':chapter.id}} signature="EXPERIMENT / GENESIS" title="探索秩序的建立" description="选择事件切面，立即比较模型图形与持久证据；各切面独立展示，不会继续执行上一切面。" notice={chapter.boundary} legend="事件切面（方向键切换）">
+        {genesisScenes[chapter.id].map((c,i)=><KnowledgeSceneOption kind={chapter.id} value={String(i)} choice={c.title} selected={i===0} attributes={{'data-genesis-case':String(i)}}>
+          <GenesisVisual kind={chapter.id} index={i}/>
           <p><strong data-genesis-outcome>{c.outcome}</strong> · {c.explanation}</p>
           <dl class="engineering-metrics">
             <div><dt>持久轮次</dt><dd data-genesis-turns>{c.state.turns.length}</dd></div>
             <div><dt>执行门</dt><dd data-genesis-gate>{c.state.gate??'空闲'}</dd></div>
             <div><dt>待执行队列</dt><dd data-genesis-queue>{c.state.queue.join(' → ')||'空'}</dd></div>
           </dl>
-          <p class="engineering-notice">观察连接：{c.state.connected?'已连接':'已断开'}。{chapter.boundary}</p>
-        </details>)}
-      </div>
+          <p class="engineering-notice" data-genesis-connection>观察连接：{c.state.connected?'已连接':'已断开'}。</p>
+        </KnowledgeSceneOption>)}
+      </KnowledgeScene>
       {planned.seed&&<p><a class="action" href={'/microcosm/appserver/#knowledge-'+planned.seed}>深入已有联合实验 ↗</a></p>}
-      <p><a class="action" href="/microcosm/appserver/#knowledge-plan">返回知识星图 ↗</a></p>
-    <KnowledgeChapterTrail chapter={chapter.id}/>
-  </article>;
+      <KnowledgeChapterTrail chapter={chapter.id}/>
+    </article>;
   })}
 </section>

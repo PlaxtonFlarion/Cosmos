@@ -1,0 +1,8 @@
+---
+interface Props {kind:string;value:string;choice:string;selected:boolean;attributes:Record<string,string>}
+const {kind,value,choice,selected,attributes}=Astro.props;
+---
+<div class="authority-option">
+  <label class="action" style="gap:8px;cursor:pointer"><input type="radio" name={'trial-'+kind} value={value} checked={selected}/>{choice}</label>
+  <div {...attributes} data-scene-case={value}><slot/></div>
+</div>
