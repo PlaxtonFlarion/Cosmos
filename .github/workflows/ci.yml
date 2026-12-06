@@ -17,6 +17,7 @@ jobs:
       - run: node --experimental-strip-types --test tests/*.test.mjs
       - run: npm run check
       - run: npm run build
+        id: site_build
         env:
           COSMOS_CHUNK_REPORT_DIR: asset-evidence
       - run: node --experimental-strip-types scripts/check-dist.mjs
@@ -29,8 +30,12 @@ jobs:
           path: asset-evidence/
           if-no-files-found: warn
           retention-days: 14
+      # 预算失败仍阻断合并验收，但不阻止已成功构建的站点产生独立浏览器证据。
       - run: npx playwright install --with-deps chromium
+        id: browser_install
+        if: ${{ !cancelled() && steps.site_build.outcome == 'success' }}
       - run: npm run test:browser
+        if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -96,6 +101,7 @@ jobs:
       - run: node --experimental-strip-types --test tests/*.test.mjs
       - run: npm run check
       - run: npm run build
+        id: site_build
         env:
           COSMOS_CHUNK_REPORT_DIR: asset-evidence
       - run: node --experimental-strip-types scripts/check-dist.mjs
@@ -112,8 +118,12 @@ jobs:
       - name: 候选生产依赖漏洞审计
         run: npm audit --omit=dev --audit-level=high --json > security-evidence/npm-audit.json
       - run: npx playwright install --with-deps chromium firefox webkit
+        id: browser_install
+        if: ${{ !cancelled() && steps.site_build.outcome == 'success' }}
       - run: npm run test:browser
+        if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
       - run: npm run test:release
+        if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
       - name: 输出已验证候选锁文件
         run: node scripts/export-migration-candidate.mjs
       - uses: actions/upload-artifact@v4
