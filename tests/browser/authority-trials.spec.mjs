@@ -21,6 +21,19 @@ for(const reducedMotion of ['reduce','no-preference']){
           await expect(lab.locator('[data-authority-trial]:visible')).toHaveCount(1);
           await expect(panel.locator('[data-trial-result]')).toHaveText(trial.result);
           await expect(panel.getByRole('img')).toBeVisible();
+          const svg=panel.locator('svg');
+          if(kind==='cas'){
+            await expect(svg.locator('[data-cas-version-check]')).toHaveAttribute('data-cas-version-check',trial.flow[0]?'match':'mismatch');
+            await expect(svg.locator('[data-cas-lease-check]')).toHaveAttribute('data-cas-lease-check',!trial.flow[0]?'skipped':trial.accepted?'expired':'held');
+            await expect(svg.locator('[data-cas-commit]')).toHaveAttribute('data-cas-commit',String(trial.accepted));
+            await expect(svg.locator('[data-cas-authority]')).toHaveAttribute('data-cas-authority',trial.values[1]+'/'+trial.values[2]);
+          }
+          if(kind==='fencing'){
+            const enabled=trial.id.endsWith('-1');
+            await expect(svg.locator('[data-fencing-enabled]')).toHaveAttribute('data-fencing-enabled',String(enabled));
+            await expect(svg.locator('[data-fencing-passage]')).toHaveAttribute('data-fencing-passage',trial.accepted?(enabled?'verified':'bypass'):'rejected');
+            await expect(svg.locator('[data-fencing-highest]')).toHaveAttribute('data-fencing-highest',trial.values[0]+'/'+trial.values[1]);
+          }
           for(let i=0;i<3;i++)await expect(panel.locator('[data-trial-value="'+i+'"]')).toHaveText(trial.values[i]);
           if(reducedMotion==='reduce'){
             await expect.poll(()=>panel.locator('svg').evaluate(el=>el.getAnimations({subtree:true}).map(a=>a.animationName??a.transitionProperty??a.id))).toEqual([]);
