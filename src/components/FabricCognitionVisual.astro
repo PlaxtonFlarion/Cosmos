@@ -1,5 +1,6 @@
 ---
 import FabricVisualFrame from './FabricVisualFrame.astro';
+import FabricSignal from './FabricSignal.astro';
 import type {CognitiveCase} from '../engine/fabric-cognition';
 interface Props {kind:string;trial:CognitiveCase}
 const {kind,trial:t}=Astro.props;
@@ -19,6 +20,7 @@ const y=(i:number)=>58+i*39;
     return row?<g data-cognitive-row={row.id} data-score={row.score??'none'} data-rank={row.rank??'none'} data-selected={String(row.selected)}>
       <rect x="21" y={cy-15} width="318" height="32" rx="5" fill={row.selected?surface('active'):surface('idle')} stroke={row.selected?'#527b8b':'#304957'} stroke-opacity=".9"/>
       <path aria-hidden="true" d={`M25 ${cy-10}v20`} stroke={row.selected?light:muted} stroke-width="2" stroke-opacity={row.selected?'.85':'.3'}/>
+      {row.selected&&<FabricSignal target="selected-row" d={`M25 ${cy-10}v20`}/>}
       <text x="38" y={cy+5} fill={light} text-anchor="middle" font-size="15">{row.id}</text>
       <text x="110" y={cy+5} fill={light} text-anchor="middle" font-size="13">{row.input}</text>
       <path d={`M155 ${cy}H170l-4 -3m4 3l-4 3`} fill="none" stroke={blue} stroke-opacity=".8"/>
@@ -27,5 +29,6 @@ const y=(i:number)=>58+i*39;
       <text x="314" y={cy+5} fill={row.selected?light:blue} text-anchor="middle" font-size="14">{embedding?(row.score===null?'—':Math.abs(row.score-1)<.001?'≈1':row.score.toPrecision(3)):row.rank??'—'}</text>
     </g>:<rect x="21" y={cy-15} width="318" height="32" rx="5" fill="none" stroke="#385766" stroke-dasharray="3 4" stroke-opacity=".6"/>})
   }
+  {!t.rows.some(row=>row.selected)&&<FabricSignal target="no-selection" d="M24 203H336" warning/>}
   <text x="180" y="239" data-reading-label text-anchor="middle" font-size="14" fill={light}>{embedding?'输入行与编码行一一对应':rerank?'响应顺序 ≠ 调用方派生排名':'候选集合固定 · 评分与截取分离'}</text>
 </FabricVisualFrame>

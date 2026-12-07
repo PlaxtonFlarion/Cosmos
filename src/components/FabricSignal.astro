@@ -1,0 +1,7 @@
+---
+interface Props {target:string;d:string;warning?:boolean}
+const {target,d,warning=false}=Astro.props;
+// 复用既有 engineering-flow：240ms 单次、隐藏切面 --flow:none、减少动效静止。
+// 光轨仅强调已经存在的事实，不改变数据、顺序、几何尺度或历史状态。
+---
+<path class="engineering-edge is-active" data-fabric-signal={target} data-signal-warning={String(warning)} data-motion-kind="selection" aria-hidden="true" pointer-events="none" d={d} style={`stroke:${warning?'#eac09a':'#d2f1f0'};stroke-width:1.3;stroke-opacity:.82;stroke-dasharray:4 7`} fill="none"/>

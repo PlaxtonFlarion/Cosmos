@@ -1,5 +1,6 @@
 ---
 import FabricVisualFrame from './FabricVisualFrame.astro';
+import FabricSignal from './FabricSignal.astro';
 import {cosine,type GeometryCase} from '../engine/fabric-geometry';
 interface Props {kind:string;trial:GeometryCase}
 const {kind,trial:t}=Astro.props;
@@ -53,6 +54,7 @@ const unit=length?[180+25*t.b[0]/length,112-25*t.b[1]/length]:null;
     </g>
   </>}
   <g aria-hidden="true" fill="none" stroke={blue} stroke-opacity=".28"><circle cx={px(t.a)} cy={py(t.a)} r="10"/><circle cx={px(t.b)} cy={py(t.b)} r="11"/></g>
+  <FabricSignal target="vector-focus" d={`M${px(t.b)-12} ${py(t.b)}a12 12 0 1 0 24 0a12 12 0 1 0 -24 0`} warning={length===0}/>
   <circle data-vector="a" cx={px(t.a)} cy={py(t.a)} r="5" fill={blue}/>
   <circle data-vector="b" cx={px(t.b)} cy={py(t.b)} r={overlap?8:5} fill={overlap?'none':length===0?amber:light} stroke={light}/>
   <g fill={light} text-anchor="middle" font-size="14">

@@ -1,5 +1,6 @@
 ---
 import FabricVisualFrame from './FabricVisualFrame.astro';
+import FabricSignal from './FabricSignal.astro';
 import type {ComputeCase} from '../engine/fabric-compute';
 interface Props {kind:string;trial:ComputeCase}
 const {kind,trial:t}=Astro.props;
@@ -16,6 +17,7 @@ const caption={'compute-run':'身份复用不是原子去重','sync-async-run':'
       const x=52+i*85,color=item.state==='blocked'?amber:item.state==='done'?light:blue;
       return <g data-compute-node={i} data-node-state={item.state}>
         <circle cx={x} cy="109" r="27" fill={item.state==='done'?surface('active'):surface('idle')} stroke={color} stroke-dasharray={item.state==='unknown'?'3 4':undefined}/>
+        {i===t.nodes.length-1&&<FabricSignal target="observed-state" d={`M${x-30} 109a30 30 0 1 0 60 0a30 30 0 1 0 -60 0`} warning={item.state==='blocked'||item.state==='unknown'}/>}
         <circle aria-hidden="true" cx={x} cy="109" r="22" stroke={color} stroke-opacity=".3" fill="none"/>
         <path d={`M${x} 91l15 9v18l-15 9-15-9v-18Z`} fill="none" stroke={color} stroke-opacity=".8"/>
         <text x={x} y="62" font-size="14" fill={light} text-anchor="middle">{item.label}</text>
@@ -34,6 +36,7 @@ const caption={'compute-run':'身份复用不是原子去重','sync-async-run':'
     <rect x="28" y="151" width="304" height="30" rx="3" fill={surface('idle')} stroke={muted}/>
     <rect x="28" y="151" width={t.available/240*304} height="30" rx="3" fill={t.allowed?'#6da7b7':'#9d8c6c'} data-available={t.available}/>
     <path d={`M${28+t.minimum/240*304} 141V190`} stroke={light} stroke-dasharray="3 4"/>
+    <FabricSignal target="minimum-time" d={`M${28+t.minimum/240*304} 141V190`} warning={!t.allowed}/>
     <text x="180" y="202" data-limit-allowed={String(t.allowed)} text-anchor="middle" font-size="13" fill={t.allowed?light:amber}>{t.allowed?'满足最低时限':'低于最低时限'}</text>
   </>:<>
     {([t.stdout,t.stderr] as const).map((length,i)=>{
@@ -44,6 +47,7 @@ const caption={'compute-run':'身份复用不是原子去重','sync-async-run':'
         <rect x="28" y={y} width={t.returned[i]*scale} height="21" rx="3" fill={surface('signal')}/>
         {t.truncated[i]&&<rect x={28+t.returned[i]*scale} y={y} width={(length-t.returned[i])*scale} height="21" fill="#9d8c6c" stroke={amber} stroke-dasharray="3 4"/>}
         <path d={`M${28+t.limit*scale} ${y-4}v29`} stroke={light} stroke-dasharray="3 4"/>
+        <FabricSignal target="output-boundary" d={`M${28+t.limit*scale} ${y-4}v29`} warning={t.truncated[i]}/>
         <text x="28" y={y+40} font-size="13" fill={t.truncated[i]?amber:light}>返回 {t.returned[i]} · {t.truncated[i]?'截断':'完整'}</text>
       </g>;
     })}

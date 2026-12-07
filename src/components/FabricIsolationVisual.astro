@@ -1,5 +1,6 @@
 ---
 import FabricVisualFrame from './FabricVisualFrame.astro';
+import FabricSignal from './FabricSignal.astro';
 import type {IsolationCase} from '../engine/fabric-isolation';
 interface Props {kind:string;trial:IsolationCase}
 const {kind,trial:t}=Astro.props;
@@ -7,6 +8,8 @@ const light='#c2e8e9',blue='#7fa9c8',amber='#eac09a',muted='#567b8d';
 const prefix='fabric-'+kind+'-'+t.id;
 const surface=(name:'active'|'idle'|'signal'|'facet')=>'url(#'+prefix+'-'+name+')';
 const layout=t.nodes.length===3?[70,180,290]:[52,137,222,307];
+const blockedIndex=t.nodes.findIndex(node=>node.state==='blocked');
+const focusIndex=blockedIndex>=0?blockedIndex:t.nodes.length-1;
 const caption={sandbox:'会话与执行独立',workspace:'词法校验不是文件系统隔离','workspace-materialization':'根目录与来源准备分离','dependency-boundary':'允许准备不是安装成功','execution-security':'输入准入不是安全证明'}[kind as 'sandbox'|'workspace'|'workspace-materialization'|'dependency-boundary'|'execution-security'];
 ---
 <FabricVisualFrame domain="isolation" kind={kind} trial={t}>
@@ -23,6 +26,7 @@ const caption={sandbox:'会话与执行独立',workspace:'词法校验不是文�
       {i>0&&<path d={`M${layout[i-1]+30} 104H${x-30}`} fill="none" stroke={color} stroke-dasharray={active?undefined:'3 4'} stroke-opacity={item.state==='idle'?'.35':'1'}/>}
       <path d={`M${x} 72l26 14v34l-26 14-26-14V86Z M${x-26} 86l26 14 26-14M${x} 100v34`} fill={active?surface('active'):surface('idle')} stroke={color} stroke-width="1.4" stroke-opacity={item.state==='idle'?'.5':'1'}/>
       <path aria-hidden="true" d={`M${x-26} 86l26 14 26-14-26-14Z`} fill={surface('facet')} opacity={active?'.85':'.22'}/>
+      {i===focusIndex&&<FabricSignal target="isolation-boundary" d={`M${x-30} 82V70l30 -16 30 16v12`} warning={blocked}/>}
       {blocked&&<path d={`M${x-8} 94l16 16M${x+8} 94l-16 16`} stroke={amber} stroke-width="2"/>}
       <text x={x} y="155" font-size="14" fill={light} text-anchor="middle">{item.label}</text>
       <text x={x} y="177" font-size="13" fill={color} text-anchor="middle">{item.readout}</text>

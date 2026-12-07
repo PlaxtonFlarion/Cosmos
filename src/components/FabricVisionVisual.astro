@@ -1,5 +1,6 @@
 ---
 import FabricVisualFrame from './FabricVisualFrame.astro';
+import FabricSignal from './FabricSignal.astro';
 import type {VisionCase} from '../engine/fabric-vision';
 interface Props {kind:string;trial:VisionCase}
 const {kind,trial:t}=Astro.props;
@@ -21,11 +22,13 @@ const surface=(name:'active'|'idle'|'signal'|'facet')=>'url(#'+prefix+'-'+name+'
         return <g data-detection={o.id} data-position={o.position} data-size={o.size} data-confidence={o.level}>
           <rect data-detection-box x={x1} y={y1} width={x2-x1} height={y2-y1} fill="none" stroke={color} stroke-width="1.5"/>
           <path d={`M${cx-4} ${cy}h8M${cx} ${cy-4}v8`} stroke={color}/>
+          <FabricSignal target="detection-corner" d={`M${x1} ${y1+8}V${y1}h10`} warning={o.level==='low'}/>
           <text x={x1} y={y1-6} fill={color} font-size="12">{o.id} · {o.score.toFixed(2)}</text>
         </g>;
       })}
     </g>
     <text x="180" y="27" font-size="13" text-anchor="middle" fill={blue}>300 × 150 · 合成图像</text>
+    {!t.objects.length&&<FabricSignal target="empty-detection" d="M30 190H330" warning/>}
     <text x="180" y="205" font-size="13" fill={light} text-anchor="middle">返回 {t.objects.length} 框 · 三分区位置</text>
   </>:t.kind==='classification'?<>
     <g data-channel-match={String(t.matched)}>
@@ -34,6 +37,7 @@ const surface=(name:'active'|'idle'|'signal'|'facet')=>'url(#'+prefix+'-'+name+'
       {Array.from({length:t.channels},(_,i)=><rect x={39+i*9} y={39+i*4} width="23" height="22" rx="2" fill={['#497f93','#6da7b7','#b8dfe1'][i]} stroke={light}/>)}
       <text x="112" y="49" fill={light} font-size="14" text-anchor="middle">输入 {t.channels}</text>
       <text x="268" y="49" fill={light} font-size="14" text-anchor="middle">模型 {t.modelChannels}</text>
+      {!t.matched&&<FabricSignal target="channel-mismatch" d="M206 34H329" warning/>}
       <text x="268" y="69" fill={t.matched?light:amber} font-size="13" text-anchor="middle">{t.matched?'通道匹配':'不匹配'}</text>
       <path d="M160 55H200" stroke={t.matched?light:amber} stroke-dasharray={t.matched?undefined:'3 4'}/>
     </g>
@@ -45,6 +49,7 @@ const surface=(name:'active'|'idle'|'signal'|'facet')=>'url(#'+prefix+'-'+name+'
         <rect x="95" y={101+i*31} width={score*200} height="18" rx="3" fill={i===t.prediction?surface('signal'):'#476d83'}/>
         <text x="320" y={115+i*31} font-size="13" text-anchor="middle" fill={light}>{score.toFixed(2)}</text>
       </g>)}
+      <FabricSignal target="threshold-reference" d={`M${95+t.threshold*200} 94V190`} warning={t.prediction===null}/>
       <text x="180" y="204" font-size="13" text-anchor="middle" fill={amber}>教学阈值 0.6</text>
     </>:<text x="180" y="145" text-anchor="middle" font-size="15" fill={amber}>未进入分类</text>}
   </>:<>
@@ -58,6 +63,7 @@ const surface=(name:'active'|'idle'|'signal'|'facet')=>'url(#'+prefix+'-'+name+'
         {count>0&&<text x={x+17.5} y="146" font-size="13" text-anchor="middle" fill={amber}>×{count}</text>}
       </g>;
     })}
+    <FabricSignal target="sample-range" d={`M${25+(t.start-1)*39} 54H${60+(t.end-1)*39}`}/>
     {t.samples.map((frame,i)=><g data-sample-index={i} data-sampled-frame={frame}>
       <rect x={54+i*87} y="165" width="78" height="31" rx="4" fill={surface('active')} stroke={blue}/>
       <text x={93+i*87} y="185" text-anchor="middle" font-size="13" fill={light}>{i+1} → {frame}</text>
