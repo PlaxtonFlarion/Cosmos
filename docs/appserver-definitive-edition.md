@@ -18,7 +18,7 @@
 
 - X.1 `c8faf1d`：[发布审计](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47737986176/job/146362414897) 41 通过、4 跳过。
 - X.2 `a03d2a3`：[发布审计](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47738277515/job/146363333638) 41 通过、4 跳过；[实际档案](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47738277515/artifacts/16024602865) 已下载解析。以下实测来自该版本，而非本次文档提交。
-- X.3 `e8700c2`：[CI](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47738610770) 普通及候选构建、预算和依赖审计通过，完整浏览器与发布专项仍待完成。
+- X.3 `e8700c2`：[CI](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47738610770) 普通及候选构建、预算和依赖审计通过；[发布专项](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47738610770/job/146364388524) 38 通过、3 失败、4 跳过。三项失败均为 WebKit 在三个视口的首项向左回绕断言；原生单选的边界策略不能假定跨引擎相同。X.5 修正验收：全部相邻条件必须正反向可达，Chromium/Firefox 仍须回绕，WebKit 允许停留边界或回绕，但必须保持选中态、焦点与证据区一致；原生空格选择须恢复初态，并记录实际首尾行为。未修改生产交互，修正仍待复测。
 - X.4 `52fdc67`：[CI](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47739064071) 普通及候选构建、预算和依赖审计通过；共享证据渲染的完整浏览器与发布专项仍待完成。
 
 | X.2 实际测量 | 结果 |
@@ -62,7 +62,7 @@ X.4 的 [普通构建预算档案](https://github.com/PlaxtonFlarion/Cosmos/acti
 - [x] X.2 模型一致性、响应式布局与影片边界发布专项通过。
 - [x] X.4 普通及安全候选构建预算通过。
 - [ ] 对当前候选提交核对完整普通构建、候选构建、依赖与发布专项；不得把旧提交的通过替代当前结果。
-- [ ] 核对 X.3 章节键盘回绕、可访问角色与影片焦点恢复的实际档案，以及 X.4 共享证据结构回归。
+- [ ] 核对 X.5 修正后的全条件双向键盘可达性、原生首尾行为、可访问角色与影片焦点恢复的实际档案，以及 X.4 共享证据结构回归。
 - [ ] 实机验证窄屏图面阅读、触屏、系统减少动效及辅助技术；人工判定教程对比度待核查项。
 - [ ] 最终发布批准与部署验收（不由本次教程收口自动触发）。
 

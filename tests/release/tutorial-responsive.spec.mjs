@@ -163,27 +163,45 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
         expect.soft(record.previousHalf&&record.nextHalf,label+' 上下章固定左右').toBe(true);
         evidence.push(record);
       }
-      // 真实键盘切换，不依赖脚本修改 checked；向前、反向、首尾回绕后恢复初态。
-      const first=radios.first(),last=radios.last(),second=radios.nth(1);
+      // 全部相邻条件必须通过原生方向键双向可达。首尾回绕由浏览器原生策略决定，
+      // WebKit 可停留在边界；无论是否回绕，焦点、选中态及证据区必须一致。
+      const count=await radios.count(),first=radios.first(),last=radios.last();
+      async function selectedAt(index){
+        const radio=radios.nth(index);
+        await expect(radio).toBeChecked();
+        await expect(radio).toBeFocused();
+        await expect(scene.locator('[data-scene-case]:visible')).toHaveAttribute('id',await radio.getAttribute('aria-controls'));
+      }
       await first.focus();
-      await expect(first).toBeFocused();
+      await selectedAt(0);
+      for(let index=1;index<count;index++){
+        await page.keyboard.press('ArrowRight');
+        await selectedAt(index);
+      }
       await page.keyboard.press('ArrowRight');
-      await expect(second).toBeChecked();
-      await expect(second).toBeFocused();
+      const forwardWrap=await first.isChecked();
+      if(testInfo.project.name!=='WebKit')expect(forwardWrap).toBe(true);
+      await selectedAt(forwardWrap?0:count-1);
+      // 在首尾回绕或停留之后，用原生空格键重新定位末项，完整验证反向路径。
+      await last.focus();
+      await page.keyboard.press('Space');
+      await selectedAt(count-1);
+      for(let index=count-2;index>=0;index--){
+        await page.keyboard.press('ArrowLeft');
+        await selectedAt(index);
+      }
       await page.keyboard.press('ArrowLeft');
-      await expect(first).toBeChecked();
-      await page.keyboard.press('ArrowLeft');
-      await expect(last).toBeChecked();
-      await expect(last).toBeFocused();
-      await page.keyboard.press('ArrowRight');
-      await expect(first).toBeChecked();
-      await expect(first).toBeFocused();
+      const reverseWrap=await last.isChecked();
+      if(testInfo.project.name!=='WebKit')expect(reverseWrap).toBe(true);
+      await selectedAt(reverseWrap?count-1:0);
+      await first.focus();
+      await page.keyboard.press('Space');
+      await selectedAt(0);
       const selectedId=await first.getAttribute('aria-controls');
-      await expect(scene.locator('[data-scene-case]:visible')).toHaveAttribute('id',selectedId);
       // role 查询默认排除隐藏内容；所有条件有图形，但仅当前条件进入可访问树。
       await expect(scene.getByRole('img')).toHaveCount(1);
-      await expect(scene.getByRole('img',{includeHidden:true})).toHaveCount(await radios.count());
-      interactionEvidence.push({chapter:chapter.id,conditions:await radios.count(),keyboardWrap:true,focused:true,accessibleImages:1,selectedId});
+      await expect(scene.getByRole('img',{includeHidden:true})).toHaveCount(count);
+      interactionEvidence.push({chapter:chapter.id,conditions:count,adjacentTransitions:2*(count-1),forwardWrap,reverseWrap,focused:true,accessibleImages:1,selectedId});
       for(const link of await links.all())await expect(link).toBeVisible();
     }
   }
