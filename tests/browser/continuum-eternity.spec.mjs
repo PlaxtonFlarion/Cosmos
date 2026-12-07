@@ -16,6 +16,42 @@ test.describe('连续性与永续原生实验',()=>{
       await expect(lab.locator('[data-eternity-trial]:visible')).toHaveCount(1);
       await expect(panel.locator('[data-eternity-result]')).toHaveText(trial.result);
       await expect(panel.getByRole('img')).toBeVisible();
+      const svg=panel.locator('svg');
+      const warning=kind==='context-compaction'?!trial.flow[0]:kind==='event-replay'?['gap','foreign','conflict'].includes(trial.id):!trial.flow[1];
+      await expect(svg.locator('[data-eternity-warning]')).toHaveAttribute('data-eternity-warning',String(warning));
+      if(kind==='event-replay'){
+        await expect(svg.locator('[data-replay-applied="true"]')).toHaveCount(Number(trial.values[1]));
+        expect(await svg.locator('[data-replay-applied="true"]').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.replayEvent)))).toEqual(Array.from({length:Number(trial.values[1])},(_,i)=>i+1));
+      }
+      if(kind==='context-compaction'){
+        const capacity=Number(trial.values[0]),required=trial.required,reserve=Number(trial.values[2]),used=Number(trial.values[1]);
+        await expect(svg.locator('[data-context-reserve]')).toHaveAttribute('width',String(312*reserve/capacity));
+        const segments=svg.locator('[data-context-segment]');
+        await expect(segments).toHaveCount(trial.flow[0]?2:0);
+        if(trial.flow[0]){
+          const widths=await segments.evaluateAll(nodes=>nodes.map(n=>Number(n.getAttribute('width'))));
+          expect(widths[0]).toBeCloseTo(312*required/capacity,6);
+          expect(widths[0]+widths[1]).toBeCloseTo(312*used/capacity,6);
+        }
+      }
+      if(kind==='provider-stream'){
+        await expect(svg.locator('[data-stream-fragment]')).toHaveCount(Number(trial.values[0]));
+        await expect(svg.locator('[data-independent-attempt]')).toHaveCount(trial.flow[1]?1:0);
+      }
+      if(kind==='failover'){
+        await expect(svg.locator('[data-failover-owner]')).toHaveAttribute('data-failover-owner',trial.values[0]);
+        await expect(svg.locator('[data-failover-transfer]')).toHaveAttribute('data-failover-transfer',String(trial.flow[0]));
+        await expect(svg.locator('[data-failover-confirmed]')).toHaveAttribute('data-failover-confirmed',String(trial.flow[1]));
+      }
+      if(kind==='reconciliation'){
+        const route=svg.locator('[data-recovery-route]');
+        await expect(route).toHaveAttribute('data-recovery-route',trial.flow[1]?(trial.id==='retry'?'retry':trial.id==='done'?'history':'confirmation'):'unresolved');
+        if(trial.id==='done'||trial.id==='proof')expect(await route.getAttribute('style')).toBe('animation:none');
+      }
+      if(kind==='observability'){
+        expect(await svg.locator('[data-observation-kind]').evaluateAll(nodes=>nodes.map(n=>n.dataset.observationKind))).toEqual(trial.observations);
+        await expect(svg.locator('[data-observation-kind="receipt"]')).toHaveCount(trial.flow[1]?1:0);
+      }
       for(let i=0;i<3;i++)await expect(panel.locator('[data-eternity-value="'+i+'"]')).toHaveText(trial.values[i]);
       await expect.poll(()=>panel.locator('svg').evaluate(el=>el.getAnimations({subtree:true}).map(a=>a.animationName??a.transitionProperty??a.id))).toEqual([]);
     }

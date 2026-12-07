@@ -3,6 +3,20 @@ import {writeFile} from 'node:fs/promises';
 import {getPlanChapter} from '../../src/content/knowledge-plan.ts';
 import {knowledgeNavigation,knowledgeConnections} from '../../src/content/knowledge-navigation.ts';
 import {appserverPublications} from '../../src/content/knowledge-publications.ts';
+import {genesisScenes} from '../../src/engine/genesis-order.ts';
+import {authorityTrials} from '../../src/engine/authority-trials.ts';
+import {persistenceTrials} from '../../src/engine/persistence-causality.ts';
+import {eternityTrials} from '../../src/engine/continuum-eternity.ts';
+
+// 从模型独立计算期望，不由渲染页面反推结论。
+function expectedEvidence(kind,id){
+  if(Object.hasOwn(genesisScenes,kind)){
+    const c=genesisScenes[kind][Number(id)],s=c.state,queue=s.queue.join(' → ')||'空',gate=s.gate??'空闲';
+    return {outcome:c.outcome,explanation:c.explanation,labels:['持久轮次','执行门','待执行队列'],values:[String(s.turns.length),gate,queue],accessible:c.title+'；'+c.outcome+'；执行门 '+gate+'；队列 '+(s.queue.join('、')||'空')+'；观察 '+(s.connected?'连接':'断开')};
+  }
+  const c=(authorityTrials[kind]??persistenceTrials[kind]??eternityTrials[kind]).find(t=>t.id===id);
+  return {outcome:c.result,explanation:c.note,labels:[...c.labels],values:[...c.values],accessible:c.result+'；'+c.labels.map((label,i)=>label+' '+c.values[i]).join('；')+(c.detail?'；'+c.detail.join(' '):'')};
+}
 
 // 窄屏与桌面：真实单选切换，记录各切面相对于同章实验容器的稳定坐标。
 for(const width of [320,390,1440])test('教程响应式阅读与原生条件切换 '+width,async({page},testInfo)=>{
@@ -92,7 +106,9 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
           const previous=trail.querySelector('[data-chapter-previous]'),next=trail.querySelector('[data-chapter-next]');
           const cards=[...metric.children].map(node=>({width:box(node).width,overflow:node.scrollWidth-node.clientWidth}));
           const controls=[...stage.querySelectorAll('label.action')].map(node=>({width:box(node).width,height:box(node).height}));
-          return {chapter:article.dataset.publishedChapter,condition:el.dataset.sceneCase,
+          const actualEvidence={outcome:el.querySelector('[data-evidence-result]').textContent.trim(),explanation:el.querySelector('[data-evidence-explanation]').textContent.trim(),
+            labels:[...metric.querySelectorAll('dt')].map(n=>n.textContent.trim()),values:[...metric.querySelectorAll('dd')].map(n=>n.textContent.trim()),accessible:svg.getAttribute('aria-label')};
+          return {chapter:article.dataset.publishedChapter,condition:el.dataset.sceneCase,actualEvidence,
             pageOverflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,
             panelOverflow:el.scrollWidth-el.clientWidth,stageOverflow:stage.scrollWidth-stage.clientWidth,
             canvasWidth:canvas.width,cards,controls,alignment,widths,labels,continuity,hidden,history,motions,focus,readingFont,boundaryFont,labelOverlap,guideAfter,
@@ -103,6 +119,7 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
             nextHalf:!next||box(next).left>=bounds.left+bounds.width/2-1};
         });
         const label=chapter.id+'/'+record.condition;
+        expect.soft(record.actualEvidence,label+' 完整模型证据与无障碍图形描述').toEqual(expectedEvidence(chapter.id,record.condition));
         expect.soft(record.pageOverflow,label+' 页面溢出').toBeLessThanOrEqual(1);
         expect.soft(record.panelOverflow,label+' 实验溢出').toBeLessThanOrEqual(1);
         expect.soft(record.stageOverflow,label+' 画布溢出').toBeLessThanOrEqual(1);
