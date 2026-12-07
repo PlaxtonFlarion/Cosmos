@@ -51,18 +51,20 @@ test.describe('知识星图原生导航',()=>{
     }
   });
   test('待建主题保留真实导读入口，不生成空页面',async({page})=>{
-    // 选用尚无独立章节且无导读的 Aether 并行调度，明确检查当前规划契约。
+    // Aether 执行域尚无独立章节；调度域仍保留历史导读。
     await page.goto('/microcosm/aether/#knowledge-plan');
-    const group=page.locator('[data-knowledge-domain="scheduling"]');
+    const group=page.locator('[data-knowledge-domain="execution"]');
     await group.locator('summary').click();
-    const pending=group.locator('[data-planned-chapter="parallel-scheduling"]');
-    expect(publishedChapterHref('aether','parallel-scheduling')).toBeUndefined();
-    expect(plannedSeedHref(['aether','parallel-scheduling'])).toBeUndefined();
+    const pending=group.locator('[data-planned-chapter="app-installation"]');
+    expect(publishedChapterHref('aether','app-installation')).toBeUndefined();
+    expect(plannedSeedHref(['aether','app-installation'])).toBeUndefined();
     await expect(pending).toContainText('待建设');
     await expect(pending.locator('a')).toHaveCount(0);
-    const seed=group.locator('[data-planned-chapter="device-pool"]');
+    const scheduling=page.locator('[data-knowledge-domain="scheduling"]');
+    await scheduling.locator('summary').click();
+    const seed=scheduling.locator('[data-planned-chapter="device-pool"]');
     await expect(seed.locator('[data-plan-seed]')).toHaveAttribute('href',plannedSeedHref(['aether','device-pool']));
-    const response=await page.request.get('/microcosm/aether/knowledge/scheduling/');
+    const response=await page.request.get('/microcosm/aether/knowledge/execution/');
     expect(response.status()).toBe(404);
   });
 });
