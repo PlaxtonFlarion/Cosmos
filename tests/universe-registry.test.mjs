@@ -32,3 +32,8 @@ test('宏观叙事与微观技术导航具备完整非空内容', () => {
     assert.ok(u.concepts.every(value => value.trim().length > 0));
   }
 });
+
+test('公开学习顺序由低到高且 Mind 使用统一名称',()=>{
+  assert.deepEqual(universes.map(u=>u.slug),['memrix','framix','mind','aether','fabric','appserver']);
+  assert.deepEqual(universes.map(u=>u.name),['Memrix','Framix','Mind','Aether','Fabric','AppServer']);
+});

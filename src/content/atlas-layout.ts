@@ -3,12 +3,12 @@ import { chapterLinks } from './chapter-links.ts';
 
 /** 百分比坐标仅表达阅读旅程，不表示产品依赖或真实天体位置。 */
 export const atlasPositions = {
-  appserver: { x: 18, y: 29 },
-  memrix: { x: 50, y: 18 },
-  framix: { x: 82, y: 29 },
-  fabric: { x: 82, y: 70 },
-  mind: { x: 50, y: 79 },
-  aether: { x: 18, y: 70 },
+  memrix: { x: 18, y: 29 },
+  framix: { x: 50, y: 18 },
+  mind: { x: 82, y: 29 },
+  aether: { x: 82, y: 70 },
+  fabric: { x: 50, y: 79 },
+  appserver: { x: 18, y: 70 },
 } as const satisfies Record<Universe['slug'], { x: number; y: number }>;
 
 export const atlasSectors = universes.map(universe => ({

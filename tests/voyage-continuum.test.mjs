@@ -2,7 +2,13 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {continuumFrame,continuumProgress,isContinuumId} from '../src/engine/voyage-continuum.ts';
 import {continuumBetween,readContinuumShape} from '../src/engine/voyage-continuum-model.ts';
-const ids=['appserver-memrix','memrix-framix','framix-fabric','fabric-mind','mind-aether'];
+import {universes} from '../src/content/universes.ts';
+import {voyageCuts} from '../src/content/voyage-cuts.ts';
+const ids=['memrix-framix','framix-mind','mind-aether','aether-fabric','fabric-appserver'];
+test('五段过场与注册表相邻世界严格对应',()=>{
+ assert.deepEqual(voyageCuts.map(c=>c.from+'-'+c.to),ids);
+ assert.deepEqual(universes.slice(1).map((u,i)=>universes[i].slug+'-'+u.slug),ids);
+});
 test('五组连续剪辑共享相邻端点、同拓扑且正逆向确定',()=>{
   const values=path=>path.match(/-?\d+(?:\.\d+)?/g).map(Number);
   for(const [index,id] of ids.entries()){

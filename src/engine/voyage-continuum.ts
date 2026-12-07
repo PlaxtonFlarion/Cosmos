@@ -22,11 +22,11 @@ const connection:Shape=[
   [400,80,500,205,635,205,840,80],
 ];
 const cuts={
-  'appserver-memrix':[orbit,light],
   'memrix-framix':[light,time],
-  'framix-fabric':[time,space],
-  'fabric-mind':[space,mind],
+  'framix-mind':[time,mind],
   'mind-aether':[mind,connection],
+  'aether-fabric':[connection,space],
+  'fabric-appserver':[space,orbit],
 } as const satisfies Record<string,Cut>;
 export type ContinuumId=keyof typeof cuts;
 export function isContinuumId(id:string|undefined):id is ContinuumId{

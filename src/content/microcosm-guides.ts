@@ -243,7 +243,7 @@ export const mindReferences = [
   {
     "id": "client-architecture",
     "title": "客户端架构",
-    "summary": "ProxyMind 客户端内部包边界、依赖方向、状态所有权和生命周期。",
+    "summary": "Mind 客户端内部包边界、依赖方向、状态所有权和生命周期。",
     "sourcePath": "Assets/Mind/ARCHITECTURE.md"
   },
   {

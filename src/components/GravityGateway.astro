@@ -8,18 +8,19 @@ const chapter = universes[0];
   <div class="gateway-art" aria-hidden="true">
     <svg viewBox="0 0 480 320" focusable="false">
       <defs>
-        <radialGradient id="gateway-glow"><stop stop-color="#a2b8ec" stop-opacity=".28"/><stop offset="1" stop-color="#a2b8ec" stop-opacity="0"/></radialGradient>
+        <radialGradient id="gateway-glow"><stop stop-color="#e8cba0" stop-opacity=".28"/><stop offset="1" stop-color="#e8cba0" stop-opacity="0"/></radialGradient>
+        <linearGradient id="gateway-crystal" x2="1" y2="1"><stop stop-color="#e9cfab" stop-opacity=".16"/><stop offset=".55" stop-color="#b7cde8" stop-opacity=".05"/><stop offset="1" stop-color="#b7cde8" stop-opacity=".28"/></linearGradient>
       </defs>
       <circle cx="240" cy="160" r="144" fill="url(#gateway-glow)"/>
-      <g fill="none" stroke="#c2d3ed" stroke-width=".8">
-        <circle cx="240" cy="160" r="142" opacity=".12" stroke-dasharray="2 9"/>
-        <ellipse cx="240" cy="160" rx="196" ry="56" transform="rotate(-24 240 160)" opacity=".35"/>
-        <ellipse cx="240" cy="160" rx="174" ry="79" transform="rotate(24 240 160)" opacity=".48"/>
-        <ellipse cx="240" cy="160" rx="126" ry="43" transform="rotate(-64 240 160)" opacity=".68"/>
-        <ellipse cx="240" cy="160" rx="96" ry="32" transform="rotate(12 240 160)" opacity=".72"/>
-        <circle cx="240" cy="160" r="22" stroke="#efd5b9" opacity=".8"/>
+      <g fill="none" stroke="#e8cba0" stroke-width=".8">
+        <ellipse cx="240" cy="160" rx="196" ry="64" opacity=".18"/>
+        <ellipse cx="240" cy="160" rx="174" ry="90" opacity=".14" transform="rotate(-20 240 160)"/>
+        <path d="M24 160H196L240 160" stroke-width="1.5"/>
+        <path d="M240 78L301 197L179 197Z" fill="url(#gateway-crystal)" opacity=".9"/>
+        <path d="M240 78V160L179 197M240 160L301 197" opacity=".55"/>
+        <path d="M240 160L450 80" stroke="#e2a997"/><path d="M240 160L450 120" stroke="#e8cba0"/><path d="M240 160H450" stroke="#c3d8cc"/><path d="M240 160L450 200" stroke="#b4c9ef"/><path d="M240 160L450 240" stroke="#ceb9f2"/>
       </g>
-      <g fill="#efd5b9"><circle cx="240" cy="160" r="6"/><circle cx="420" cy="80" r="2.5"/><circle cx="82" cy="90" r="2"/></g>
+      <g fill="#f7e5ca"><circle cx="24" cy="160" r="3"/><circle cx="240" cy="160" r="4"/><circle cx="450" cy="80" r="1.7"/><circle cx="450" cy="240" r="1.7"/></g>
       <g fill="#d6e2f8" opacity=".65"><circle cx="118" cy="236" r="1.5"/><circle cx="370" cy="248" r="1.4"/><circle cx="312" cy="31" r="1.1"/><circle cx="54" cy="181" r="1"/><circle cx="444" cy="180" r="1"/></g>
     </svg>
   </div>
@@ -27,8 +28,8 @@ const chapter = universes[0];
     <p class="eyebrow">FROM HORIZON / {chapter.theme}</p>
     <h2 id="gateway-title">{chapter.title}</h2>
     <p class="gateway-name">{chapter.en} / {chapter.name}</p>
-    <p class="lead">地平线之外，星辰不再孤立。轨道在无声的引力中交汇，混沌逐渐显露秩序。</p>
-    <div class="gateway-actions"><a class="action primary" href={`/macrocosm/${chapter.slug}/`}>开启引力故事 ↗</a><a class="action" href="/atlas/">从地平线进入星图 ↗</a></div>
+    <p class="lead">地平线之外，微光穿过深空。每一次观测都让不可见的变化留下痕迹，从最初的证据开启工程旅程。</p>
+    <div class="gateway-actions"><a class="action primary" href={`/macrocosm/${chapter.slug}/`}>开启光的故事 ↗</a><a class="action" href="/atlas/">从地平线进入星图 ↗</a></div>
   </div>
 </section>
 <style>
