@@ -95,7 +95,10 @@ const aetherConnections={
  congestion:[['encoding','回看','参考帧和独立帧处理不同'],['remote-control','延伸','媒体压力不改变动作权威']],
  'remote-control':[['connection-lifecycle','回看','命令就绪与动作派发不同'],['device-lease','延伸','等待期间核对独占权威']],
  'ui-automation':[['remote-control','回看','各入口共享控制边界'],['device-lease','延伸','未知写操作与会话清理']],
- 'device-lease':[['remote-control','回看','动作门禁依赖有效租约'],['ui-automation','回看','旧会话清理与资源隔离']],
+ 'device-lease':[['remote-control','回看','动作门禁依赖有效租约'],['device-pool','延伸','从独占控制权到资源选择']],
+ 'device-pool':[['device-lease','回看','候选不能替代独占租约'],['parallel-scheduling','延伸','设备选择与 Worker 容量']],
+ 'parallel-scheduling':[['device-pool','回看','候选选择与临时预留'],['requeue','延伸','领取前竞争与持久状态']],
+ requeue:[['parallel-scheduling','回看','领取前后故障边界'],['device-lease','回看','未知效果不可盲目重放']],
 } as const;
 export function knowledgeConnections(world:ProductSlug,id:string){
   const map:Readonly<Record<string,readonly (readonly [string,'回看'|'延伸',string])[]>>|undefined=world==='appserver'?appserverConnections:world==='fabric'?fabricConnections:world==='aether'?aetherConnections:undefined;

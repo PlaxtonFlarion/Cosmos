@@ -19,4 +19,9 @@ export const aetherControlPublications=[
  {id:'ui-automation',signature:'SESSION INTEGRITY',question:'为什么只读查询失败与未知写操作不能使用相同的恢复策略？',insight:'真实设备 UI 控制共用 Appium。已建立的 WebDriver 会话在锁内处理请求；只读查找的调用错误不设置失败锁，而其他调用错误会留下未知结果并锁定会话。',observation:'比较正常响应、只读错误、写操作错误、已有失败锁、缺少会话及已关闭条件，核对请求入口。',readout:'协议响应不等于业务成功；写操作未知不证明没有产生效果，不能盲目重试。',boundary:'代表性 WebDriver 已校验请求模型，不构造真实指令、设备凭据或会话，不模拟建会话和清理细节。'},
  {id:'device-lease',signature:'TEMPORAL SOVEREIGNTY',question:'新的独占授权与迟到的续租如何保护当前控制权？',insight:'中心预留租约后请求节点授权，节点验证新 epoch、期限、设备状态与旧会话清理，再由中心激活记录。节点续租要求同身份与代次，现有和请求期限有效，并采用较大期限。',observation:'比较新旧授权、清理和隔离、中心激活与续租边界，核对节点确认和中心权威的区别。',readout:'未激活不能视为可执行租约，续租拒绝不改写本例期限；期限单调不保证外部动作已停止。',boundary:'使用固定逻辑秒和抽象授权条件；不模拟事务、真实时钟误差、撤销传播或设备控制。'},
 ] as const;
-export const aetherPublications=[...aetherConstellationPublications,...aetherConnectionPublications,...aetherSignalPublications,...aetherControlPublications] as const;
+export const aetherSchedulingPublications=[
+ {id:'device-pool',signature:'ORBITAL SELECTION',question:'设备出现在资源池中，为什么仍可能不能分配给任务？',insight:'调度器从可见清单筛选设备状态、平台、能力、归档、升级、排空及预留条件，再读取设备操作权限。候选选择不代替持久独占租约。',observation:'比较设备预留、只读权限、权限读取失败、维护、平台能力、指定设备及真实设备约束，观察候选选择。',readout:'可见数量、设备条件过滤后的候选及最终选中设备不同；选中不表示获得租约。',boundary:'固定两个合成设备及 Android 任务，使用给定顺序；不模拟真实资源、调度公平性或吞吐。'},
+ {id:'parallel-scheduling',signature:'BOUNDED ORBITS',question:'为什么有空闲设备也可能不能启动更多任务？',insight:'调度 Tick 串行扫描持久队列，以 MaxJobs 和运行预留限制容量；设备租约取得后才尝试领取仍为 queued 的任务。领取前取消不能被迟到授权覆盖。',observation:'比较容量满、重复任务、无候选、租约竞争、领取冲突及关闭条件，观察预留和领取的不同阶段。',readout:'尝试中的槽数含临时预留，不等于持久 running 数量；未领取不表示租约从未产生。',boundary:'只模拟单次调度决策及峰值槽数，省略线程、实际时钟、账号配额与存储事务。'},
+ {id:'requeue',signature:'RECOVERY HORIZON',question:'故障发生后，哪些任务可以继续等待，哪些不得自动回队？',insight:'领取前租约竞争失败或暂时无法确认主体时，原 queued 任务可在后续扫描被重新观察；明确拒绝或原期限超时终止排队。服务重启使原 running 任务中断并保留未知结果，不自动重试。',observation:'比较领取前竞争失败、暂时读取失败、明确拒绝、排队超时、运行中重启及取消终态，核对持久状态边界。',readout:'queued 保持原期限而不是创建新任务；interrupted 不能推断外部动作未发生。',boundary:'代表性队列与重启场景，不模拟完整故障恢复、不触发任务重放或真实设备操作。'},
+] as const;
+export const aetherPublications=[...aetherConstellationPublications,...aetherConnectionPublications,...aetherSignalPublications,...aetherControlPublications,...aetherSchedulingPublications] as const;

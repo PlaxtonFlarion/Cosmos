@@ -35,7 +35,7 @@ test('带宽阈值严格比较且持续与冷却均满足才调整',()=>{
  assert.equal(adaptation('standard',0,100,100),'standard');
 });
 test('九章 51 条件 18 关联均已注册',()=>{
- const chapters=publishedChapters('aether').filter(c=>!['remote-control','ui-automation','device-lease'].includes(c.id));
+ const chapters=publishedChapters('aether').filter(c=>['hybrid-topology','node-identity','device-discovery','android','ios','connection-lifecycle','encoding','streaming','congestion'].includes(c.id));
  assert.deepEqual(chapters.map(c=>c.id),Object.keys(aetherExperiments).filter(id=>chapters.some(c=>c.id===id)));
  assert.equal(Object.values(aetherSignal).flat().length,19);
  assert.equal(chapters.flatMap(c=>aetherExperiments[c.id]).length,51);

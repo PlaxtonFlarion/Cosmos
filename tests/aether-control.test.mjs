@@ -31,9 +31,9 @@ test('续约严格有效期与单调期限',()=>{
  assert.throws(()=>renewLease(true,true,NaN,20,30,true),RangeError);
 });
 test('十二章 72 条件、24 关联均注册',()=>{
- const chapters=publishedChapters('aether');
- assert.deepEqual(chapters.map(c=>c.id),Object.keys(aetherExperiments));
+ const chapters=publishedChapters('aether').filter(c=>['hybrid-topology','node-identity','device-discovery','android','ios','connection-lifecycle','encoding','streaming','congestion','remote-control','ui-automation','device-lease'].includes(c.id));
+ assert.deepEqual(chapters.map(c=>c.id),Object.keys(aetherExperiments).filter(id=>chapters.some(c=>c.id===id)));
  assert.equal(Object.values(aetherControl).flat().length,21);
- assert.equal(Object.values(aetherExperiments).flat().length,72);
+ assert.equal(chapters.flatMap(c=>aetherExperiments[c.id]).length,72);
  for(const c of chapters){const links=knowledgeConnections('aether',c.id);assert.equal(links.length,2);for(const l of links)assert.equal(l.href,publishedChapterHref('aether',l.id));for(const t of aetherExperiments[c.id])assert.deepEqual(t.nodes,t.labels);}
 });

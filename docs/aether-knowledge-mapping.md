@@ -74,3 +74,7 @@ Cosmos 中的 Aether 知识世界以连接、控制权与可核对的设备证�
 ## II.4 Control · 控制权
 
 依据 Aether d2f29f7 的 core/control.go、runtime/commands.go、runtime/dispatch.go、runtime/lease_renewal.go、automation/session.go，新增远程操作、UI 自动化、独占租约三章及 21 个独立条件。累计 12 章、72 条件、216 项读数、24 条关联。明确等待后再校验、只读与未知写操作失败锁、节点授权与中心激活的分离、严格期限和单调续租。SVG 门与时限轨迹仅为装饰，不伪造实际控制。复用公共布局与原生选择，不增客户端运行时或公共 CSS。上一轮 dcabcd3 普通及候选单测、类型检查、构建、依赖审计通过；既有静态预算检查仍失败，未放宽门禁。当前提交须独立验收。
+
+## II.5 Scheduling · 星群协同
+
+依据 Aether d2f29f7 的 core/device_selection.go、scheduler_tick.go、scheduler.go、job_queue_check.go、job_execution_check.go、store/queries.go、store/store.go，新增资源池、并行调度、故障回队三章 22 个独立条件。累计 15 章、94 条件、282 项读数、30 条关联。候选与原子租约、临时预留与持久领取、排队保持与运行后中断严格分离；服务重启或断线后的未知效果不能自动重放。复用双星静态框架和原生交互，不增加运行时、依赖或公共 CSS。上轮 8cf7272 安全候选单测、类型检查、构建及依赖审计通过；静态预算检查仍失败，普通完整 CI 未确认，不降低门禁。此版本须独立验收。
