@@ -108,6 +108,10 @@ for(const world of ['appserver','fabric','aether'])for(const width of [320,390,1
           const guideAfter=guideBox.top>=metricBox.bottom-1&&guide.scrollWidth-guide.clientWidth<=1;
           const labelNodes=[...svg.querySelectorAll('[data-reading-label]')];
           const labelRects=labelNodes.map(box);
+          const aetherColumns=[...svg.querySelectorAll('[data-aether-node]')].map(node=>{
+            const index=Number(node.dataset.aetherNode),x=66+114*index;
+            return [...node.querySelectorAll('[data-reading-label]')].every(label=>{const b=label.getBBox();return b.x>=x-52-1&&b.x+b.width<=x+52+1&&b.y>=32-1&&b.y+b.height<=194+1;});
+          });
           const labelOverlap=labelRects.some((a,i)=>labelRects.slice(i+1).some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1));
           const labels=labelNodes.map(node=>{
             const b=node.getBBox(),ctm=node.getScreenCTM();
@@ -123,7 +127,7 @@ for(const world of ['appserver','fabric','aether'])for(const width of [320,390,1
           return {chapter:article.dataset.publishedChapter,condition:el.dataset.sceneCase,actualEvidence,
             pageOverflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,
             panelOverflow:el.scrollWidth-el.clientWidth,stageOverflow:stage.scrollWidth-stage.clientWidth,
-            canvasWidth:canvas.width,cards,controls,alignment,widths,labels,continuity,hidden,history,motions,focus,readingFont,boundaryFont,labelOverlap,guideAfter,
+            canvasWidth:canvas.width,cards,controls,alignment,widths,labels,aetherColumns,continuity,hidden,history,motions,focus,readingFont,boundaryFont,labelOverlap,guideAfter,
             trailOverflow:trail.scrollWidth-trail.clientWidth,
             trailOrder:(!previous||box(previous).bottom<=index.top+1)&&(!next||box(next).bottom<=index.top+1),
             indexInset:Math.abs(index.left-bounds.left)+Math.abs(index.right-bounds.right),
@@ -156,6 +160,7 @@ for(const world of ['appserver','fabric','aether'])for(const width of [320,390,1
         expect.soft(record.boundaryFont,label+' 实验边界说明字号').toBeGreaterThanOrEqual(14);
         expect.soft(record.guideAfter,label+' 读数规则位于指标之后且无溢出').toBe(true);
         expect.soft(record.labelOverlap,label+' 同组外围说明不重叠').toBe(false);
+        if(world==='aether'){expect.soft(record.labels.length,label+' 六项图面文字与底部边界').toBe(7);expect.soft(record.aetherColumns,label+' 三列文字不越界').toEqual([true,true,true]);}
         for(const text of record.labels){
           expect.soft(text.size,label+' 外围说明字号').toBeGreaterThanOrEqual(14);
           expect.soft(text.screenSize,label+' 实际投影字号').toBeGreaterThanOrEqual(10);
