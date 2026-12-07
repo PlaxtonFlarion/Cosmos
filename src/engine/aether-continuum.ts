@@ -7,6 +7,9 @@ type State='idle'|'active'|'done';
 type Node=Readonly<{id:string;label:string;evidence:string;state:State;historicalFocus:boolean}>;
 export type AetherFilmName='Awakening'|'Sovereignty'|'Rebirth';
 export type AetherFrame=Readonly<{film:AetherFilmName;id:string;title:string;facts:string;note:string;event:string;nodes:readonly Node[]}>;
+export function isAetherFrame(frame:unknown):frame is AetherFrame{
+ return typeof frame==='object'&&frame!==null&&'film' in frame&&(frame.film==='Awakening'||frame.film==='Sovereignty'||frame.film==='Rebirth')&&'nodes' in frame;
+}
 const node=(id:string,label:string,evidence:string,state:State,historicalFocus:boolean):Node=>({id,label,evidence,state,historicalFocus});
 function frame(film:AetherFilmName,id:string,title:string,event:string,note:string,nodes:readonly Node[]):AetherFrame{
  return {film,id,title,event,note,nodes,facts:nodes.map(n=>n.label+' '+n.evidence).join(' · ')};
@@ -51,6 +54,6 @@ export function aetherFilm(kind:AetherChronologyKind){
   const focus=f.nodes.filter(n=>n.historicalFocus),x=focus.reduce((sum,n)=>sum+anchors[n.id][0],0)/focus.length;
   return [x/3.6,104/2.2,1+.035*(focus.length===1?1:0),focus.length===1?.85:.65];
  });
- const related=frames[0].nodes.map((n,j)=>frames.flatMap((f,i)=>i===0||f.nodes[j].historicalFocus||f.nodes[j].evidence!==frames[i-1].nodes[j].evidence?[i]:[]));
+ const related=frames[0].nodes.map((_,j)=>frames.flatMap((f,i)=>i===0||f.nodes[j].historicalFocus||f.nodes[j].evidence!==frames[i-1].nodes[j].evidence?[i]:[]));
  return {frames,anchors,cues,shots,related,changes:frames.map(f=>({label:f.event,detail:f.note,signals:[] as string[]})),nodes:frames.map(f=>f.nodes),bend:kind==='hybrid-topology'?-96:kind==='device-lease'?100:-124};
 }
