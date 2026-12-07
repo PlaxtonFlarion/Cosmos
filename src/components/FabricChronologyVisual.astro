@@ -1,0 +1,26 @@
+---
+import type {FabricFrame} from '../engine/fabric-continuum';
+interface Props {frame:FabricFrame;ordinal:number;total:number;anchors:Record<string,readonly [number,number]>}
+const {frame,ordinal,total,anchors}=Astro.props;
+const prefix='fabric-film-'+frame.id;
+const color='#bce2e6',dim='#567b8d';
+---
+<svg viewBox="0 0 360 220" width="100%" role="img" aria-label={frame.title+'；'+frame.facts} data-fabric-film-visual={frame.id}>
+ <defs><linearGradient id={prefix+'-metal'} x2="1" y2="1"><stop stop-color="#39606a"/><stop offset="1" stop-color="#112631"/></linearGradient></defs>
+ <rect x="12" y="12" width="336" height="190" rx="12" fill="#102735" stroke="#476676"/>
+ <g aria-hidden="true" fill="none" stroke={dim} stroke-opacity=".26"><path d="M22 58H338M22 104H338M22 150H338M52 22V192M137 22V192M222 22V192M307 22V192"/><path d="M24 104Q180 19 336 104Q180 189 24 104Z"/></g>
+ <g data-cinematic-world style="transform-box:view-box;transform-origin:var(--camera-x,50%) var(--camera-y,50%);transform:scale(var(--camera-scale,1))">
+  {frame.nodes.map((n,i)=>{
+   const [x,y]=anchors[n.id],active=n.state!=='idle',focus=n.historicalFocus;
+   return <g data-film-node={n.id} data-film-state={n.state}>
+    {i>0&&<path d={`M${anchors[frame.nodes[i-1].id][0]+27} 104H${x-27}`} stroke={active?color:dim} stroke-dasharray={active?undefined:'3 4'} fill="none"/>}
+    {focus&&<circle aria-hidden="true" cx={x} cy={y} r="32" fill="none" stroke={color} opacity=".65" stroke-dasharray="3 4"/>}
+    <path d={`M${x} ${y-27}l25 14v26l-25 14-25-14v-26Z M${x-25} ${y-13}l25 14 25-14M${x} ${y+1}v26`} fill={active?'url(#'+prefix+'-metal)':'#102331'} stroke={active?color:dim}/>
+    <text x={x} y="61" text-anchor="middle" font-size="13" fill={color}>{n.label}</text>
+    <text x={x} y="151" text-anchor="middle" font-size="12" fill={active?color:'#9cb6c3'}>{n.evidence}</text>
+   </g>;
+  })}
+ </g>
+ <g aria-hidden="true">{Array.from({length:total},(_,i)=><circle cx={24+312*i/(total-1)} cy="185" r={i===ordinal-1?4:2} fill={i===ordinal-1?color:dim}/>)}</g>
+ <text x="180" y="216" font-size="12" text-anchor="middle" fill={color}>历史快照 · 非实时运行</text>
+</svg>

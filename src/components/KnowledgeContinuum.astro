@@ -2,29 +2,30 @@
 import {directorTrack} from '../engine/knowledge-director';
 import {cinematicTrack} from '../engine/knowledge-cinematic';
 import ChronologyVisual from './ChronologyVisual.astro';
+import FabricChronologyVisual from './FabricChronologyVisual.astro';
+import {fabricFilm,isFabricChronology,type FabricChronologyKind} from '../engine/fabric-continuum';
 import {knowledgeChronologies,chronologyChange,chronologyFocus,type ChronologyKind} from '../engine/knowledge-continuum';
 import {spatialNodes,spatialAnchors,spatialEvidenceIndices} from '../engine/knowledge-spatial';
-interface Props {kind:ChronologyKind}
+interface Props {kind:ChronologyKind|FabricChronologyKind}
 const {kind}=Astro.props;
-const frames=knowledgeChronologies[kind];
+function appserverFilm(kind:ChronologyKind){
+ const frames=knowledgeChronologies[kind],changes=frames.map((frame,i)=>chronologyChange(frames[i-1],frame));
+ const history=frames.map((frame,i)=>({frame,focus:chronologyFocus(frame,changes[i])}));
+ const nodes=history.map(({frame,focus})=>spatialNodes(frame,focus));
+ const related=nodes[0].map(node=>spatialEvidenceIndices(history,node.id));
+ const cues=directorTrack(kind);
+ const shots=cinematicTrack(kind).map(({pose})=>[pose.x/3.6,pose.y/2.2,pose.scale/1.08,pose.light]);
+ const anchors=spatialAnchors(frames[0].projection.kind) as Record<string,readonly [number,number]>;
+ return {frames,changes,nodes,related,cues,shots,anchors,bend:{'durable-turn':-104,outbox:104,'effect-ledger':-152}[kind]};
+}
+const {frames,changes,nodes,related,cues,shots,anchors,bend}=isFabricChronology(kind)?fabricFilm(kind):appserverFilm(kind);
 const max=frames.length-1;
-const changes=frames.map((frame,i)=>chronologyChange(frames[i-1],frame));
-const history=frames.map((frame,i)=>({frame,focus:chronologyFocus(frame,changes[i])}));
-const nodes=history.map(({frame,focus})=>spatialNodes(frame,focus));
-const indices=new Map(nodes[0].map(node=>[node.id,spatialEvidenceIndices(history,node.id)]));
-// 每帧提前计算观察文本和关联事件摘要，客户端不再重复推导证据。
-const related=nodes[0].map(node=>indices.get(node.id)!);
 const initialEvidence='选择图面节点，观察当前历史帧的证据。';
-// 空选择使用索引 0；其余记录与原生按钮值一一对应。
 const evidence=nodes.map((items,i)=>[[initialEvidence,'',[]],...items.map((node,j)=>[
-  node.label+' · '+node.evidence,
-  '关联历史事件 '+related[j].length+' / '+frames.length+' · '+(related[j].includes(i)?'当前事件相关':'当前事件不在关联索引中'),
-  related[j],
+ node.label+' · '+node.evidence,
+ '关联历史事件 '+related[j].length+' / '+frames.length+' · '+(related[j].includes(i)?'当前事件相关':'当前事件不在关联索引中'),
+ related[j],
 ])]);
-const cues=directorTrack(kind);
-const shots=cinematicTrack(kind).map(({pose})=>[pose.x/3.6,pose.y/2.2,pose.scale/1.08,pose.light]);
-const anchors=spatialAnchors(frames[0].projection.kind);
-const bend={'durable-turn':-104,outbox:104,'effect-ledger':-152}[kind];
 const point=(t:number)=>56+bend*t*(1-t);
 ---
 <section id="phase-root" class="engineering-stage" data-knowledge-phase={kind} aria-labelledby={'phase-'+kind}>
@@ -47,7 +48,7 @@ const point=(t:number)=>56+bend*t*(1-t);
   <!-- 镜头与观察节点共享同一画幅，避免缩放后坐标错位。 -->
   <div data-phase-canvas style="position:relative;width:100%;max-width:720px;margin:auto;min-width:0">
   <div id="phase-frames" data-camera={JSON.stringify(shots)} data-director={JSON.stringify(cues)}>
-  {frames.map((frame,i)=><div data-spatial-evidence={JSON.stringify(evidence[i])} data-phase-frame={frame.id} data-phase-label={frame.title+' · '+frame.facts} hidden={i!==0}><ChronologyVisual frame={frame} change={changes[i]} ordinal={i+1} total={frames.length}/><div data-phase-reading style="border-top:1px solid var(--line);padding-top:16px;display:grid;gap:10px"><p class="eyebrow" style="margin:0">历史事件 {i+1} / {frames.length}</p><p style="margin:0;font-size:clamp(17px,2vw,21px)"><strong>{frame.title}</strong></p><p data-phase-facts style="margin:0">{frame.facts}</p><p style="margin:0;color:var(--muted);line-height:1.8">{frame.note}</p></div></div>)}
+  {frames.map((frame,i)=><div data-spatial-evidence={JSON.stringify(evidence[i])} data-phase-frame={frame.id} data-phase-label={frame.title+' · '+frame.facts} hidden={i!==0}>{'projection' in frame?<ChronologyVisual frame={frame} change={changes[i]} ordinal={i+1} total={frames.length}/>:<FabricChronologyVisual frame={frame} ordinal={i+1} total={frames.length} anchors={anchors}/>}<div data-phase-reading style="border-top:1px solid var(--line);padding-top:16px;display:grid;gap:10px"><p class="eyebrow" style="margin:0">历史事件 {i+1} / {frames.length}</p><p style="margin:0;font-size:clamp(17px,2vw,21px)"><strong>{frame.title}</strong></p><p data-phase-facts style="margin:0">{frame.facts}</p><p style="margin:0;color:var(--muted);line-height:1.8">{frame.note}</p></div></div>)}
     </div>
     <div id="spatial-nodes" data-spatial-controls hidden style="position:absolute;inset:0 0 auto;aspect-ratio:360/220;pointer-events:none;transform-origin:var(--camera-x,50%) var(--camera-y,50%);transform:scale(var(--camera-scale,1))" role="group" aria-label="选择空间观察节点">
       {nodes[0].map((node,j)=>{const [x,y]=anchors[node.id]!;return <button type="button" data-spatial-node={node.id} name="observe" value={j+1} aria-label={node.label} aria-pressed="false" aria-controls="spatial-panel" title={node.label} style={`position:absolute;left:${x/360*100}%;top:${y/220*100}%;transform:translate(-50%,-50%);width:48px;height:48px;padding:0;min-width:48px;min-height:48px;pointer-events:auto;border-radius:50%;border:1px dashed #718cab;background:transparent;color:inherit;cursor:pointer`}/>;})}
