@@ -16,15 +16,15 @@ export function discovery(first:number,second:number,state:'complete'|'timeout'|
 }
 function topologyCase(id:string,choice:string,c:boolean,i:boolean,r:number):AetherEvidence{
  const t=topology(c,i,r);
- return {id,choice,result:t.candidates?'存在控制候选':t.inventory?'清单已提交 · 未就绪':t.online?'连接已建立 · 等待清单':'节点未连接',note:'连接与清单就绪分别观察；控制候选仍需权限与实际租约。各切面为独立合成快照。',labels:['已连接节点','有效清单','控制候选'],values:[String(t.online),String(t.inventory),String(t.candidates)],nodes:['中心','节点','设备'],states:[true,!!t.online,!!t.candidates]};
+ return {id,choice,result:t.candidates?'存在控制候选':t.inventory?'清单已提交 · 未就绪':t.online?'连接已建立 · 等待清单':'节点未连接',note:'连接与清单就绪分别观察；控制候选仍需权限与实际租约。各切面为独立合成快照。',labels:['已连接节点','有效清单','控制候选'],values:[String(t.online),String(t.inventory),String(t.candidates)],nodes:['已连接节点','有效清单','控制候选'],states:[!!t.online,!!t.inventory,!!t.candidates]};
 }
 function identityCase(id:string,choice:string,saved:boolean,same:boolean,receipt:'complete'|'partial'|'mismatch'):AetherEvidence{
  const d=identity(saved,same,receipt),ok=d==='reuse'||d==='commit';
- return {id,choice,result:{reuse:'复用已保存身份',reject:'拒绝跨中心复用',commit:'提交候选身份',pending:'候选未提交'}[d],note:'已保存身份绑定中心；首次注册必须取得完整且匹配的回执并成功保存。候选不是已提交身份。',labels:['原本地身份','注册候选','本次有效身份'],values:[saved?'N1':'无',saved?'无':'N2',d==='reuse'?'N1':d==='commit'?'N2':'无'],nodes:['原身份','候选','有效身份'],states:[saved,!saved,ok]};
+ return {id,choice,result:{reuse:'复用已保存身份',reject:'拒绝跨中心复用',commit:'提交候选身份',pending:'候选未提交'}[d],note:'已保存身份绑定中心；首次注册必须取得完整且匹配的回执并成功保存。候选不是已提交身份。',labels:['原本地身份','注册候选','本次有效身份'],values:[saved?'N1':'无',saved?'无':'N2',d==='reuse'?'N1':d==='commit'?'N2':'无'],nodes:['原本地身份','注册候选','本次有效身份'],states:[saved,!saved,ok]};
 }
 function discoveryCase(id:string,choice:string,a:number,b:number,state:'complete'|'timeout'|'busy'):AetherEvidence{
  const d=discovery(a,b,state);
- return {id,choice,result:d.overflow?'整轮清单超限':state==='complete'?'本轮结果可发布':'部分结果可发布',note:'只合并本轮有效结果；超时或前轮在途的驱动不贡献本轮清单，仍可能运行。超限时整轮不发布。',labels:['驱动 A 结果','可发布设备','仍在途驱动'],values:[String(a),String(d.published),String(d.inflight)],nodes:['驱动 A','驱动 B','本轮清单'],states:[true,state==='complete',!d.overflow]};
+ return {id,choice,result:d.overflow?'整轮清单超限':state==='complete'?'本轮结果可发布':'部分结果可发布',note:'只合并本轮有效结果；超时或前轮在途的驱动不贡献本轮清单，仍可能运行。超限时整轮不发布。',labels:['驱动 A 结果','可发布设备','仍在途驱动'],values:[String(a),String(d.published),String(d.inflight)],nodes:['驱动 A 结果','可发布设备','仍在途驱动'],states:[a>0,d.published>0,d.inflight>0]};
 }
 export const aetherConstellation={
  'hybrid-topology':[topologyCase('offline','节点断线',false,false,0),topologyCase('connected','已连接',true,false,0),topologyCase('inventory','清单提交',true,true,0),topologyCase('ready','设备就绪',true,true,3)],
