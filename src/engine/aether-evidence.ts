@@ -7,7 +7,7 @@ export function timelineEvent(recording:boolean,count:number,started:number,at:n
  return {accepted,total,recent:Math.min(total,30),offset:accepted?at-started:null};
 }
 export function evidenceText(value:string){
- const encoder=new TextEncoder(),decoder=new TextDecoder();
+ const encoder=new TextEncoder(),decoder=new TextDecoder('utf-8',{ignoreBOM:true});
  const raw=encoder.encode(value);
  if(raw.length<=4096)return {text:decoder.decode(raw),bytes:raw.length,truncated:false};
  let end=4096;

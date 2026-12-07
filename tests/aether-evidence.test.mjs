@@ -15,6 +15,7 @@ test('UTF-8 边界与引用仅格式验证',()=>{
   const value='a'.repeat(prefix)+char,d=evidenceText(value);
   assert.equal(Buffer.byteLength(d.text),d.bytes);assert.ok(d.bytes<=4096);assert.equal(d.truncated,Buffer.byteLength(value)>4096);assert.ok(value.startsWith(d.text));assert.ok(!d.text.includes('�'));
  }
+ assert.deepEqual(evidenceText('\uFEFF光'),{text:'\uFEFF光',bytes:6,truncated:false});
  for(const id of ['','a'.repeat(32),'A'.repeat(32),'a'.repeat(31),'a'.repeat(32)+'\n','bad']){const valid=id===''||id.length===32&&/^[a-f0-9]+$/.test(id);assert.deepEqual(projectReference(id),{id:valid?id:'',invalid:!valid});}
 });
 test('仅明确预留允许派发，模糊终态写入不改写',()=>{
