@@ -8,6 +8,7 @@ test('首页可阅读、无横向溢出，并能通过链接切换宇宙尺度',
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
+  await expect(page).toHaveTitle('Cosmos · 尺度之外');
   await expect(page.getByRole('heading', { name: 'HORIZON', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Cosmos 首页', exact: true })).toBeVisible();
   await expect(page.locator('.horizon-emblem')).toBeVisible();
