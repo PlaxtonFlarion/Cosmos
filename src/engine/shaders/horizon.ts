@@ -29,8 +29,12 @@ float fbm(vec2 p,float footprint){
 // 空间化渐显以局部相位错开细节，不采用全屏硬遮罩或闪烁式循环。
 float reveal(float start,float end,float delay){return smoothstep(start+delay,end+delay,uReveal);}
 // 星核按实际像素足迹过滤，降低低分辨率下的闪烁与锯齿。
-float stars(vec2 p,float scale,float twinkle){
-  vec2 q=p*scale,cell=floor(q),pos=.15+.7*vec2(hash(cell+1.),hash(cell+17.));
+float stars(vec2 p,float scale,float twinkle,float speed){
+  // 固定机位延时：逆向采样使星野向右上方连续迁移，无旋转中心。
+  // 整格周期只约束随机种子及长时坐标精度，跨周期保持相同星位与亮度。
+  vec2 travel=mod(uTime*scale*speed*vec2(1.,.28),2048.);
+  vec2 q=p*scale-travel,cell=mod(floor(q),2048.);
+  vec2 pos=.15+.7*vec2(hash(cell+1.),hash(cell+17.));
   float d=length(fract(q)-pos),h=hash(cell+31.),r=.035+.045*h;
   float aa=max(.004,length(fwidth(q))*.5);
   // 闪烁相位绑定星体所属单元，而不是屏幕像素；复用已有随机值。
@@ -247,7 +251,9 @@ void main(){
   vec2 ref=vec2((x-.5)*1.6,uv.y*uSize.y/(900.*cover)-.5);
   // 逆向采样实现与信标同向的视觉位移；参考画布缩放不改变物理视差。
   vec2 viewShift=uLook*uSize.y/(900.*cover);
-  vec2 q=ref-vec2(.28,.233)-viewShift*.014+bend*.32;
+  // 星云保持斜向构图，缓慢舒展而非随星野无限移出画面。
+  vec2 cloudDrift=vec2(.055*sin(uTime*.012),.035*sin(uTime*.017));
+  vec2 q=ref-vec2(.28,.233)-viewShift*.014-cloudDrift+bend*.32;
   vec2 lane=vec2(.92*q.x+.39*q.y,-.39*q.x+.92*q.y);
   // 保留两次 FBM 采样，以宽光晕、细尘带和暗隙塑造层次。
   // 低频密度改变高频采样坐标，形成内部剪切、褶皱与层间呼吸，而非整片平移。
@@ -279,11 +285,10 @@ void main(){
   float breath=.96+.04*sin(uTime*.13+lane.x*2.5+haze*4.);
   vec3 cloudLight=envelope*(cloudTint*broad*mix(.22,1.,cloudArrival)+filamentTint*core*cavity*filamentArrival*breath);
   cloudLight+=safe*envelope*filamentArrival*vec3(.18,.16,.19)*filament*(.12+.24*detail)*(1.+.45*response);
-  // 星野基底固定，视差与周期性漂移按深度递增；地平线不跟随观察输入。
-  vec2 drift=vec2(sin(uTime*.025),cos(uTime*.019)-1.);
-  float farStars=stars(ref+vec2(3.,5.)-viewShift*.006+bend,154.,0.);
-  float midStars=stars(ref-viewShift*.018+drift*.006+bend*.48,78.,0.);
-  float nearStars=stars(ref+vec2(7.,9.)-viewShift*.036+drift*.014+bend*.12,39.,.06);
+  // 三层星野始终同向流逝，速度按深度递增；观察视差与时间迁移独立叠加。
+  float farStars=stars(ref+vec2(3.,5.)-viewShift*.006+bend,154.,0.,.0032);
+  float midStars=stars(ref-viewShift*.018+bend*.48,78.,0.,.0046);
+  float nearStars=stars(ref+vec2(7.,9.)-viewShift*.036+bend*.12,39.,.06,.0064);
   float extinction=smoothstep(.035,.29,height);
   float delay=.38*clamp(uv.x+.3*(1.-uv.y),0.,1.);
   float farArrival=mix(.35,1.,reveal(0.,1.5,delay));

@@ -61,3 +61,21 @@ test('正文光量压缩保留暗部、色度和外围，并保持亮度单调',
     }
   }
 });
+
+test('天穹流年三层同向迁移，整格周期不重置随机星位',()=>{
+  const mod=(v,n)=>((v%n)+n)%n;
+  const layers=[[154,.0032],[78,.0046],[39,.0064]];
+  for(const [scale,speed] of layers){
+    for(const axis of [1,.28]){
+      const rate=scale*speed*axis,period=2048/rate;
+      for(const p of [-3,-.7,.13,1.1,7]){
+        for(const t of [0,.25,1,5,10,180,3600,86400]){
+          const q=p*scale-mod(t*rate,2048),next=p*scale-mod((t+period)*rate,2048);
+          assert.ok(Math.abs(mod(q-next+1024,2048)-1024)<1e-8);
+          assert.ok(Math.abs(mod((q-(p*scale-mod((t+.01)*rate,2048)))+1024,2048)-1024-rate*.01)<1e-8);
+        }
+      }
+    }
+  }
+  assert.ok(layers[0][1]<layers[1][1]&&layers[1][1]<layers[2][1]);
+});
