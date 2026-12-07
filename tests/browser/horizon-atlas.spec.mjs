@@ -13,7 +13,7 @@ test.describe('地平线与星图的原生双向探索', () => {
     await expect(page.getByRole('navigation', { name: '星域导航' }).locator('a[data-atlas-node]')).toHaveCount(6);
     await expect(page.locator('[data-horizon-mark]')).toHaveCount(1);
     await page.getByRole('link', { name: '← 返回地平线' }).click();
-    await expect(page.getByRole('heading', { name: 'HORIZON', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'COSMOS', exact: true, level: 1 })).toBeVisible();
   });
 });
 
@@ -40,6 +40,6 @@ test('正常动效偏好下可连续往返地平线与星图', async ({ page }) 
     await expect(page).toHaveURL(/\/atlas\/$/);
     await page.getByRole('link', { name: '← 返回地平线' }).click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole('heading', { name: 'HORIZON', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'COSMOS', exact: true, level: 1 })).toBeVisible();
   }
 });

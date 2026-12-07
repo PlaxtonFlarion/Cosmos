@@ -66,7 +66,7 @@ test('Shader 编译失败时隐藏画布并保留可阅读的静态内容', asyn
   await page.goto('/');
   await failed;
   await expect(page.locator('#horizon-sky')).toBeHidden();
-  await expect(page.getByRole('heading', { name: 'HORIZON', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'COSMOS', exact: true, level: 1 })).toBeVisible();
   await expect(page.locator('a.action[href="/macrocosm/"]')).toBeVisible();
 });
 
@@ -185,7 +185,7 @@ test('Horizon 观察输入只改变光学视角，首屏和下方结构保持稳
   });
   await page.goto('/');
   await expect(page.locator('#horizon-sky')).toBeVisible();
-  const layout=()=>page.locator('.hero-copy, .hero-note, .hero + *').evaluateAll(nodes=>nodes.map(n=>{
+  const layout=()=>page.locator('.hero-copy, .horizon-identity, .hero-note, .hero + *').evaluateAll(nodes=>nodes.map(n=>{
     const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height];
   }));
   const before=await layout();

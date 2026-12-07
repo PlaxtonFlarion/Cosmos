@@ -46,9 +46,10 @@ test('首页可阅读、无横向溢出，并能通过链接切换宇宙尺度',
   expect(iconPixels.height).toBeGreaterThanOrEqual(14);
   expect(iconPixels.center).toBeLessThan(32);
   expect(iconPixels.corners).toEqual([0, 0, 0, 0]);
-  await expect(page.getByRole('heading', { name: 'HORIZON', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'COSMOS', exact: true, level: 1 })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Cosmos 首页', exact: true })).toBeVisible();
   await expect(page.locator('.horizon-emblem')).toBeVisible();
+  await expect(page.locator('.horizon-identity')).toHaveText('HORIZON');
   await expect(page.getByRole('heading', { name: '站在地平线，仰望星空' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   await page.locator('a.action[href="/macrocosm/"]').click();
@@ -180,7 +181,7 @@ test.describe('Horizon 静态艺术降级', () => {
     // 限制原始素材体积，避免静态首屏背景膨胀。
     expect((await response.body()).length).toBeLessThanOrEqual(8 * 1024);
     await expect(page.locator('.hero')).toHaveCSS('background-image', /horizon\.svg/);
-    await expect(page.getByRole('heading', { name: 'HORIZON', exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('heading', { name: 'COSMOS', exact: true, level: 1 })).toBeInViewport({ ratio: 1 });
     await expect(page.locator('.horizon-emblem')).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('link', { name: 'Cosmos 首页', exact: true })).toBeVisible();
     await expect(page.locator('#horizon-sky')).toBeHidden();

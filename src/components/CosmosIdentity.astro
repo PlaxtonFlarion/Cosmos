@@ -1,0 +1,19 @@
+---
+/* 首屏主品牌与地平线内的序章标识各自独立布局。 */
+---
+<div class="cosmos-identity">
+  <p class="eyebrow cosmos-prologue">PROLOGUE · 序章</p>
+  <h1 id="hero-title">COSMOS</h1>
+  <p class="cosmos-signature">Beyond the Scale · 尺度之外</p>
+</div>
+<style>
+  .cosmos-identity { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; color: #f0f3fa; }
+  .cosmos-prologue { margin: 0 0 4px; color: #d0d9e8; letter-spacing: .24em; }
+  .cosmos-identity h1 { font-size: clamp(46px, 10.5vw, 148px); font-weight: 300; letter-spacing: .12em; line-height: 1.05; margin: 0 -.12em 0 0; }
+  .cosmos-signature { margin: 3px 0 0; color: #d4dce9; font-size: clamp(12px, 1.3vw, 15px); letter-spacing: .11em; }
+  @media (max-width: 450px) {
+    .cosmos-identity { gap: 5px; }
+    .cosmos-identity h1 { font-size: clamp(36px, 12vw, 52px); letter-spacing: .09em; margin-right: -.09em; }
+    .cosmos-prologue { letter-spacing: .16em; }
+  }
+</style>
