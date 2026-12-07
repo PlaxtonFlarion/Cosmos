@@ -312,7 +312,9 @@ void main(){
   float farArrival=mix(.35,1.,reveal(0.,1.5,delay));
   float midArrival=reveal(.25,2.5,delay);
   float nearArrival=reveal(.75,3.4,delay);
-  vec3 starLight=extinction*(vec3(.45,.60,.86)*farStars*.35*farArrival+vec3(.66,.79,1.)*midStars*.48*midArrival+vec3(1.,.88,.72)*nearStars*.68*nearArrival);
+  // 同一星云密度场遮蔽后方星辰，中景保留部分透光，近景不受遮蔽。
+  float veil=1.-.42*envelope*cloudArrival*clamp(broad+core+.3*gap,0.,1.);
+  vec3 starLight=extinction*(vec3(.45,.60,.86)*farStars*.35*farArrival*veil+vec3(.66,.79,1.)*midStars*.48*midArrival*mix(1.,veil,.45)+vec3(1.,.88,.72)*nearStars*.68*nearArrival);
   color+=quietRadiance(cloudLight+starLight,1.-safe);
   // 居中正文保持低对比背景；星域集中在天穹外围，不新增 DOM 标记。
   vec3 atlas=beacon(uv,vec2(.10,.66),vec3(.72,.84,1.),.2,aspect,0)

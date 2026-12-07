@@ -173,3 +173,18 @@ test('平滑星核径向积分守恒，像素足迹变化不再额外削弱光�
     }
   }
 });
+
+test('星云透射保持前后层次、渐显边界及色度',()=>{
+  for(let i=0;i<=100;i++)for(let j=0;j<=100;j++){
+    const density=i/100,envelope=j/100;
+    for(const arrival of [0,.25,.5,.75,1]){
+      const far=1-.42*envelope*arrival*density,mid=1-.45*(1-far),near=1;
+      assert.ok(far>=.58-1e-12&&far<=mid&&mid<=near);
+      if(density===0||envelope===0||arrival===0)assert.equal(far,1);
+      const next=1-.42*envelope*arrival*Math.min(1,density+.01);
+      assert.ok(next<=far+1e-12&&far-next<=.0042+1e-12);
+      const rgb=[.45,.60,.86].map(v=>v*far);
+      assert.ok(Math.abs(rgb[0]*.86-rgb[2]*.45)<1e-12);
+    }
+  }
+});

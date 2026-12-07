@@ -66,6 +66,10 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
       const starSource=delivered.replace('gl_FragColor=vec4(opticalShoulder(color),1.);','gl_FragColor=vec4(starLight,1.);');
       if(starSource===delivered)throw Error('缺少星光层对照入口');
       const starProgram=link(vertex,compile(gl.FRAGMENT_SHADER,starSource));
+      // 只绕过星云透射，保留同一时相、像素足迹与三层星位。
+      const clearStarSource=starSource.replace(/float veil=[^;]+;/,'float veil=1.;');
+      if(clearStarSource===starSource)throw Error('缺少星云透射对照入口');
+      const clearStarProgram=link(vertex,compile(gl.FRAGMENT_SHADER,clearStarSource));
       // 保留桌面、手机两种比例，采样使用较小绘制缓冲区，避免软件 WebGL 压垮 CI。
       const wide=innerWidth>innerHeight;
       const [w,h]=wide?[240,150]:[120,260];
@@ -199,6 +203,16 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
       const recovered=starFrame(1,1);
       let roundtrip=0;
       for(let i=0;i<baseline.pixels.length;i++)if(baseline.pixels[i]!==recovered.pixels[i])roundtrip++;
+      const clearStars=draw(clearStarProgram,{...fixed,time:15},baseline.width,baseline.height);
+      let veilPixels=0,veilIncrease=0,veilGround=0;
+      for(let i=0;i<clearStars.length;i+=4){
+        const diff=[0,1,2].map(k=>baseline.pixels[i+k]-clearStars[i+k]);
+        if(diff.every(v=>v===0))continue;
+        const y=(Math.floor(i/4/baseline.width)+.5)/baseline.height;
+        if(y<=.04)veilGround++;
+        if(diff.some(v=>v<0))veilPixels++;
+        if(diff.some(v=>v>1))veilIncrease++;
+      }
       // 保存较高分辨率的固定机位连续相位，复用现有 CI 截图归档规则。
       canvas.width=w*2;canvas.height=h*2;
       gl.viewport(0,0,w*2,h*2);
@@ -207,7 +221,7 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
         return {time,png:canvas.toDataURL('image/png')};
       });
       gl.deleteVertexArray(vao);
-      return {parity:result,sequence,frames,adaptive,roundtrip};
+      return {parity:result,sequence,frames,adaptive,roundtrip,veilPixels,veilIncrease,veilGround};
     }finally{
       for(const p of programs)gl.deleteProgram(p);
       for(const s of shaders)gl.deleteShader(s);
@@ -225,12 +239,15 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
     for(const count of phase.tiles)expect(count,JSON.stringify(phase)).toBeGreaterThan(0);
   }
   expect(evidence.roundtrip).toBe(0);
+  expect(evidence.veilPixels).toBeGreaterThan(0);
+  expect(evidence.veilIncrease).toBe(0);
+  expect(evidence.veilGround).toBe(0);
   for(const sample of evidence.adaptive){
     expect(sample.mean,JSON.stringify(sample)).toBeGreaterThan(0);
     expect(sample.ratio,JSON.stringify(sample)).toBeGreaterThan(.65);
     expect(sample.ratio,JSON.stringify(sample)).toBeLessThan(1.35);
   }
-  await info.attach('horizon-adaptive-radiance',{body:JSON.stringify({samples:evidence.adaptive,roundtrip:evidence.roundtrip},null,2),contentType:'application/json'});
+  await info.attach('horizon-adaptive-radiance',{body:JSON.stringify({samples:evidence.adaptive,roundtrip:evidence.roundtrip,veilPixels:evidence.veilPixels,veilIncrease:evidence.veilIncrease,veilGround:evidence.veilGround},null,2),contentType:'application/json'});
   for(const frame of evidence.frames){
     expect(frame.png.startsWith('data:image/png;base64,')).toBe(true);
     const path=info.outputPath('horizon-time-'+frame.time+'s-sculpture.png');
