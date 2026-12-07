@@ -18,7 +18,7 @@ test('计费字节与等待槽，独立 JPEG 替换',()=>{
  assert.equal(queueOffer(8192,16,512).accepted,false);
  assert.deepEqual(queueOffer(queueLimit-1024,1,512),{accepted:true,bytes:queueLimit,slots:2});
  assert.equal(queueOffer(queueLimit-1024,1,513).accepted,false);
- assert.deepEqual(queueOffer(2048,16,1024,1024),{accepted:true,bytes:2560,slots:16});
+ assert.deepEqual(queueOffer(16384,16,1024,1024),{accepted:true,bytes:16896,slots:16});
  assert.throws(()=>queueOffer(0,0,0,1),RangeError);
 });
 test('带宽阈值严格比较且持续与冷却均满足才调整',()=>{

@@ -11,7 +11,7 @@ export function initialMedia(webrtc:boolean,rtc:boolean,jpeg:boolean,decoder:boo
 export function rtcFallback(decoder:boolean){return decoder?'WebCodecs':'MSE';}
 export const queueLimit=16*1024*1024;
 export function queueOffer(queued:number,slots:number,payload:number,previousJPEG=0){
- if(![queued,slots,payload,previousJPEG].every(n=>Number.isSafeInteger(n)&&n>=0)||slots>16||queued>queueLimit||previousJPEG>queued||previousJPEG>0&&slots===0)throw new RangeError('无效合成订阅');
+ if(![queued,slots,payload,previousJPEG].every(n=>Number.isSafeInteger(n)&&n>=0)||slots>16||queued>queueLimit||previousJPEG>queued||queued<slots*512||previousJPEG>0&&(slots===0||previousJPEG<513||queued-previousJPEG<(slots-1)*512))throw new RangeError('无效合成订阅');
  const next=queued-previousJPEG+payload+512;
  if(next>queueLimit||(!previousJPEG&&slots===16))return {accepted:false,bytes:queued,slots};
  return {accepted:true,bytes:next,slots:slots+(previousJPEG?0:1)};
@@ -47,5 +47,5 @@ function adapt(id:string,choice:string,current:Quality,bitrate:number,held:numbe
 export const aetherSignal={
  encoding:[encoding('delta-first','首帧为增量帧',true,false,0),encoding('key-first','关键帧到达',true,true,0),encoding('delta-next','已同步增量帧',false,false,2),encoding('depth-limit','队列恰好 12',false,false,12),encoding('backlog','队列超过 12',false,false,13)],
  streaming:[stream('rtc','WebRTC 优先','未建立',initialMedia(true,true,false,true),'支持 RTC'),stream('jpeg','独立 JPEG 模式','未建立',initialMedia(false,false,true,true),'JPEG 能力'),stream('decoder','浏览器解码','未建立',initialMedia(true,false,false,true),'支持解码'),stream('mse','无 WebCodecs','未建立',initialMedia(false,false,false,false),'无解码器'),stream('rtc-fail','RTC 失败转发','WebRTC',rtcFallback(true),'RTC 失败'),stream('rtc-mse','RTC 失败且无解码器','WebRTC',rtcFallback(false),'RTC 失败')],
- congestion:[queue('slots','包数已满',8192,16,512),queue('bytes','字节恰好达上限',queueLimit-1024,1,512),queue('overflow','字节超限 1 B',queueLimit-1024,1,513),queue('replace','独立 JPEG 替换',2048,16,1024,1024),adapt('down-wait','降档持续不足','standard',2000000,2,5),adapt('down','降档双门限满足','standard',2000000,3,5),adapt('up-cool','升档冷却不足','balanced',4000000,20,29),adapt('up','升档双门限满足','balanced',4000000,20,30)],
+ congestion:[queue('slots','包数已满',8192,16,512),queue('bytes','字节恰好达上限',queueLimit-1024,1,512),queue('overflow','字节超限 1 B',queueLimit-1024,1,513),queue('replace','独立 JPEG 替换',16384,16,1024,1024),adapt('down-wait','降档持续不足','standard',2000000,2,5),adapt('down','降档双门限满足','standard',2000000,3,5),adapt('up-cool','升档冷却不足','balanced',4000000,20,29),adapt('up','升档双门限满足','balanced',4000000,20,30)],
 } as const satisfies Record<string,readonly AetherEvidence[]>;
