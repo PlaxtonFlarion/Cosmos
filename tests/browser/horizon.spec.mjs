@@ -278,7 +278,8 @@ test('Horizon 引力折射仅改变主星局部像素，地平线与正文背景
       if(!loc)return original.apply(this,args);
       const previous=this.getUniform(program,loc);
       // 同一帧只改变折射强度，其他时钟、视差、画质和渐显完全相同。
-      const samples=[{x:.39,y:.89},{x:.5,y:.45},{x:.5,y:.04}].map(({x,y})=>{
+      const k=Math.max(0,Math.min(1,(w/h-.55)/.65)),compact=1-k*k*(3-2*k);
+      const samples=[{x:.5+(.39-.5)*(1-.12*compact),y:.9+(.89-.9)*(1-.09*compact)},{x:.5,y:.45},{x:.5,y:.04}].map(({x,y})=>{
         const size=Math.max(12,Math.floor(Math.min(w,h)*.12));
         return {x:Math.max(0,Math.min(w-size,Math.floor(x*w-size/2))),
           y:Math.max(0,Math.min(h-size,Math.floor(y*h-size/2))),size};
@@ -314,7 +315,10 @@ test('Horizon 六星域印记具有独立局部像素证据并保留正文与地
       if(!loc)return original.apply(this,args);
       const previous=this.getUniform(program,loc);
       const size=Math.max(10,Math.floor(Math.min(w,h)*.10));
-      const samples=[[.10,.66],[.22,.80],[.39,.89],[.63,.86],[.79,.76],[.91,.63],[.5,.45],[.5,.04]].map(([x,y])=>({
+      const k=Math.max(0,Math.min(1,(w/h-.55)/.65)),compact=1-k*k*(3-2*k);
+      const anchors=[[.10,.66],[.22,.80],[.39,.89],[.63,.86],[.79,.76],[.91,.63]]
+        .map(([x,y])=>[.5+(x-.5)*(1-.12*compact),.9+(y-.9)*(1-.09*compact)]);
+      const samples=[...anchors,[.5,.45],[.5,.04]].map(([x,y])=>({
         x:Math.max(0,Math.min(w-size,Math.floor(x*w-size/2))),
         y:Math.max(0,Math.min(h-size,Math.floor(y*h-size/2)))
       }));

@@ -30,22 +30,24 @@ float stars(vec2 p,float scale,float twinkle){
 // 光路与星核共用同一位置函数，观察视差不会造成端点脱离。
 // 观察方向以屏幕高度为物理单位；信标与天球弧使用相同的屏幕坐标位移。
 vec2 beaconLook(){return uLook*vec2(uSize.y/uSize.x,1.)*.006;}
+// 窄屏将天球构图围绕天顶中心收束；所有星核、光路和折射锚点共享此变换。
+vec2 atlasScale(){return 1.-vec2(.12,.09)*(1.-smoothstep(.55,1.2,uSize.x/uSize.y));}
+float beaconScale(float aspect){return min(1.,aspect/.78);}
 vec2 beaconPosition(vec2 at,float phase){
+  at=vec2(.5,.9)+(at-vec2(.5,.9))*atlasScale();
   return at+vec2(.006*sin(uTime*.06+phase),.004*cos(uTime*.08+phase))+beaconLook();
 }
 // 六个星域共享星核坐标与曝光，仅在局部叠加不同的艺术光学印记。
 float signatureLine(float distance,float aa){
   return 1.-smoothstep(aa*.35,aa*1.5,abs(distance));
 }
-vec3 stellarSignature(vec2 p,vec3 tint,int identity,float aa,float aspect,float phase){
-  // 窄屏按物理宽度收敛附加造型，避免相邻信标的印记重叠。
-  float scale=min(1.,aspect/.78);
-  vec2 q=p/scale;
+vec3 stellarSignature(vec2 q,vec3 tint,int identity,float aa,float phase){
+  // 星核、衍射与印记共用物理尺寸，避免窄屏光晕独立膨胀。
   float r=length(q);
   float envelope=1.-smoothstep(.027,.046,r);
   float detail=smoothstep(.45,.95,uDetail);
   if(envelope<=0.||uSignature<=0.)return vec3(0.);
-  float pixel=max(aa/scale,.00055);
+  float pixel=max(aa,.00055);
   float t=uTime;
   vec3 light=vec3(0.);
   if(identity==0){
@@ -92,8 +94,9 @@ vec3 stellarSignature(vec2 p,vec3 tint,int identity,float aa,float aspect,float 
 }
 vec3 beacon(vec2 uv,vec2 at,vec3 tint,float phase,float aspect,int identity){
   at=beaconPosition(at,phase);
-  vec2 p=(uv-at)*vec2(aspect,1.);
-  float d=length(p),aa=1./uSize.y;
+  float scale=beaconScale(aspect);
+  vec2 p=(uv-at)*vec2(aspect,1.)/scale;
+  float d=length(p),aa=1./(uSize.y*scale);
   float nucleus=1.-smoothstep(.0015,.0035+aa,d);
   float halo=exp(-d*d*6500.);
   float breath=.86+.14*sin(uTime*.36+phase);
@@ -110,7 +113,7 @@ vec3 beacon(vec2 uv,vec2 at,vec3 tint,float phase,float aspect,int identity){
     float spike=exp(-ray.y/width-ray.x*105.)+exp(-ray.x/width-ray.y*155.);
     light+=detail*coreArrival*breath*spike*mix(tint,vec3(.83,.91,1.),.4)*.085;
   }
-  return light+stellarSignature(p,tint,identity,aa,aspect,phase);
+  return light+stellarSignature(p,tint,identity,aa,phase);
 }
 // 在物理比例坐标中绘制纤细光路，生长前缘柔化，端点不会延伸至星核之外。
 float traceSegment(vec2 uv,vec2 a,vec2 b,float progress,float aspect){
@@ -205,9 +208,10 @@ void main(){
   float safe=1.-.88*exp(-dot(shield,shield));
   float detail=smoothstep(.45,.95,uDetail);
   // 与金色主星共享观察坐标；使用等比例物理坐标避免宽屏与窄屏扭曲。
-  vec2 lensDelta=(uv-beaconPosition(vec2(.39,.89),2.2))*vec2(aspect,1.);
+  float opticalScale=beaconScale(aspect);
+  vec2 lensDelta=(uv-beaconPosition(vec2(.39,.89),2.2))*vec2(aspect,1.)/opticalScale;
   float lensStrength=uLens*reveal(1.2,4.8,0.)*(.65+.35*detail)*safe;
-  vec2 bend=gravityBend(lensDelta,lensStrength)*uSize.y/(900.*cover);
+  vec2 bend=gravityBend(lensDelta,lensStrength)*opticalScale*uSize.y/(900.*cover);
   vec3 night=vec3(.025,.04,.075);
   vec3 dusk=vec3(.20,.23,.33);
   vec3 color=mix(dusk,night,smoothstep(0.,.65,height));
@@ -270,12 +274,12 @@ void main(){
     +beacon(uv,vec2(.91,.63),vec3(.76,.87,1.),5.5,aspect,5);
   // 两条稀薄的天球弧线仅在上方天幕可见，避免穿越文字主体。
   float ax=uv.x-.5;
-  vec2 arcLook=beaconLook();
-  float arcX=ax-arcLook.x;
-  float arcY=.9-.95*arcX*arcX+arcLook.y;
+  vec2 arcLook=beaconLook(),frameScale=atlasScale();
+  float arcX=(ax-arcLook.x)/frameScale.x;
+  float arcY=.9-.95*arcX*arcX*frameScale.y+arcLook.y;
   float lineAA=1.25/uSize.y;
   float arc=1.-smoothstep(0.,lineAA,abs(uv.y-arcY));
-  float echo=1.-smoothstep(0.,lineAA,abs(uv.y-arcY-.037));
+  float echo=1.-smoothstep(0.,lineAA,abs(uv.y-arcY-.037*frameScale.y));
   // 主弧从天顶向两翼展开，回声弧稍后显影；完成后仅有低幅亮度变化。
   float arcDelay=abs(arcX)*1.2;
   float arcArrival=reveal(1.5,3.65,arcDelay);
