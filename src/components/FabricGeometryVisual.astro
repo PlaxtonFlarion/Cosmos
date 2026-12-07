@@ -1,4 +1,5 @@
 ---
+import FabricVisualFrame from './FabricVisualFrame.astro';
 import {cosine,type GeometryCase} from '../engine/fabric-geometry';
 interface Props {kind:string;trial:GeometryCase}
 const {kind,trial:t}=Astro.props;
@@ -7,6 +8,7 @@ const px=(v:readonly number[])=>180+v[0]*25;
 const py=(v:readonly number[])=>112-v[1]*25;
 const light='#c2e8e9',blue='#7fa9c8',muted='#567b8d',amber='#eac09a';
 const prefix='fabric-'+kind+'-'+t.id;
+const surface=(name:'active'|'idle'|'signal'|'facet')=>'url(#'+prefix+'-'+name+')';
 const overlap=t.a[0]===t.b[0]&&t.a[1]===t.b[1];
 const depth=t.depth?.[1]??0;
 // XY 平面保持等距；z 只沿独立斜轴投影，不把透视长度当成真实空间距离。
@@ -20,12 +22,10 @@ const arcEnd=angle===null?null:[180+24*Math.cos(angle),112+(sweep?1:-1)*24*Math.
 const length=Math.hypot(...t.b);
 const unit=length?[180+25*t.b[0]/length,112-25*t.b[1]/length]:null;
 ---
-<svg viewBox="0 0 360 252" width="100%" role="img" data-fabric-visual={kind} aria-label={t.result+'；'+t.labels.map((l,i)=>l+' '+t.values[i]).join('；')}>
+<FabricVisualFrame domain="geometry" kind={kind} trial={t}>
   <defs>
-    <linearGradient id={prefix+'-plane'} x2="0.8" y2="1"><stop stop-color="#173546"/><stop offset="1" stop-color="#0b1723"/></linearGradient>
     <marker id={prefix+'-arrow'} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8Z" fill={light}/></marker>
   </defs>
-  <rect x="12" y="12" width="336" height="200" rx="12" fill={'url(#'+prefix+'-plane)'} stroke="#385766"/>
   <g aria-hidden="true" stroke={muted} fill="none">
     {Array.from({length:13},(_,i)=><path d={`M${30+i*25} 16V208`} stroke-opacity={i%2===0?'.36':'.2'}/>)}
     {Array.from({length:8},(_,i)=><path d={`M16 ${12+i*25}H344`} stroke-opacity={i%2===0?'.36':'.2'}/>)}
@@ -48,10 +48,11 @@ const unit=length?[180+25*t.b[0]/length,112-25*t.b[1]/length]:null;
       {!angular&&<path data-component-guide d={`M180 ${py(t.b)}H${px(t.b)}V112`} stroke={blue} stroke-opacity=".8" stroke-dasharray="3 4"/>}
       {angular&&unit&&angle!==null&&<g data-unit-direction={t.values[2]}>
         {angle>0&&arcEnd&&<path data-angle-arc={degrees} data-angle-sweep={sweep} d={`M204 112A24 24 0 0 ${sweep} ${arcEnd[0]} ${arcEnd[1]}`} stroke={amber} stroke-width="1.6"/>}
-        <circle cx={unit[0]} cy={unit[1]} r="3.5" stroke={light} fill="#173546"/>
+        <circle cx={unit[0]} cy={unit[1]} r="3.5" stroke={light} fill={surface('active')}/>
       </g>}
     </g>
   </>}
+  <g aria-hidden="true" fill="none" stroke={blue} stroke-opacity=".28"><circle cx={px(t.a)} cy={py(t.a)} r="10"/><circle cx={px(t.b)} cy={py(t.b)} r="11"/></g>
   <circle data-vector="a" cx={px(t.a)} cy={py(t.a)} r="5" fill={blue}/>
   <circle data-vector="b" cx={px(t.b)} cy={py(t.b)} r={overlap?8:5} fill={overlap?'none':length===0?amber:light} stroke={light}/>
   <g fill={light} text-anchor="middle" font-size="14">
@@ -59,4 +60,4 @@ const unit=length?[180+25*t.b[0]/length,112-25*t.b[1]/length]:null;
     {!overlap&&<text x={px(t.b)} y={py(t.b)+19}>{length===0?'B = 0':'B'}</text>}
     <text x="180" y="239" fill={t.values[2]==='未定义'?amber:light} data-reading-label>{projection?'XY 投影 · z = '+depth:angular?(degrees===null?'零向量 · 无单位方向':'单位方向 · 夹角 '+degrees+'°'):'分量织网 · 等距坐标'}</text>
   </g>
-</svg>
+</FabricVisualFrame>

@@ -1,0 +1,43 @@
+---
+import type {FabricEvidence} from '../engine/fabric-experiments';
+type Domain='gateway'|'geometry'|'cognition'|'intelligence'|'vision'|'isolation'|'compute';
+interface Props {domain:Domain;kind:string;trial:FabricEvidence}
+const {domain,kind,trial:t}=Astro.props;
+const prefix='fabric-'+kind+'-'+t.id;
+const url=(name:string)=>'url(#'+prefix+'-'+name+')';
+// 七个领域共享冷青金属光学；不同织纹方向与焦域形成各自的空间辨识度。
+const optics={
+ gateway:{light:'#315768',edge:'#6794a5',weave:'M22 56H338M22 112H338M22 168H338M92 22V202M180 22V202M268 22V202'},
+ geometry:{light:'#254d59',edge:'#588b99',weave:''},
+ cognition:{light:'#244b63',edge:'#6e92ad',weave:'M20 39H340M20 78H340M20 117H340M20 156H340M20 195H340M79 24V202M180 24V202M275 24V202'},
+ intelligence:{light:'#28515a',edge:'#6b9fa5',weave:'M20 50H340M20 100H340M20 150H340M20 200H340M52 20l95 184M133 20l95 184M214 20l95 184'},
+ vision:{light:'#293f5c',edge:'#7899b6',weave:'M20 39H340M20 86H340M20 133H340M20 180H340M70 20V202M180 20V202M290 20V202'},
+ isolation:{light:'#294c54',edge:'#72999d',weave:'M24 63L180 27L336 63V172L180 201L24 172Z M24 63L180 96L336 63 M180 96V201'},
+ compute:{light:'#304657',edge:'#839eac',weave:'M20 55H340M20 110H340M20 165H340M52 20V202M137 20V202M222 20V202M307 20V202'},
+} as const;
+const o=optics[domain];
+---
+<svg viewBox="0 0 360 252" width="100%" role="img" data-fabric-visual={kind} data-fabric-composition={domain} aria-label={t.result+'；'+t.labels.map((l,i)=>l+' '+t.values[i]).join('；')}>
+  <defs>
+    <radialGradient id={prefix+'-field'} cx=".22" cy=".12" r=".95">
+      <stop stop-color={o.light}/><stop offset=".56" stop-color="#122b38"/><stop offset="1" stop-color="#091622"/>
+    </radialGradient>
+    <linearGradient id={prefix+'-active'} x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#39606a"/><stop offset=".46" stop-color="#1b3c4a"/><stop offset="1" stop-color="#142a38"/></linearGradient>
+    <linearGradient id={prefix+'-idle'} x2="0" y2="1"><stop stop-color="#1c3443"/><stop offset="1" stop-color="#0d1d29"/></linearGradient>
+    <linearGradient id={prefix+'-signal'} x2="0" y2="1"><stop stop-color="#c1e2e4"/><stop offset=".34" stop-color="#82c3ce"/><stop offset="1" stop-color="#478092"/></linearGradient>
+    <linearGradient id={prefix+'-facet'} x2="1" y2=".8"><stop stop-color={o.edge} stop-opacity=".6"/><stop offset="1" stop-color="#1a3340" stop-opacity=".15"/></linearGradient>
+    <clipPath id={prefix+'-clip'}><rect x="12" y="12" width="336" height="200" rx="12"/></clipPath>
+  </defs>
+  <!-- 装饰层始终位于数据层后面，既不接管输入，也不产生额外的证据标记。 -->
+  <g aria-hidden="true" data-fabric-surface={domain} pointer-events="none">
+    <rect x="12" y="12" width="336" height="200" rx="12" fill={url('field')} stroke="#476676"/>
+    <g clip-path={url('clip')} fill="none">
+      {o.weave&&<path d={o.weave} stroke={o.edge} stroke-opacity=".15"/>}
+      <path d="M12 53L127 12H348V26L12 145Z" fill={url('facet')} opacity=".15"/>
+      <path d="M12 192L130 212H348V198L12 162Z" fill="#08141e" opacity=".27"/>
+    </g>
+    <rect x="16" y="16" width="328" height="192" rx="9" fill="none" stroke={o.edge} stroke-opacity=".23"/>
+    <path d="M22 31V22H37M323 22H338V31M22 193V202H37M323 202H338V193" fill="none" stroke={o.edge} stroke-opacity=".8"/>
+  </g>
+  <slot/>
+</svg>
