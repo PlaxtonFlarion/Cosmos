@@ -423,3 +423,44 @@ test('Horizon 高频观察输入只消费最新样本，取消事件清除待处
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect.poll(()=>page.evaluate(()=>window.horizonLatestLook)).toEqual([0,0]);
 });
+
+test('Horizon 挂起期间尺寸通知不分配缓冲区，恢复补画后终止不可复活',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.addInitScript(()=>{
+    window.horizonLifecycleDraws=0;
+    const draw=WebGL2RenderingContext.prototype.drawElements;
+    WebGL2RenderingContext.prototype.drawElements=function(...args){
+      if(this.canvas.id==='horizon-sky')window.horizonLifecycleDraws++;
+      return draw.apply(this,args);
+    };
+  });
+  await page.goto('/');
+  const canvas=page.locator('#horizon-sky');
+  await expect(canvas).toBeVisible();
+  const settle=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))));
+  await settle();
+  const state=()=>canvas.evaluate(c=>({width:c.width,height:c.height,draws:window.horizonLifecycleDraws}));
+  const before=await state();
+  const viewport=page.viewportSize();
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+  await page.setViewportSize({width:viewport.width+73,height:viewport.height+29});
+  await settle();
+  expect(await state()).toEqual(before);
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+  await expect.poll(async()=> (await state()).draws).toBeGreaterThan(before.draws);
+  await expect.poll(async()=> (await state()).width).not.toBe(before.width);
+  await settle();
+  const resumed=await state();
+  await settle();
+  expect(await state()).toEqual(resumed);
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:false})));
+  await expect(canvas).toBeHidden();
+  const stopped=await state();
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+  await page.setViewportSize(viewport);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await settle();
+  expect(await state()).toEqual(stopped);
+  await expect(canvas).toBeHidden();
+  await expect(page.locator('.hero-copy')).toBeVisible();
+});
