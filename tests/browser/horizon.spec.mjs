@@ -279,7 +279,7 @@ test('Horizon 引力折射仅改变主星局部像素，地平线与正文背景
       const previous=this.getUniform(program,loc);
       // 同一帧只改变折射强度，其他时钟、视差、画质和渐显完全相同。
       const k=Math.max(0,Math.min(1,(w/h-.55)/.65)),compact=1-k*k*(3-2*k);
-      const samples=[{x:.5+(.39-.5)*(1-.12*compact),y:.9+(.89-.9)*(1-.09*compact)},{x:.5,y:.45},{x:.5,y:.04}].map(({x,y})=>{
+      const samples=[{x:.5+(.91-.5)*(1-.12*compact),y:.9+(.63-.9)*(1-.09*compact)},{x:.5,y:.45},{x:.5,y:.04}].map(({x,y})=>{
         const size=Math.max(12,Math.floor(Math.min(w,h)*.12));
         return {x:Math.max(0,Math.min(w-size,Math.floor(x*w-size/2))),
           y:Math.max(0,Math.min(h-size,Math.floor(y*h-size/2))),size};

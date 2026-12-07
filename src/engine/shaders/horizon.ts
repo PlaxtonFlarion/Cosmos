@@ -112,7 +112,7 @@ vec3 stellarSignature(vec2 q,vec3 tint,int identity,float aa,float phase){
     float b=signatureLine(abs(weft)-.012,pixel);
     light=tint*(a+.6*b*(1.-.65*a))*.072;
   }else if(identity==4){
-    // ProxyMind：稀疏概率晶面，角向聚束而非随机逐帧闪烁。
+    // Mind：稀疏概率晶面，角向聚束而非随机逐帧闪烁。
     float facet=abs(q.x)+.85*abs(q.y);
     float pulse=.78+.22*cos(t*.26+phase);
     light=tint*(signatureLine(facet-.022,pixel)+.35*signatureLine(facet-.032,pixel))*pulse*.095;
@@ -141,7 +141,7 @@ vec3 beacon(vec2 uv,vec2 at,vec3 tint,float phase,float aspect,int identity){
   float coreArrival=reveal(1.5,3.25,phase*.23);
   vec3 light=tint*(corona*.045*reveal(.65,2.4,phase*.23)+halo*.14*arrival+nucleus*.62*coreArrival)*breath;
   // 仅两颗主星出现光学衍射；细长星芒沿观察角轻微偏转，避免满天十字。
-  if(phase<.3||abs(phase-2.2)<.1){
+  if(identity==0||identity==2){
     float detail=smoothstep(.45,.95,uDetail);
     // 观察角只微调衍射方向，星核和光路位置保持不变。
     float tilt=.18+.045*uLook.x;
@@ -178,9 +178,9 @@ float constellation(vec2 uv,float aspect){
     b=beaconPosition(vec2(.22,.80),1.1);
     c=beaconPosition(vec2(.39,.89),2.2);
   }else{
-    a=beaconPosition(vec2(.91,.63),5.5);
+    a=beaconPosition(vec2(.63,.86),3.4);
     b=beaconPosition(vec2(.79,.76),4.6);
-    c=beaconPosition(vec2(.63,.86),3.4);
+    c=beaconPosition(vec2(.91,.63),5.5);
   }
   float first=traceSegment(uv,a,b,2.*uTrace.y,aspect);
   float second=traceSegment(uv,b,c,max(0.,2.*uTrace.y-1.),aspect);
@@ -253,7 +253,7 @@ void main(){
   float detail=smoothstep(.45,.95,uDetail);
   // 与金色主星共享观察坐标；使用等比例物理坐标避免宽屏与窄屏扭曲。
   float opticalScale=beaconScale(aspect);
-  vec2 lensDelta=(uv-beaconPosition(vec2(.39,.89),2.2))*vec2(aspect,1.)/opticalScale;
+  vec2 lensDelta=(uv-beaconPosition(vec2(.91,.63),5.5))*vec2(aspect,1.)/opticalScale;
   float lensStrength=uLens*reveal(1.2,4.8,0.)*(.65+.35*detail)*safe;
   vec2 bend=gravityBend(lensDelta,lensStrength)*opticalScale*uSize.y/(900.*cover);
   vec3 night=vec3(.025,.04,.075);
@@ -317,12 +317,14 @@ void main(){
   vec3 starLight=extinction*(vec3(.45,.60,.86)*farStars*.35*farArrival*veil+vec3(.66,.79,1.)*midStars*.48*midArrival*mix(1.,veil,.45)+vec3(1.,.88,.72)*nearStars*.68*nearArrival);
   color+=quietRadiance(cloudLight+starLight,1.-safe);
   // 居中正文保持低对比背景；星域集中在天穹外围，不新增 DOM 标记。
-  vec3 atlas=beacon(uv,vec2(.10,.66),vec3(.72,.84,1.),.2,aspect,0)
-    +beacon(uv,vec2(.22,.80),vec3(.88,.96,1.),1.1,aspect,1)
-    +beacon(uv,vec2(.39,.89),vec3(.96,.82,.64),2.2,aspect,2)
-    +beacon(uv,vec2(.63,.86),vec3(.48,.85,.84),3.4,aspect,3)
-    +beacon(uv,vec2(.79,.76),vec3(.78,.65,.98),4.6,aspect,4)
-    +beacon(uv,vec2(.91,.63),vec3(.76,.87,1.),5.5,aspect,5);
+  // 从左至右按学习难度：Memrix、Framix、Mind、Aether、Fabric、AppServer。
+  // 最后一个参数为稳定光学身份，并不是阅读序号；颜色与材质随产品迁移。
+  vec3 atlas=beacon(uv,vec2(.10,.66),vec3(.88,.96,1.),.2,aspect,1)
+    +beacon(uv,vec2(.22,.80),vec3(.72,.84,1.),1.1,aspect,0)
+    +beacon(uv,vec2(.39,.89),vec3(.78,.65,.98),2.2,aspect,4)
+    +beacon(uv,vec2(.63,.86),vec3(.76,.87,1.),3.4,aspect,5)
+    +beacon(uv,vec2(.79,.76),vec3(.48,.85,.84),4.6,aspect,3)
+    +beacon(uv,vec2(.91,.63),vec3(.96,.82,.64),5.5,aspect,2);
   // 两条稀薄的天球弧线仅在上方天幕可见，避免穿越文字主体。
   float ax=uv.x-.5;
   vec2 arcLook=beaconLook(),frameScale=atlasScale();

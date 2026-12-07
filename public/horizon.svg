@@ -13,6 +13,15 @@
   <ellipse cx="750" cy="742" rx="620" ry="248" fill="url(#dawn)"/>
   <ellipse cx="970" cy="240" rx="720" ry="115" transform="rotate(-23 970 240)" fill="url(#nebula)"/>
   <g mask="url(#starMask)"><rect width="1440" height="770" fill="url(#stars)"/><rect width="1440" height="770" fill="url(#stars)" transform="translate(103 71) scale(.83)" opacity=".46"/></g>
+  <!-- 与动态天幕同一左至右身份；静态素材仍遵循既有 cover 裁切。 -->
+  <g id="horizon-beacons" opacity=".75">
+    <g data-world="memrix" fill="#e0f5ff"><circle cx="144" cy="306" r="7" opacity=".09"/><circle cx="144" cy="306" r="2"/></g>
+    <g data-world="framix" fill="#b8d6ff"><circle cx="316.8" cy="180" r="7" opacity=".09"/><circle cx="316.8" cy="180" r="2"/></g>
+    <g data-world="mind" fill="#c7a6fa"><circle cx="561.6" cy="99" r="7" opacity=".09"/><circle cx="561.6" cy="99" r="2"/></g>
+    <g data-world="aether" fill="#c2deff"><circle cx="907.2" cy="126" r="7" opacity=".09"/><circle cx="907.2" cy="126" r="2"/></g>
+    <g data-world="fabric" fill="#7ad9d6"><circle cx="1137.6" cy="216" r="7" opacity=".09"/><circle cx="1137.6" cy="216" r="2"/></g>
+    <g data-world="appserver" fill="#f5d1a3"><circle cx="1310.4" cy="333" r="7" opacity=".09"/><circle cx="1310.4" cy="333" r="2"/></g>
+  </g>
   <path d="M0 815 Q720 670 1440 815 V900 H0Z" fill="url(#ground)"/>
   <path d="M0 815 Q720 670 1440 815" fill="none" stroke="url(#rim)" stroke-width="1.2"/>
 </svg>
