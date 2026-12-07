@@ -43,3 +43,21 @@ test('星核网格边缘与粗足迹连续收束，不随随机种子跳变',()=
     }
   }
 });
+
+test('正文光量压缩保留暗部、色度和外围，并保持亮度单调',()=>{
+  const compress=(rgb,p)=>{
+    const peak=Math.max(...rgb),excess=Math.max(0,peak-.045);
+    return rgb.map(v=>v/(1+p*excess*5));
+  };
+  for(const p of [0,.22,.44,.66,.88]){
+    let previous=0;
+    for(let i=0;i<=2000;i++){
+      const peak=i/1000,rgb=[peak,.7*peak,.3*peak],out=compress(rgb,p);
+      assert.ok(out.every((v,j)=>Number.isFinite(v)&&v>=0&&v<=rgb[j]+1e-12));
+      assert.ok(out[0]>=previous-1e-12);
+      assert.ok(Math.abs(out[1]-.7*out[0])<1e-12&&Math.abs(out[2]-.3*out[0])<1e-12);
+      if(p===0||peak<=.045)assert.deepEqual(out,rgb);
+      previous=out[0];
+    }
+  }
+});

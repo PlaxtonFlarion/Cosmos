@@ -122,7 +122,9 @@ vec3 beacon(vec2 uv,vec2 at,vec3 tint,float phase,float aspect,int identity){
   // 仅两颗主星出现光学衍射；细长星芒沿观察角轻微偏转，避免满天十字。
   if(phase<.3||abs(phase-2.2)<.1){
     float detail=smoothstep(.45,.95,uDetail);
-    vec2 ray=abs(vec2(p.x+.18*p.y,p.y-.18*p.x));
+    // 观察角只微调衍射方向，星核和光路位置保持不变。
+    float tilt=.18+.045*uLook.x;
+    vec2 ray=abs(vec2(p.x+tilt*p.y,p.y-tilt*p.x));
     float width=max(aa*.65,.00045);
     float spike=exp(-ray.y/width-ray.x*105.)+exp(-ray.x/width-ray.y*155.);
     light+=detail*coreArrival*breath*spike*mix(tint,vec3(.83,.91,1.),.4)*.085;
@@ -193,6 +195,13 @@ vec3 opticalShoulder(vec3 color){
   float excess=max(0.,peak-.82);
   float mapped=.82+excess/(1.+excess/.18);
   return color*(peak>.82?mapped/peak:1.);
+}
+// 正文保护只作用于变化的星云和星尘光量，不压暗基础天幕或地平线散射。
+// 以亮度肩部保持 RGB 比例，低亮度细节仍然保留，向外围连续恢复原始光量。
+vec3 quietRadiance(vec3 light,float protection){
+  float peak=max(light.r,max(light.g,light.b));
+  float excess=max(0.,peak-.045);
+  return light/(1.+protection*excess*5.);
 }
 // 低频流光只在天顶出现，紧支撑尾迹与双重曝光包络避免闪烁和全屏扰动。
 vec3 celestialEvent(vec2 uv,float aspect){
@@ -268,8 +277,8 @@ void main(){
   float observation=uFocus*exp(-dot(focusDelta,focusDelta)*13.);
   float response=observation*safe;
   float breath=.96+.04*sin(uTime*.13+lane.x*2.5+haze*4.);
-  color+=envelope*(cloudTint*broad*mix(.22,1.,cloudArrival)+filamentTint*core*cavity*filamentArrival*breath);
-  color+=safe*envelope*filamentArrival*vec3(.18,.16,.19)*filament*(.12+.24*detail)*(1.+.45*response);
+  vec3 cloudLight=envelope*(cloudTint*broad*mix(.22,1.,cloudArrival)+filamentTint*core*cavity*filamentArrival*breath);
+  cloudLight+=safe*envelope*filamentArrival*vec3(.18,.16,.19)*filament*(.12+.24*detail)*(1.+.45*response);
   // 星野基底固定，视差与周期性漂移按深度递增；地平线不跟随观察输入。
   vec2 drift=vec2(sin(uTime*.025),cos(uTime*.019)-1.);
   float farStars=stars(ref+vec2(3.,5.)-viewShift*.006+bend,154.,0.);
@@ -280,7 +289,8 @@ void main(){
   float farArrival=mix(.35,1.,reveal(0.,1.5,delay));
   float midArrival=reveal(.25,2.5,delay);
   float nearArrival=reveal(.75,3.4,delay);
-  color+=extinction*(vec3(.45,.60,.86)*farStars*.35*farArrival+vec3(.66,.79,1.)*midStars*.48*midArrival+vec3(1.,.88,.72)*nearStars*.68*nearArrival);
+  vec3 starLight=extinction*(vec3(.45,.60,.86)*farStars*.35*farArrival+vec3(.66,.79,1.)*midStars*.48*midArrival+vec3(1.,.88,.72)*nearStars*.68*nearArrival);
+  color+=quietRadiance(cloudLight+starLight,1.-safe);
   // 居中正文保持低对比背景；星域集中在天穹外围，不新增 DOM 标记。
   vec3 atlas=beacon(uv,vec2(.10,.66),vec3(.72,.84,1.),.2,aspect,0)
     +beacon(uv,vec2(.22,.80),vec3(.88,.96,1.),1.1,aspect,1)

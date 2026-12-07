@@ -48,6 +48,9 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
       const vertex=compile(gl.VERTEX_SHADER,'#version 300 es\nvoid main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}');
       const a=link(vertex,compile(gl.FRAGMENT_SHADER,delivered));
       const b=link(vertex,compile(gl.FRAGMENT_SHADER,restored));
+      const unprotectedSource=delivered.replace('quietRadiance(cloudLight+starLight,1.-safe)','(cloudLight+starLight)');
+      if(unprotectedSource===delivered)throw Error('缺少正文光量保护对照入口');
+      const unprotected=link(vertex,compile(gl.FRAGMENT_SHADER,unprotectedSource));
       // 保留桌面、手机两种比例，采样使用较小绘制缓冲区，避免软件 WebGL 压垮 CI。
       const wide=innerWidth>innerHeight;
       const [w,h]=wide?[240,150]:[120,260];
@@ -87,6 +90,19 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
           if(i%4!==3){min=Math.min(min,left[i]);max=Math.max(max,left[i]);}
         }
         let eventPixels=0,outsidePixels=0,lookSkyPixels=0,lookGroundPixels=0;
+        let quietPixels=0,quietIncrease=0,quietGround=0;
+        if(s.time===10){
+          const open=draw(unprotected,s);
+          for(let i=0;i<left.length;i+=4){
+            const x=(i/4%w+.5)/w,y=(Math.floor(i/4/w)+.5)/h;
+            const delta=[0,1,2].map(k=>left[i+k]-open[i+k]);
+            if(y<=.04&&delta.some(v=>v!==0))quietGround++;
+            if(Math.abs(x-.5)<.2&&Math.abs(y-.52)<.16){
+              if(delta.some(v=>v<0))quietPixels++;
+              if(delta.some(v=>v>1))quietIncrease++;
+            }
+          }
+        }
         if(s.time===10){
           const leftLook=draw(a,{...s,look:[-1,-1],focus:0});
           const rightLook=draw(a,{...s,look:[1,1],focus:0});
@@ -105,7 +121,7 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
             if((Math.floor(i/4/w)+.5)/h<=.78)outsidePixels++;
           }
         }
-        return {time:s.time,pixels:w*h,different,min,max,eventPixels,outsidePixels,lookSkyPixels,lookGroundPixels,event:Boolean(s.event)};
+        return {time:s.time,pixels:w*h,different,min,max,eventPixels,outsidePixels,lookSkyPixels,lookGroundPixels,quietPixels,quietIncrease,quietGround,event:Boolean(s.event)};
       });
       gl.deleteVertexArray(vao);
       return result;
@@ -119,7 +135,7 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
     expect(frame.different,JSON.stringify(frame)).toBe(0);
     expect(frame.max-frame.min).toBeGreaterThan(8);
     if(frame.event){expect(frame.eventPixels).toBeGreaterThan(0);expect(frame.outsidePixels).toBe(0);}
-    if(frame.time===10){expect(frame.lookSkyPixels).toBeGreaterThan(0);expect(frame.lookGroundPixels).toBe(0);}
+    if(frame.time===10){expect(frame.lookSkyPixels).toBeGreaterThan(0);expect(frame.lookGroundPixels).toBe(0);expect(frame.quietPixels).toBeGreaterThan(0);expect(frame.quietIncrease).toBe(0);expect(frame.quietGround).toBe(0);}
   }
   await info.attach('horizon-shader-parity',{body:JSON.stringify(evidence,null,2),contentType:'application/json'});
 });
