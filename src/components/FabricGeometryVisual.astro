@@ -14,6 +14,9 @@ const original=[px(t.b)-depth*8,py(t.b)-depth*8];
 const score=angular?cosine(t.a,t.b):null;
 const angle=score===null?null:Math.acos(score);
 const degrees=angle===null?null:Math.round(angle*180/Math.PI);
+// acos 返回无符号夹角；SVG 弧线必须位于 B 的实际半平面。
+const sweep=t.b[1]<0?1:0;
+const arcEnd=angle===null?null:[180+24*Math.cos(angle),112+(sweep?1:-1)*24*Math.sin(angle)];
 const length=Math.hypot(...t.b);
 const unit=length?[180+25*t.b[0]/length,112-25*t.b[1]/length]:null;
 ---
@@ -27,7 +30,8 @@ const unit=length?[180+25*t.b[0]/length,112-25*t.b[1]/length]:null;
     {Array.from({length:13},(_,i)=><path d={`M${30+i*25} 16V208`} stroke-opacity={i%2===0?'.36':'.2'}/>)}
     {Array.from({length:8},(_,i)=><path d={`M16 ${12+i*25}H344`} stroke-opacity={i%2===0?'.36':'.2'}/>)}
     <path d="M16 112H344M180 16V208" stroke={blue} stroke-opacity=".85"/>
-    {[-4,-3,-2,-1,1,2,3,4].map(k=><path d={`M${180+k*25} 109v6M177 ${112+k*25}h6`} stroke={blue} stroke-opacity=".8"/>)}
+    {[-4,-3,-2,-1,1,2,3,4].map(k=><path d={`M${180+k*25} 109v6`} stroke={blue} stroke-opacity=".8"/>)}
+    {[-3,-2,-1,1,2,3].map(k=><path d={`M177 ${112+k*25}h6`} stroke={blue} stroke-opacity=".8"/>)}
   </g>
   <g fill={light} font-size="11"><text x="333" y="105">x</text><text x="187" y="27">y</text><text x="165" y="126">0</text></g>
   {projection?<>
@@ -43,7 +47,7 @@ const unit=length?[180+25*t.b[0]/length,112-25*t.b[1]/length]:null;
       {length>0&&<path data-fabric-vector-path="b" d={`M180 112L${px(t.b)} ${py(t.b)}`} stroke={light} stroke-width="2.3" marker-end={'url(#'+prefix+'-arrow)'}/>}
       {!angular&&<path data-component-guide d={`M180 ${py(t.b)}H${px(t.b)}V112`} stroke={blue} stroke-opacity=".8" stroke-dasharray="3 4"/>}
       {angular&&unit&&angle!==null&&<g data-unit-direction={t.values[2]}>
-        {angle>0&&<path data-angle-arc={degrees} d={`M204 112A24 24 0 0 0 ${180+24*Math.cos(angle)} ${112-24*Math.sin(angle)}`} stroke={amber} stroke-width="1.6"/>}
+        {angle>0&&arcEnd&&<path data-angle-arc={degrees} data-angle-sweep={sweep} d={`M204 112A24 24 0 0 ${sweep} ${arcEnd[0]} ${arcEnd[1]}`} stroke={amber} stroke-width="1.6"/>}
         <circle cx={unit[0]} cy={unit[1]} r="3.5" stroke={light} fill="#173546"/>
       </g>}
     </g>

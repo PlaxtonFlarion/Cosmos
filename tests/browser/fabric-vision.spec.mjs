@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 import {fabricVision} from '../../src/engine/fabric-vision.ts';
 test.describe('Fabric 视觉智能原生实验',()=>{
  test.use({javaScriptEnabled:false,reducedMotion:'reduce'});
- test('三章十切面与检测、分类、采样证据一致',async({page})=>{
+ test('三章十一切面与检测、分类、采样证据一致',async({page})=>{
   await page.goto('/microcosm/fabric/knowledge/vision/');
   await expect(page.locator('[data-published-chapter]')).toHaveCount(3);
   for(const [kind,trials] of Object.entries(fabricVision)){

@@ -11,28 +11,29 @@ function lifecycle(id:string,choice:string,running:boolean,auto:boolean):Isolati
  const m=sandboxLifecycle(running,auto);
  return {id,choice,result:!m.admitted?'会话已终止 · 拒绝':m.session==='terminated'?'执行完成 · 终止会话':'执行完成 · 保留会话',note:'本例仅模拟正常执行与已终止会话门禁。自动终止策略不证明真实平台的销毁时延。',labels:['执行准入','完成次数','会话状态'],values:[m.admitted?'允许':'拒绝',String(m.completed),m.session==='running'?'运行中':'已终止'],nodes:[node('会话',running?'done':'blocked',running?'运行中':'已终止'),node('执行',running?'done':'idle',running?'完成':'未执行'),node('收尾',running?'done':'idle',running?(auto?'终止':'保留'):'未执行')]};
 }
-export type PathCategory='relative'|'absolute'|'parent';
+export type PathCategory='relative'|'absolute'|'parent'|'empty';
+const pathLabels={relative:'相对',absolute:'绝对',parent:'父级',empty:'空白'} as const;
 export function pathAdmission(category:PathCategory){return category==='relative';}
 function workspace(id:string,choice:string,category:PathCategory):IsolationCase{
  const pass=pathAdmission(category);
- return {id,choice,result:pass?'相对路径 · 允许准备':'词法路径校验拒绝',note:'本例使用路径类别而非实际文件路径，只复现词法校验结论；不证明运行时文件系统安全。',labels:['输入类别','词法准入','实际写入'],values:[category==='relative'?'相对':category==='absolute'?'绝对':'父级',pass?'通过':'拒绝','未执行'],nodes:[node('路径输入','done',category==='relative'?'相对路径':category==='absolute'?'绝对路径':'父级分量'),node('词法门禁',pass?'done':'blocked',pass?'通过':'拒绝'),node('文件准备',pass?'skipped':'idle',pass?'允许准备':'未进入')]};
+ return {id,choice,result:pass?'相对路径 · 允许准备':'词法路径校验拒绝',note:'本例使用路径类别而非实际文件路径，只复现词法校验结论；不证明运行时文件系统安全。',labels:['输入类别','词法准入','实际写入'],values:[pathLabels[category],pass?'通过':'拒绝','未执行'],nodes:[node('路径输入','done',pathLabels[category]),node('词法门禁',pass?'done':'blocked',pass?'通过':'拒绝'),node('文件准备',pass?'skipped':'idle',pass?'允许准备':'未进入')]};
 }
 export type Source='archive'|'repository'|'files';
 const sources=['archive','repository','files'] as const;
 const sourceLabels={archive:'归档',repository:'仓库',files:'文件'} as const;
-export function materialization(requested:readonly Source[],failAt:Source|null=null){
- let blocked=false;
+export function materialization(requested:readonly Source[],failAt:Source|null=null,rootReady=true){
+ let blocked=!rootReady;
  const stages=sources.map(source=>{
   const included=requested.includes(source);
   const state:GateState=!included?'skipped':blocked?'idle':source===failAt?'blocked':'done';
   if(state==='blocked')blocked=true;
   return {source,state};
  });
- return {stages,completed:stages.filter(s=>s.state==='done').length,failed:blocked,requested:requested.length};
+ return {stages,completed:stages.filter(s=>s.state==='done').length,failed:blocked,requested:requested.length,rootReady};
 }
-function materialize(id:string,choice:string,requested:readonly Source[],failAt:Source|null=null):IsolationCase{
- const m=materialization(requested,failAt);
- return {id,choice,result:m.failed?'来源准备失败 · 停止':!m.requested?'仅准备根目录 · 无来源':'来源准备步骤完成',note:'根目录先准备；归档、仓库和文件按固定顺序处理。本例无来源时不宣称已物化内容。',labels:['声明来源','完成来源','准备状态'],values:[String(m.requested),String(m.completed),m.failed?'失败':m.requested?'完成':'无来源'],nodes:[node('根目录','done','已准备'),...m.stages.map(s=>node(sourceLabels[s.source],s.state,{done:'完成',blocked:'失败',idle:'未执行',skipped:'无来源'}[s.state]))]};
+function materialize(id:string,choice:string,requested:readonly Source[],failAt:Source|null=null,rootReady=true):IsolationCase{
+ const m=materialization(requested,failAt,rootReady);
+ return {id,choice,result:!m.rootReady?'根目录准备失败 · 停止':m.failed?'来源准备失败 · 停止':!m.requested?'仅准备根目录 · 无来源':'来源准备步骤完成',note:'根目录必须先准备成功；归档、仓库和文件按固定顺序处理。本例无来源时不宣称已物化内容。',labels:['声明来源','完成来源','准备状态'],values:[String(m.requested),String(m.completed),m.failed?'失败':m.requested?'完成':'无来源'],nodes:[node('根目录',m.rootReady?'done':'blocked',m.rootReady?'已准备':'失败'),...m.stages.map(s=>node(sourceLabels[s.source],s.state,{done:'完成',blocked:'失败',idle:'未执行',skipped:'无来源'}[s.state]))]};
 }
 export function dependencyAdmission(required:boolean,allowedSource:boolean,networkBlocked:boolean){
  return !required?'not-needed':!allowedSource?'source-denied':networkBlocked?'network-denied':'admitted';
@@ -50,8 +51,8 @@ function execution(id:string,choice:string,code:boolean,files:boolean,limit:bool
 }
 export const fabricIsolation={
  sandbox:[lifecycle('retain','执行后保留',true,false),lifecycle('terminate','执行后终止',true,true),lifecycle('closed','会话已终止',false,false)],
- workspace:[workspace('relative','工作空间内','relative'),workspace('absolute','绝对路径类别','absolute'),workspace('parent','父级路径类别','parent')],
- 'workspace-materialization':[materialize('files','仅文件来源',['files']),materialize('all','多来源准备',['archive','repository','files']),materialize('failed','归档准备失败',['archive','repository','files'],'archive'),materialize('missing','声明但无来源',[])],
+ workspace:[workspace('relative','工作空间内','relative'),workspace('absolute','绝对路径类别','absolute'),workspace('parent','父级路径类别','parent'),workspace('empty','空白路径类别','empty')],
+ 'workspace-materialization':[materialize('files','仅文件来源',['files']),materialize('all','多来源准备',['archive','repository','files']),materialize('failed','归档准备失败',['archive','repository','files'],'archive'),materialize('missing','声明但无来源',[]),materialize('root-failed','根目录准备失败',['archive','repository','files'],null,false)],
  'dependency-boundary':[dependency('none','无依赖',false,true,true),dependency('allowed','允许准备',true,true,false),dependency('offline','网络阻断',true,true,true),dependency('source','来源不符合',true,false,false)],
  'execution-security':[execution('single','单一输入',true,false,true),execution('both','输入冲突',true,true,true),execution('missing','缺少输入',false,false,true),execution('limit','规模超限',false,true,false)],
 } as const;

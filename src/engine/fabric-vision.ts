@@ -16,7 +16,7 @@ type SequenceCase=Evidence&Readonly<{kind:'sequence';start:number;end:number;sam
 export type VisionCase=DetectionCase|ClassificationCase|SequenceCase;
 function detection(id:string,choice:string,items:readonly Detection[]):DetectionCase{
  const objects=items.map(o=>({...o,...describeBox(o.box,o.score,...imageSize)}));
- return {kind:'detection',id,choice,objects,result:objects.length?'返回 '+objects.length+' 条检测记录':'无返回检测框',note:objects.length?'位置、大小与置信度层级由返回框和评分派生；每个框产生一条描述。':'本例检测结果为空，不证明画面没有对象。',labels:['检测框数','描述条目','高置信度框'],values:[String(objects.length),String(objects.length),String(objects.filter(o=>o.level==='high').length)]};
+ return {kind:'detection',id,choice,objects,result:objects.length?'返回 '+objects.length+' 条检测记录':'无返回检测框',note:objects.length?'每个框的归一化中心、相对面积和已保留两位小数的返回评分决定描述。'+objects.map(o=>o.id+'：'+o.position+' / '+o.size+' / '+o.level).join('；')+'。':'本例检测结果为空，不证明画面没有对象。',labels:['检测框数','描述条目','高置信度框'],values:[String(objects.length),String(objects.length),String(objects.filter(o=>o.level==='high').length)]};
 }
 /** 通道门禁先于预测；阈值采用本例显式合成值，不是服务默认配置。 */
 export function classify(channels:number,modelChannels:number,scores:readonly number[],threshold:number){
@@ -43,6 +43,6 @@ const B={id:'B',box:[121,57,177,108],score:.78} as const;
 const C={id:'C',box:[239,104,264,125],score:.56} as const;
 export const fabricVision={
  detection:[detection('single','单个检测框',[A]),detection('multiple','多个检测框',[A,B,C]),detection('empty','空检测结果',[])],
- classification:[classification('rgb','彩色匹配',3,3,[.82,.11,.07]),classification('gray','灰度匹配',1,1,[.13,.72,.15]),classification('mismatch','通道不符',3,1,[]),classification('unknown','低于教学阈值',1,1,[.42,.34,.24])],
+ classification:[classification('rgb','彩色匹配',3,3,[.82,.11,.07]),classification('gray','灰度匹配',1,1,[.13,.72,.15]),classification('mismatch','通道不符',3,1,[]),classification('unknown','低于教学阈值',1,1,[.42,.34,.24]),classification('exact','恰好达到阈值',1,1,[.6,.3,.1])],
  'sequence-analysis':[sequence('long','长区间',1,8),sequence('short','短区间',3,5),sequence('single','单帧区间',4,4)],
 } as const;

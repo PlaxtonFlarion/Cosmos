@@ -6,13 +6,13 @@ type BatchCase=Evidence&Readonly<{kind:'batch';batches:readonly number[];capacit
 type ResourceCase=Evidence&Readonly<{kind:'resource';config:ComputeConfig}>;
 export type IntelligenceCase=LoadCase|BatchCase|ResourceCase;
 /** 固定教学输入：同一实例生命周期，不模拟真实平台的调度与故障恢复。 */
-export function loadModel(ready:boolean,loadSucceeds:boolean){
+export function loadModel(ready:boolean,loadSucceeds:boolean,inferenceSucceeds=true){
  const loaded=ready||loadSucceeds;
- return {loads:ready?0:1,ready:loaded,completed:loaded?1:0,stages:['done',ready?'reused':loaded?'done':'failed',loaded?'done':'pending'] as const};
+ return {loads:ready?0:1,ready:loaded,completed:loaded&&inferenceSucceeds?1:0,stages:['done',ready?'reused':loaded?'done':'failed',!loaded?'pending':inferenceSucceeds?'done':'failed'] as const};
 }
-function inference(id:string,choice:string,ready:boolean,success:boolean):LoadCase{
- const m=loadModel(ready,success);
- return {kind:'load',id,choice,stages:m.stages,result:!m.ready?'装载失败 · 不执行推理':ready?'复用已就绪模型':'装载完成 · 执行推理',note:'装载调用数只统计本例新增调用；装载完成后才允许教学推理步骤。真实模型推理仍可能失败，本例仅模拟装载门禁。',labels:['新增装载','模型就绪','教学完成数'],values:[String(m.loads),m.ready?'是':'否',String(m.completed)]};
+function inference(id:string,choice:string,ready:boolean,success:boolean,inferenceSucceeds=true):LoadCase{
+ const m=loadModel(ready,success,inferenceSucceeds);
+ return {kind:'load',id,choice,stages:m.stages,result:!m.ready?'装载失败 · 不执行推理':!m.completed?'模型就绪 · 推理失败':ready?'复用已就绪模型':'装载完成 · 执行推理',note:'装载调用数只统计本例新增调用；装载完成后才允许教学推理步骤。模型就绪和推理成功是独立事实，本例使用合成结果。',labels:['新增装载','模型就绪','教学完成数'],values:[String(m.loads),m.ready?'是':'否',String(m.completed)]};
 }
 export const batchCapacity=16;
 export function partitionBatches(count:number,capacity=batchCapacity){
@@ -35,7 +35,7 @@ function resource(config:ComputeConfig):ResourceCase{
  return {kind:'resource',id:config.id,choice:config.name,config,result:config.name+' · 静态资源声明',note:'内存与最大容器数取自该计算单元源码。GPU '+(config.gpu?'显式声明为 '+config.gpu:'未显式声明')+'；图面不是实时使用量。',labels:['内存配置','容器上限','GPU 声明'],values:[config.memory+' MiB',String(config.maxContainers),config.gpu??'未声明']};
 }
 export const fabricIntelligence={
- inference:[inference('cold','首次装载',false,true),inference('warm','模型已就绪',true,true),inference('failed','装载失败',false,false)],
+ inference:[inference('cold','首次装载',false,true),inference('warm','模型已就绪',true,true),inference('failed','装载失败',false,false),inference('infer-failed','就绪后推理失败',true,true,false)],
  'batch-throughput':[batch('partial','8 个输入',8),batch('full','16 个输入',16),batch('multiple','35 个输入',35)],
  'compute-resources':computeConfigs.map(resource),
 } as const;

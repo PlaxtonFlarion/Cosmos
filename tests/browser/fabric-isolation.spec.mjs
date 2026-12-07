@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 import {fabricIsolation} from '../../src/engine/fabric-isolation.ts';
 test.describe('Fabric 隔离空间原生实验',()=>{
  test.use({javaScriptEnabled:false,reducedMotion:'reduce'});
- test('五章十八切面保留边界、节点状态与证据一致',async({page})=>{
+ test('五章二十切面保留边界、节点状态与证据一致',async({page})=>{
   await page.goto('/microcosm/fabric/knowledge/isolation/');
   await expect(page.locator('[data-published-chapter]')).toHaveCount(5);
   for(const [kind,trials] of Object.entries(fabricIsolation)){

@@ -28,5 +28,5 @@ function similarity(id:string,choice:string,b:Vec2):GeometryCase{
 export const fabricGeometry={
  'vector-representation':[representation('base','基准分量',[2,1]),representation('scale','等比例缩放',[4,2]),representation('change','改变一个分量',[2,3])],
  'high-dimensions':[projection('same','原向量相同',[1,1,0]),projection('hidden','仅第三维变化',[1,1,3]),projection('visible','可见分量变化',[4,1,3])],
- similarity:[similarity('aligned','同方向',[4,0]),similarity('orthogonal','垂直方向',[0,3]),similarity('opposite','反方向',[-3,0]),similarity('zero','零向量',[0,0])],
+ similarity:[similarity('aligned','同方向',[4,0]),similarity('orthogonal','垂直方向',[0,3]),similarity('opposite','反方向',[-3,0]),similarity('lower','下半平面斜向',[2,-2]),similarity('zero','零向量',[0,0])],
 } as const;

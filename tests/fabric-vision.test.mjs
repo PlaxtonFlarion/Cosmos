@@ -14,6 +14,9 @@ test('检测框位置、面积与置信度的分段边界',()=>{
 test('通道门禁先于评分，低于阈值返回未知',()=>{
  assert.deepEqual(classify(3,1,[],.6),{matched:false,prediction:null});
  assert.deepEqual(classify(3,3,[.6,.4],.6),{matched:true,prediction:0});
+ assert.deepEqual(classify(1,1,[.599999,.3,.1],.6),{matched:true,prediction:null});
+ assert.deepEqual(classify(1,1,[.6,.6],.6),{matched:true,prediction:0});
+ assert.equal(fabricVision.classification.find(c=>c.id==='exact').prediction,0);
  assert.deepEqual(classify(1,1,[.42,.34,.24],.6),{matched:true,prediction:null});
  assert.throws(()=>classify(1,1,[],.6));
 });
@@ -27,5 +30,5 @@ test('非随机采样保留重复，所有采样属于含端点区间',()=>{
   assert.ok(frames.every(f=>f>=start&&f<=end));
  }
  assert.throws(()=>sampleFrames(5,4));
- assert.equal(Object.values(fabricVision).flat().length,10);
+ assert.equal(Object.values(fabricVision).flat().length,11);
 });

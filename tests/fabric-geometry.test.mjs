@@ -13,5 +13,6 @@ test('几何计算保留零向量未定义、方向与尺度差异',()=>{
    assert.equal(cosine(a,b),cosine(b,a));
    if(b[0]||b[1])assert.ok(Math.abs(cosine(a,b)-cosine(a,b.map(x=>x*2)))<1e-12);
  }
- assert.equal(Object.values(fabricGeometry).flat().length,10);
+ assert.ok(Math.abs(cosine([2,0],[2,-2])-Math.SQRT1_2)<1e-12);
+ assert.equal(Object.values(fabricGeometry).flat().length,11);
 });

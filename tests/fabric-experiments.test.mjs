@@ -26,8 +26,8 @@ test('Fabric 七领域二十五章与全部模型双向一一对应',()=>{
  assert.equal(fabricCases('constructor'),undefined);
 });
 
-test('全部九十一个实验拥有独立条件身份和三项完整证据',()=>{
- const caseCounts=[13,10,11,10,10,18,19];
+test('全部九十六个实验拥有独立条件身份和三项完整证据',()=>{
+ const caseCounts=[13,11,11,11,11,20,19];
  let total=0;
  for(const [i,domain] of Object.values(fabricExperimentDomains).entries()){
   let count=0;
@@ -48,5 +48,5 @@ test('全部九十一个实验拥有独立条件身份和三项完整证据',()=
   assert.equal(count,caseCounts[i]);
   total+=count;
  }
- assert.equal(total,91);
+ assert.equal(total,96);
 });
