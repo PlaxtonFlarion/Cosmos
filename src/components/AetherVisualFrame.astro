@@ -1,11 +1,12 @@
 ---
 import type {AetherEvidence} from '../engine/aether-constellation';
 import {aetherOptics,aetherGlyphs,aetherReadingLines,type AetherVisualDomain,type AetherVisualKind} from '../engine/aether-visual';
+import {aetherSemantic} from '../engine/aether-semantics';
 interface Props {domain:AetherVisualDomain;kind:AetherVisualKind;trial:AetherEvidence}
 const {domain,kind,trial:t}=Astro.props;
-const p='aether-'+kind+'-'+t.id,o=aetherOptics[domain],url=(name:string)=>'url(#'+p+'-'+name+')';
+const p='aether-'+kind+'-'+t.id,o=aetherOptics[domain],url=(name:string)=>'url(#'+p+'-'+name+')',semantic=aetherSemantic(kind,t.id);
 ---
-<svg viewBox="0 0 360 252" width="100%" role="img" data-aether-visual={kind} data-aether-composition={domain} aria-label={t.result+'；'+t.labels.map((l,i)=>l+' '+t.values[i]).join('；')}>
+<svg viewBox="0 0 360 252" width="100%" role="img" data-aether-visual={kind} data-aether-composition={domain} data-aether-semantic={semantic.mode} aria-label={t.result+'；'+t.labels.map((l,i)=>l+' '+t.values[i]).join('；')}>
  <defs>
   <linearGradient id={p+'-field'}><stop stop-color={o.left}/><stop offset=".5" stop-color="#0b1428"/><stop offset="1" stop-color={o.right}/></linearGradient>
   <linearGradient id={p+'-metal'} x2="1" y2="1"><stop stop-color={o.edge}/><stop offset=".42" stop-color="#243c55"/><stop offset="1" stop-color="#101c30"/></linearGradient>
@@ -18,18 +19,21 @@ const p='aether-'+kind+'-'+t.id,o=aetherOptics[domain],url=(name:string)=>'url(#
   <path d="M22 32V22H38M322 22H338V32M22 192V202H38M322 202H338V192" fill="none" stroke={o.edge} opacity=".65"/>
  </g>
  {t.labels.map((label,j)=>{
-  const x=66+j*114,active=t.states[j];
+  const x=66+j*114,active=t.states[j],focused=j===semantic.focus;
   return <g data-aether-node={j} data-active={String(active)}>
    <g aria-hidden="true" pointer-events="none">
     <rect x={x-52} y="32" width="104" height="162" rx="8" fill="#0a1526" fill-opacity=".48" stroke={o.edge} stroke-opacity=".25"/>
     <ellipse cx={x} cy="106" rx="37" ry="24" fill="none" stroke={o.edge} stroke-opacity=".28"/>
     <circle cx={x} cy="106" r="28" fill={active?url('metal'):'#172539'} stroke={active?o.edge:'#718399'}/>
     <use href={'#'+p+'-glyph'} x={x-24} y="82" fill="none" stroke={active?'#e2f0fc':'#899db1'} stroke-width="1.2" stroke-linejoin="round" opacity={active?.95:.62}/>
-    <path d={`M${x-20} 183H${x+20}`} stroke={o.edge} stroke-width="2" stroke-dasharray={active?undefined:'3 4'} opacity={active?.85:.45}/>
+    {focused?<g data-aether-focus={j} data-focus-mode={semantic.mode} aria-hidden="true" pointer-events="none" fill="none" stroke={semantic.color}>
+     <rect x={x-49} y="35" width="98" height="156" rx="6" stroke-width="1.2" stroke-dasharray={semantic.dash}/>
+     <path d={semantic.path} transform={`translate(${x} 183)`} stroke-width="1.6" stroke-linecap="round"/>
+    </g>:<path d={`M${x-20} 183H${x+20}`} stroke={o.edge} stroke-width="1" opacity=".3"/>}
    </g>
    <text x={x} y="53" text-anchor="middle" font-size="16" fill="#e0edf9" data-reading-label data-aether-node-label={j}>{aetherReadingLines(label).map((line,i)=><tspan x={x} dy={i?18:0}>{line}</tspan>)}</text>
    <text x={x} y="153" text-anchor="middle" font-size="16" fill="#e0edf9" data-reading-label data-aether-node-value={j}>{aetherReadingLines(t.values[j]).map((line,i)=><tspan x={x} dy={i?18:0}>{line}</tspan>)}</text>
   </g>;
  })}
- <text x="180" y="239" text-anchor="middle" font-size="16" fill="#d3e2f0" data-reading-label>独立条件 · 非实时设备</text>
+ <text x="180" y="239" text-anchor="middle" font-size="16" fill="#d3e2f0" data-reading-label>{semantic.label}焦点 · 非实时设备</text>
 </svg>
