@@ -1,3 +1,4 @@
+import {horizonTravelAt,horizonFlowLayers} from '../src/engine/horizon-constellation.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -126,6 +127,27 @@ test('短曝光延展仅在迁移反方向产生微光，保持星核、网格�
             assert.ok(exposure>=core-1e-12&&exposure<=1+1e-12);
             if(x>=0||shutter===0||d>=.15)assert.ok(Math.abs(exposure-core)<1e-12);
           }
+        }
+      }
+    }
+  }
+});
+
+test('双精度迁移分离整格与小数，长时相位仍保持局部精度',()=>{
+  const mod=(v,n)=>((v%n)+n)%n;
+  for(let layer=0;layer<3;layer++){
+    const [scale,speed,slope]=horizonFlowLayers[layer];
+    for(const base of [0,3600,86400,864000,31536000]){
+      for(let i=0;i<=1200;i++){
+        const t=base+i/60,phase=scale*.03;
+        const journey=t+2*(Math.sin(t*.045+phase)-Math.sin(phase));
+        const expected=[journey*scale*speed,journey*scale*speed*slope];
+        const travel=horizonTravelAt(t,layer).map(Math.fround);
+        for(let axis=0;axis<2;axis++){
+          assert.ok(travel[axis]>=0&&travel[axis]<2048);
+          assert.ok(travel[axis+2]>=0&&travel[axis+2]<=1);
+          const error=Math.abs(mod(travel[axis]+travel[axis+2]-expected[axis]+1024,2048)-1024);
+          assert.ok(error<1e-7);
         }
       }
     }

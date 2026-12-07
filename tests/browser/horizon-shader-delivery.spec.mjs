@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {readFileSync,writeFileSync} from 'node:fs';
+import {horizonTravelAt} from '../../src/engine/horizon-constellation.ts';
 import {compactHorizonShader} from '../../scripts/horizon-shader-delivery.mjs';
 
 test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',async({page},info)=>{
@@ -23,7 +24,9 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
   expect(delivered).not.toContain(original);
   // 使用真实交付的 Three.js Shader 前缀，只替换原始字面量，排除运行时、时间及 GPU 差异。
   const restored=delivered.replace(compact,original);
-  const evidence=await page.evaluate(({delivered,restored})=>{
+  const times=[0,2.6,7.5,10,25.5,28,17.5,37.5,5,15,45,3600,86400,86401];
+  const travelByTime=Object.fromEntries(times.map(time=>[time,[0,1,2].flatMap(layer=>horizonTravelAt(time,layer))]));
+  const evidence=await page.evaluate(({delivered,restored,travelByTime})=>{
     const canvas=document.createElement('canvas');
     const gl=canvas.getContext('webgl2',{antialias:false,preserveDrawingBuffer:true});
     if(!gl)throw Error('缺少 WebGL2');
@@ -52,7 +55,7 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
       if(unprotectedSource===delivered)throw Error('缺少正文光量保护对照入口');
       const unprotected=link(vertex,compile(gl.FRAGMENT_SHADER,unprotectedSource));
       // 仅冻结时间迁移，保持同一帧的星芒、云层、视差和曝光；独立验证星野流动。
-      const stationarySource=delivered.replace('float flowTime=uTime;','float flowTime=0.;');
+      const stationarySource=delivered.replace('float flowTime=uTime;','float flowTime=0.; travel=vec4(0.);');
       if(stationarySource===delivered)throw Error('缺少星野时间迁移对照入口');
       const stationary=link(vertex,compile(gl.FRAGMENT_SHADER,stationarySource));
       // 仅关闭短曝光延展，保持星位、光学时间、画质及观察输入一致。
@@ -82,7 +85,7 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
         gl.uniform2f(gl.getUniformLocation(program,'uLook'),...s.look);
         gl.uniform3f(gl.getUniformLocation(program,'uTrace'),...s.trace);
         gl.uniform3f(gl.getUniformLocation(program,'uEvent'),...(s.event??[0,0,0]));
-        f('uTime',s.time);f('uReveal',s.reveal);f('uFocus',s.focus);f('uDetail',s.detail);
+        f('uTime',s.time);gl.uniform4fv(gl.getUniformLocation(program,'uTravel[0]'),travelByTime[s.time]);f('uReveal',s.reveal);f('uFocus',s.focus);f('uDetail',s.detail);
         f('uLens',s.lens);f('uSignature',s.signature);f('uAtmosphere',1);
         gl.drawArrays(gl.TRIANGLES,0,3);
         const out=new Uint8Array(width*height*4);
@@ -186,7 +189,7 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
       for(const s of shaders)gl.deleteShader(s);
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     }
-  },{delivered,restored});
+  },{delivered,restored,travelByTime});
   for(const frame of evidence.parity){
     expect(frame.different,JSON.stringify(frame)).toBe(0);
     expect(frame.max-frame.min).toBeGreaterThan(8);

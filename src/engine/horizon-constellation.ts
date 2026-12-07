@@ -20,3 +20,13 @@ export function horizonEventAt(time:number,reducedMotion=false):[number,number,n
   const side=(Math.floor(time/108)+Number(start===36))%2;
   return [local/3,smooth(local/.7)*smooth((3-local)/.9),side];
 }
+
+/** 迁移量以双精度活动时间计算；仅完整网格周期取模，局部小数与整格独立传输。 */
+export const horizonFlowLayers=[[154,.0032,.22],[78,.005,.28],[39,.0076,.34]] as const;
+export function horizonTravelAt(time:number,layer:number):[number,number,number,number]{
+  const [scale,speed,slope]=horizonFlowLayers[layer];
+  const phase=scale*.03;
+  const journey=time+2*(Math.sin(time*.045+phase)-Math.sin(phase));
+  const x=journey*scale*speed%2048,y=journey*scale*speed*slope%2048;
+  return [Math.floor(x),Math.floor(y),x%1,y%1];
+}
