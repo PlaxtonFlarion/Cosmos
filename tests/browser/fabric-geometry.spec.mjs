@@ -19,6 +19,21 @@ test.describe('Fabric 几何实验原生证据',()=>{
     const point=panel.locator('[data-vector="b"]');
     await expect(point).toHaveAttribute('cx',String(180+trial.b[0]*25));
     await expect(point).toHaveAttribute('cy',String(112-trial.b[1]*25));
+    if(kind==='high-dimensions'){
+      const depth=trial.depth[1];
+      await expect(panel.locator('[data-projection-depth]')).toHaveAttribute('data-projection-depth',String(depth));
+      await expect(panel.locator('[data-original-point]')).toHaveCount(depth?1:0);
+      if(depth){
+        await expect(panel.locator('[data-original-point]')).toHaveAttribute('cx',String(180+trial.b[0]*25-depth*8));
+        await expect(panel.locator('[data-original-point]')).toHaveAttribute('cy',String(112-trial.b[1]*25-depth*8));
+      }
+    }
+    if(kind==='vector-representation')await expect(panel.locator('[data-component-guide]')).toHaveCount(1);
+    if(kind==='similarity'){
+      await expect(panel.locator('[data-unit-direction]')).toHaveCount(trial.id==='zero'?0:1);
+      await expect(panel.locator('[data-angle-arc]')).toHaveCount(['orthogonal','opposite'].includes(trial.id)?1:0);
+      if(trial.id==='orthogonal'||trial.id==='opposite')await expect(panel.locator('[data-angle-arc]')).toHaveAttribute('data-angle-arc',trial.id==='orthogonal'?'90':'180');
+    }
    }
    const article=page.locator('#chapter-'+kind);
    await expect(article.locator('[data-chapter-connections] a')).toHaveCount(2);

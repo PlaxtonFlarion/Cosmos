@@ -2,7 +2,8 @@ import {test,expect} from '@playwright/test';
 import {writeFile} from 'node:fs/promises';
 import {getPlanChapter} from '../../src/content/knowledge-plan.ts';
 import {knowledgeNavigation,knowledgeConnections} from '../../src/content/knowledge-navigation.ts';
-import {appserverPublications} from '../../src/content/knowledge-publications.ts';
+import {publishedChapters} from '../../src/content/knowledge-publications.ts';
+import {fabricGeometry} from '../../src/engine/fabric-geometry.ts';
 import {genesisScenes} from '../../src/engine/genesis-order.ts';
 import {authorityTrials} from '../../src/engine/authority-trials.ts';
 import {persistenceTrials} from '../../src/engine/persistence-causality.ts';
@@ -14,7 +15,7 @@ function expectedEvidence(kind,id){
     const c=genesisScenes[kind][Number(id)],s=c.state,queue=s.queue.join(' → ')||'空',gate=s.gate??'空闲';
     return {outcome:c.outcome,explanation:c.explanation,labels:['持久轮次','执行门','待执行队列'],values:[String(s.turns.length),gate,queue],accessible:c.title+'；'+c.outcome+'；执行门 '+gate+'；队列 '+(s.queue.join('、')||'空')+'；观察 '+(s.connected?'连接':'断开')};
   }
-  const c=(authorityTrials[kind]??persistenceTrials[kind]??eternityTrials[kind]).find(t=>t.id===id);
+  const c=(authorityTrials[kind]??persistenceTrials[kind]??eternityTrials[kind]??fabricGeometry[kind]).find(t=>t.id===id);
   return {outcome:c.result,explanation:c.note,labels:[...c.labels],values:[...c.values],accessible:c.result+'；'+c.labels.map((label,i)=>label+' '+c.values[i]).join('；')+(c.detail?'；'+c.detail.join(' '):'')};
 }
 
@@ -25,11 +26,11 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
   const reducedMotion=width===1440?'no-preference':'reduce';
   await page.emulateMedia({reducedMotion});
   const evidence=[],editorialEvidence=[],interactionEvidence=[];
-  for(const domain of knowledgeNavigation('appserver')){
+  for(const world of ['appserver','fabric'])for(const domain of knowledgeNavigation(world)){
     await page.goto(domain.href);
     for(const chapter of domain.chapters){
       const article=page.locator('#chapter-'+chapter.id),scene=article.locator('[data-living-scene]');
-      const publication=appserverPublications.find(c=>c.id===chapter.id);
+      const publication=publishedChapters(world).find(c=>c.id===chapter.id);
       await expect(article).toHaveAttribute('aria-labelledby','title-'+chapter.id);
       await expect(article.locator(':scope > header h2')).toHaveText(chapter.title);
       const editorial=await article.evaluate(el=>{
@@ -44,10 +45,10 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
       expect(editorial.outerInset).toBeLessThanOrEqual(1);
       editorialEvidence.push({chapter:chapter.id,...editorial});
       expect(editorial.order).toBe(true);
-      const seed=getPlanChapter(['appserver',chapter.id]).seed;
+      const seed=getPlanChapter([world,chapter.id]).seed;
       const extension=article.locator('[data-chapter-extension]');
       await expect(extension).toHaveCount(seed?1:0);
-      if(seed)await expect(extension).toHaveAttribute('href','/microcosm/appserver/#knowledge-'+seed);
+      if(seed)await expect(extension).toHaveAttribute('href','/microcosm/'+world+'/#knowledge-'+seed);
       await expect(scene.locator('[data-experiment-guide]')).toHaveText(publication.observation+' 各条件独立，不延续上一切面。');
       await expect(scene.locator('[data-evidence-guide]')).toHaveText('读数规则：'+publication.readout);
       await expect(scene.locator('[data-evidence-guide]')).toBeVisible();
@@ -61,7 +62,7 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
       const trail=article.locator('[data-chapter-trail]');
       const links=trail.getByRole('link');
       const connections=article.locator('[data-chapter-connections]');
-      const related=knowledgeConnections('appserver',chapter.id);
+      const related=knowledgeConnections(world,chapter.id);
       await expect(connections.getByRole('link')).toHaveCount(2);
       for(const link of related){
         const anchor=connections.locator('[data-connection="'+link.id+'"]');
@@ -108,7 +109,7 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
             return {text:node.textContent,box:{x:b.x,y:b.y,width:b.width,height:b.height},size:parseFloat(getComputedStyle(node).fontSize),screenSize:parseFloat(getComputedStyle(node).fontSize)*Math.hypot(ctm.a,ctm.b),
               inside:b.x>=view.x-1&&b.y>=view.y-1&&b.x+b.width<=view.x+view.width+1&&b.y+b.height<=view.y+view.height+1};
           });
-          const trail=article.querySelector('[data-chapter-trail]'),bounds=box(trail),index=box(trail.querySelector('a[href$="#knowledge-orbits"]'));
+          const trail=article.querySelector('[data-chapter-trail]'),bounds=box(trail),index=box(trail.querySelector('a[href$="#knowledge-orbits"],a[href$="#knowledge-plan"]'));
           const previous=trail.querySelector('[data-chapter-previous]'),next=trail.querySelector('[data-chapter-next]');
           const cards=[...metric.children].map(node=>({width:box(node).width,overflow:node.scrollWidth-node.clientWidth}));
           const controls=[...stage.querySelectorAll('label.action')].map(node=>({width:box(node).width,height:box(node).height}));

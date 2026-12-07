@@ -46,5 +46,5 @@ test('六章拥有真实模型、唯一条件和完整八领域发布路由',()=
     assert.ok(cases.every(c=>c.result&&c.note&&c.values.length===3));
   }
   assert.equal(publishedChapters('appserver').length,24);
-  assert.equal(publishedDomainRoutes().length,8);
+  assert.equal(publishedDomainRoutes().filter(r=>r.world==='appserver').length,8);
 });

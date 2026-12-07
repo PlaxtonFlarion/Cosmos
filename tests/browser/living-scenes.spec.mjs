@@ -51,7 +51,7 @@ test.describe('鲜活知识场景统一契约',()=>{
     await expect(lab.getByRole('radio').nth(1)).toBeChecked();
   });
   test('八领域共 24 章复用唯一选择契约，每页三个独立场景',async({page})=>{
-    for(const r of publishedDomainRoutes()){
+    for(const r of publishedDomainRoutes().filter(r=>r.world==='appserver')){
       await page.goto(r.href);
       await expect(page.locator('[data-living-scene]')).toHaveCount(3);
       for(const scene of await page.locator('[data-living-scene]').all()){
