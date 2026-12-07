@@ -1,0 +1,34 @@
+---
+import type {CognitiveCase} from '../engine/fabric-cognition';
+interface Props {kind:string;trial:CognitiveCase}
+const {kind,trial:t}=Astro.props;
+const embedding=kind==='embedding',rerank=kind==='rerank';
+const light='#c2e8e9',blue='#7fa9c8',amber='#eac09a',muted='#6d91a4';
+const prefix='fabric-'+kind+'-'+t.id;
+const y=(i:number)=>58+i*39;
+---
+<svg viewBox="0 0 360 252" width="100%" role="img" data-fabric-visual={kind} aria-label={t.result+'；'+t.labels.map((l,i)=>l+' '+t.values[i]).join('；')}>
+  <defs><linearGradient id={prefix+'-plane'} x2=".8" y2="1"><stop stop-color="#173546"/><stop offset="1" stop-color="#0b1723"/></linearGradient></defs>
+  <rect x="12" y="12" width="336" height="200" rx="12" fill={'url(#'+prefix+'-plane)'} stroke="#385766"/>
+  <g aria-hidden="true" stroke={muted} stroke-opacity=".22" fill="none">
+    {Array.from({length:12},(_,i)=><path d={`M${30+i*27} 42V202`}/>)}
+    {Array.from({length:5},(_,i)=><path d={`M20 ${39+i*39}H340`}/>)}
+  </g>
+  <g font-size="13" fill={blue} text-anchor="middle">
+    <text x="38" y="31">ID</text><text x="110" y="31">{embedding?'编码分量':rerank?'候选对':'候选向量'}</text>
+    <text x="219" y="31">{embedding?'归一化':rerank?'响应分数':'方向评分'}</text><text x="314" y="31">{embedding?'长度':rerank?'派生位次':'Top-K'}</text>
+  </g>
+  {Array.from({length:4},(_,i)=>{
+    const row=t.rows[i],cy=y(i);
+    return row?<g data-cognitive-row={row.id} data-score={row.score??'none'} data-rank={row.rank??'none'} data-selected={String(row.selected)}>
+      <rect x="21" y={cy-15} width="318" height="32" rx="5" fill={row.selected?'#173544':'#102331'} stroke={row.selected?'#527b8b':'#304957'} stroke-opacity=".9"/>
+      <text x="38" y={cy+5} fill={light} text-anchor="middle" font-size="15">{row.id}</text>
+      <text x="110" y={cy+5} fill={light} text-anchor="middle" font-size="13">{row.input}</text>
+      <path d={`M155 ${cy}H170l-4 -3m4 3l-4 3`} fill="none" stroke={blue} stroke-opacity=".8"/>
+      {!embedding&&row.score!==null&&<rect x={219+Math.min(0,row.score*24)} y={cy+9} width={Math.abs(row.score*24)} height="3" rx="1.5" fill={row.score<0?amber:blue}/>}
+      <text x="219" y={cy+4} fill={row.score===null?blue:light} text-anchor="middle" font-size="14">{row.value}</text>
+      <text x="314" y={cy+5} fill={row.selected?light:blue} text-anchor="middle" font-size="14">{embedding?(row.score===0?'0':'≈1'):row.rank??'—'}</text>
+    </g>:<rect x="21" y={cy-15} width="318" height="32" rx="5" fill="none" stroke="#385766" stroke-dasharray="3 4" stroke-opacity=".6"/>})
+  }
+  <text x="180" y="239" data-reading-label text-anchor="middle" font-size="14" fill={light}>{embedding?'输入行与编码行一一对应':rerank?'响应顺序 ≠ 调用方派生排名':'候选集合固定 · 评分与截取分离'}</text>
+</svg>

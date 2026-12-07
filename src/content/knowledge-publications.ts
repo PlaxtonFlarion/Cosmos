@@ -35,11 +35,17 @@ export const eternityChapters=[
   {id:'observability',readout:'观察数量与去重结果不是完成证明，须有匹配身份的权威确认。',observation:'比较遥测、重复观察和权威确认，辨认哪些证据能证明持久完成。',signature:'OBSERVATION FIELD',question:'日志、指标和回执为何不能互相替代？',insight:'通过稳定关联身份与时间窗口核对证据，区分观察缺失、重复事件和实际效果。只有权威完成记录能证明对应的持久确认。',boundary:'本例展示观测覆盖与证据边界，不给出产品真实 SLO、吞吐或性能承诺。'},
 ] as const;
 export const appserverPublications=[...genesisChapters,...dynamicsChapters,...persistenceChapters,...eternityChapters] as const;
-export const fabricPublications=[
+export const fabricGeometryPublications=[
   {id:'vector-representation',signature:'VECTOR LATTICE',question:'向量的方向与长度分别表达什么？',insight:'向量用有序分量表示空间中的点或位移。同方向可以具有不同长度，改变单个分量会改变向量的位置与长度。',observation:'比较分量变化与等比例缩放，核对终点坐标及欧氏长度。',readout:'长度由全部分量共同决定；方向相同不代表两个向量相等。',boundary:'使用二维合成向量，不重建真实模型的语义表示。'},
   {id:'high-dimensions',signature:'DIMENSIONAL PROJECTION',question:'二维图中重合的两个点，在高维空间也相同吗？',insight:'投影保留指定坐标而丢弃其他分量。不同原始向量可以得到相同投影，原空间距离不能由投影距离完整恢复。',observation:'改变第三维与可见分量，比较原空间距离和二维投影距离。',readout:'投影距离为零仅说明保留分量相同，不证明完整向量相等。',boundary:'采用三维到二维的正交坐标投影，不代表真实降维算法或 Embedding 分布。'},
   {id:'similarity',signature:'ANGULAR RESONANCE',question:'归一化后，为什么长度不同的向量可以具有相同方向评分？',insight:'非零向量的余弦相似度为内积除以长度乘积。L2 归一化后，单位向量内积即余弦值；它不衡量绝对长度，零向量的余弦未定义。',observation:'比较同向、垂直、反向与零向量，核对内积、长度与余弦。',readout:'余弦为一说明同向，不保证向量相等或语义正确；零向量应单独解释。',boundary:'数学实验使用精确的非零归一化；Fabric 编码实现含稳定化 epsilon，本例不承诺模型输出质量。'},
 ] as const;
+export const fabricCognitionPublications=[
+  {id:'embedding',signature:'SEMANTIC LATTICE',question:'文本编码之后，如何保留输入身份并建立可比较的方向？',insight:'编码服务将输入序列转换为向量行，并逐行进行 L2 归一化。输入位置、向量行和角色须保持对应；稳定化 epsilon 可防止除零，但零向量仍没有单位方向。',observation:'比较仅查询、查询与候选、包含零向量的合成编码结果，核对行数、维度与归一化。',readout:'向量行数对应编码输入，归一化长度接近一不代表模型理解正确；零向量仍为零。',boundary:'固定二维合成编码值，不执行真实 BGE 模型；仅展示查询存在的输入路径。'},
+  {id:'retrieval',signature:'CANDIDATE FIELD',question:'为什么 Top-K 只能在实际参与评分的候选中选取？',insight:'Fabric 对传入候选的归一化向量计算与查询的内积，按分数降序截取 Top-K。排序不增加候选，也不保证正确答案已经进入候选集合。',observation:'比较不同 K 值以及关闭评分时的返回集合，观察候选空间保持不变。',readout:'候选总数与返回评分条目数分开计数；关闭评分时不返回排名，不表示候选不存在。',boundary:'采用合成二维向量与服务一致的稳定化归一化；不调用向量数据库，也不模拟全库召回。'},
+  {id:'rerank',signature:'PAIRWISE RECONSTRUCTION',question:'独立交叉编码评分是否等于服务已经重排了候选？',insight:'CrossEncoder 对每个 query-candidate pair 独立给分。Fabric 返回与输入候选顺序对应的分数数组；若调用方需要排名，必须保持身份对应并另行排序。',observation:'比较原候选顺序、交换输入顺序与同分候选，核对响应数组及调用方派生排名。',readout:'响应分数按输入位置对齐；派生排名可以改变顺序，同分处理属于调用方策略。',boundary:'使用固定合成评分，不调用真实 CrossEncoder；分数不是概率，排序采用教学稳定同分规则。'},
+] as const;
+export const fabricPublications=[...fabricGeometryPublications,...fabricCognitionPublications] as const;
 export type PublishedChapter=typeof appserverPublications[number]|typeof fabricPublications[number];
 export function publishedChapters(world:ProductSlug):readonly PublishedChapter[]{return world==='appserver'?appserverPublications:world==='fabric'?fabricPublications:[];}
 const domains={
@@ -52,7 +58,7 @@ const domains={
   'event-replay':'continuum','context-compaction':'continuum','provider-stream':'continuum',
   failover:'eternity',reconciliation:'eternity',observability:'eternity',
 } as const satisfies Record<typeof appserverPublications[number]['id'],string>;
-const fabricDomains={'vector-representation':'geometry','high-dimensions':'geometry',similarity:'geometry'} as const satisfies Record<typeof fabricPublications[number]['id'],string>;
+const fabricDomains={'vector-representation':'geometry','high-dimensions':'geometry',similarity:'geometry',embedding:'cognition',retrieval:'cognition',rerank:'cognition'} as const satisfies Record<typeof fabricPublications[number]['id'],string>;
 const domainRegistry={appserver:domains,fabric:fabricDomains} as const;
 export function publishedDomain(world:ProductSlug,id:string){
   const map:Readonly<Record<string,string>>|undefined=world==='appserver'||world==='fabric'?domainRegistry[world]:undefined;

@@ -17,7 +17,7 @@ test('知识星图由真实发布记录生成，八领域各三章，空间位�
     assert.equal(c.href,publishedChapterHref('appserver',c.id));
     assert.ok(c.question&&c.title);
   }
-  assert.deepEqual(knowledgeNavigation('fabric').map(d=>d.id),['geometry']);
+  assert.deepEqual(knowledgeNavigation('fabric').map(d=>d.id),['geometry','cognition']);
 });
 test('连续阅读覆盖 24 章，跨域前后互逆，首尾不环绕',()=>{
   const chapters=knowledgeNavigation('appserver').flatMap(d=>d.chapters);
@@ -74,15 +74,17 @@ test('知识关联覆盖24章48条已发布链接，方向明确、无自环及�
   assert.deepEqual(knowledgeConnections('appserver','missing'),[]);
 });
 
-test('Fabric 三章独立发布，导航与 AppServer 隔离',()=>{
+test('Fabric 六章独立发布，导航与 AppServer 隔离',()=>{
  const chapters=knowledgeNavigation('fabric').flatMap(d=>d.chapters);
- assert.deepEqual(chapters.map(c=>c.id),['vector-representation','high-dimensions','similarity']);
+ assert.deepEqual(chapters.map(c=>c.id),['vector-representation','high-dimensions','similarity','embedding','retrieval','rerank']);
  for(const [i,c] of chapters.entries()){
    assert.equal(chapterTrail('fabric',c.id).ordinal,i+1);
-   assert.equal(chapterTrail('fabric',c.id).total,3);
+   assert.equal(chapterTrail('fabric',c.id).total,6);
    assert.equal(publishedChapterHref('appserver',c.id),undefined);
    const links=knowledgeConnections('fabric',c.id);
    assert.equal(links.length,2);
-   assert.ok(links.every(l=>l.id!==c.id&&l.href.startsWith('/microcosm/fabric/knowledge/geometry/')));
+   assert.equal(new Set(links.map(l=>l.id)).size,2);
+   for(const link of links)assert.equal(link.direction,chapters.findIndex(x=>x.id===link.id)<i?'回看':'延伸');
+   assert.ok(links.every(l=>l.id!==c.id&&l.href.startsWith('/microcosm/fabric/knowledge/')&&l.href===publishedChapterHref('fabric',l.id)));
  }
 });

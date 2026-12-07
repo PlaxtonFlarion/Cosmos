@@ -1,5 +1,5 @@
 import {getDomains} from './knowledge-plan.ts';
-import {publishedChapters,publishedChapterHref,publishedDomain,type appserverPublications} from './knowledge-publications.ts';
+import {publishedChapters,publishedChapterHref,publishedDomain,type appserverPublications,type fabricPublications} from './knowledge-publications.ts';
 import type {ProductSlug} from './microcosm-schema.ts';
 
 /** 导航只依据真实发布记录，顺序来自知识规划；几何位置仅供阅读导航。 */
@@ -59,8 +59,11 @@ const appserverConnections={
 const fabricConnections={
   'vector-representation':[['high-dimensions','延伸','从分量到空间投影'],['similarity','延伸','从向量长度到方向评分']],
   'high-dimensions':[['vector-representation','回看','有序分量与向量身份'],['similarity','延伸','完整空间中的方向关系']],
-  similarity:[['vector-representation','回看','向量长度和方向'],['high-dimensions','回看','投影不能替代原空间']],
-} as const;
+  similarity:[['vector-representation','回看','向量长度和方向'],['embedding','延伸','实际编码中的稳定化归一化']],
+  embedding:[['similarity','回看','从单位方向理解评分'],['retrieval','延伸','编码向量进入候选评分']],
+  retrieval:[['embedding','回看','输入身份与向量行'],['rerank','延伸','向量评分与交叉编码评分分离']],
+  rerank:[['retrieval','回看','候选集合与排名边界'],['embedding','回看','不同编码方式不能混为一谈']],
+} as const satisfies Record<typeof fabricPublications[number]['id'],readonly [readonly [typeof fabricPublications[number]['id'],'回看'|'延伸',string],readonly [typeof fabricPublications[number]['id'],'回看'|'延伸',string]]>;
 export function knowledgeConnections(world:ProductSlug,id:string){
   const map:Readonly<Record<string,readonly (readonly [string,'回看'|'延伸',string])[]>>|undefined=world==='appserver'?appserverConnections:world==='fabric'?fabricConnections:undefined;
   if(!map||!Object.hasOwn(map,id))return [];
