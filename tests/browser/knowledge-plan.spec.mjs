@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {universes} from '../../src/content/universes.ts';
-import {planSummary} from '../../src/content/knowledge-plan.ts';
+import {getDomains,planSummary,plannedSeedHref} from '../../src/content/knowledge-plan.ts';
+import {publishedChapterHref} from '../../src/content/knowledge-publications.ts';
 test.describe('知识星图原生导航',()=>{
   test.use({javaScriptEnabled:false});
   for(const {slug} of universes)test(slug+' 规划规模与现有入口区分',async({page})=>{
@@ -13,7 +14,7 @@ test.describe('知识星图原生导航',()=>{
     for(const trigger of await plan.locator('details > summary').all())expect((await trigger.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     await expect(plan).toContainText('规划规模不是完成度');
   });
-  test('Aether 权威应用连接独立 Lease 章节，待建原理不生成空页面',async({page})=>{
+  test('Aether 权威应用连接独立 Lease 章节',async({page})=>{
     await page.goto('/microcosm/aether/#knowledge-plan');
     const relation=page.locator('[data-knowledge-concept="authority"]');
     await relation.locator('summary').click();
@@ -21,10 +22,48 @@ test.describe('知识星图原生导航',()=>{
     await relation.locator('[data-concept-owner]').click();
     await expect(page).toHaveURL(/\/microcosm\/appserver\/knowledge\/authority\/#chapter-lease$/);
     await expect(page.locator('#chapter-lease')).toBeVisible();
+  });
+  test('Fabric 全部独立章节链接与真实锚点一致',async({page})=>{
     await page.goto('/microcosm/fabric/#knowledge-plan');
-    const planned=page.locator('[data-knowledge-domain="compute"]');
-    await planned.locator('summary').click();
-    await expect(planned.locator('[data-planned-chapter="compute-run"] a')).toHaveCount(0);
+    const plan=page.locator('[data-knowledge-plan]');
+    const destinations=[];
+    for(const [domain,,chapters] of getDomains('fabric')){
+      const group=plan.locator('[data-knowledge-domain="'+domain+'"]');
+      await group.locator('summary').click();
+      const hrefs=[];
+      for(const [id] of chapters){
+        const node=group.locator('[data-planned-chapter="'+id+'"]');
+        const expected='/microcosm/fabric/knowledge/'+domain+'/#chapter-'+id;
+        expect(publishedChapterHref('fabric',id)).toBe(expected);
+        await expect(node.locator('a')).toHaveCount(1);
+        await expect(node.locator('[data-plan-published-link]')).toHaveAttribute('href',expected);
+        hrefs.push(expected);
+      }
+      destinations.push({domain,hrefs});
+    }
+    expect(destinations.flatMap(d=>d.hrefs)).toHaveLength(25);
+    for(const {domain,hrefs} of destinations){
+      const response=await page.goto(hrefs[0]);
+      expect(response?.status()).toBe(200);
+      await expect(page.locator('[data-tutorial]')).toHaveAttribute('data-tutorial',domain);
+      await expect(page.locator('[data-published-chapter]')).toHaveCount(hrefs.length);
+      for(const href of hrefs)await expect(page.locator('#'+href.split('#')[1])).toBeVisible();
+    }
+  });
+  test('待建主题保留真实导读入口，不生成空页面',async({page})=>{
+    // 选用尚无独立章节且无导读的 Aether 混合云拓扑，明确检查当前规划契约。
+    await page.goto('/microcosm/aether/#knowledge-plan');
+    const group=page.locator('[data-knowledge-domain="constellation"]');
+    await group.locator('summary').click();
+    const pending=group.locator('[data-planned-chapter="hybrid-topology"]');
+    expect(publishedChapterHref('aether','hybrid-topology')).toBeUndefined();
+    expect(plannedSeedHref(['aether','hybrid-topology'])).toBeUndefined();
+    await expect(pending).toContainText('待建设');
+    await expect(pending.locator('a')).toHaveCount(0);
+    const seed=group.locator('[data-planned-chapter="node-identity"]');
+    await expect(seed.locator('[data-plan-seed]')).toHaveAttribute('href',plannedSeedHref(['aether','node-identity']));
+    const response=await page.request.get('/microcosm/aether/knowledge/constellation/');
+    expect(response.status()).toBe(404);
   });
 });
 
