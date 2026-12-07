@@ -5,7 +5,7 @@ const {chapter,title}=Astro.props;
 const {ordinal,total}=chapterTrail('appserver',chapter.id);
 ---
 <!-- 共享教程阅读层；局部使用现有排版令牌，不扩大公共样式表。 -->
-<header data-tutorial-intro style="max-width:720px;margin:clamp(40px,6vw,72px) auto 24px;border-top:1px solid var(--line);padding-top:20px">
+<header data-tutorial-intro style="max-width:762px;margin:clamp(40px,6vw,72px) auto 24px;border-top:1px solid var(--line);padding-top:20px">
   <p class="eyebrow">{String(ordinal).padStart(2,'0')} / {total} · {chapter.signature}</p>
   <h2 id={'title-'+chapter.id} style="font-size:clamp(28px,4vw,44px);margin:8px 0 16px;color:var(--chapter)">{title}</h2>
   <p class="lead" style="font-size:clamp(18px,2vw,22px);color:var(--chapter);margin:0 0 12px"><strong>{chapter.question}</strong></p>

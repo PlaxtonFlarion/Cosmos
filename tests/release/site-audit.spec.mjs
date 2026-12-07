@@ -165,6 +165,8 @@ for (const width of [390, 1440]) {
             const kind=await lab.getAttribute('data-living-scene');
             await lab.locator('[data-scene-case]:visible svg').screenshot({path:testInfo.outputPath('knowledge-'+kind+'.png'),animations:'disabled'});
             await lab.screenshot({path:testInfo.outputPath('tutorial-'+kind+'.png'),animations:'disabled'});
+            // 完整章节档案包含标题、实验、扩展证据及语义导航；与局部实验截图分离。
+            await lab.locator('xpath=ancestor::article[@data-published-chapter]').screenshot({path:testInfo.outputPath('editorial-'+kind+'.png'),animations:'disabled'});
           }
         }
         // 首屏之外的真实正文：宏观叙事与微观知识建筑各自归档。

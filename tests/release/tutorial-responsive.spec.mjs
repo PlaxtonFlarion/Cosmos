@@ -10,7 +10,7 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
   // 桌面检查真实动效，窄屏保留减少动效验收；隐藏切面在两种模式下均不得播放。
   const reducedMotion=width===1440?'no-preference':'reduce';
   await page.emulateMedia({reducedMotion});
-  const evidence=[];
+  const evidence=[],editorialEvidence=[];
   for(const domain of knowledgeNavigation('appserver')){
     await page.goto(domain.href);
     for(const chapter of domain.chapters){
@@ -22,11 +22,13 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
         const rect=node=>node.getBoundingClientRect(),outer=rect(el);
         const blocks=['[data-tutorial-intro]','[data-living-scene]','[data-chapter-connections]','[data-chapter-trail]'].map(selector=>rect(el.querySelector(selector)));
         const center=outer.left+outer.width/2;
-        return {width:outer.width,center:Math.abs(center-document.documentElement.clientWidth/2),alignment:Math.max(...blocks.map(b=>Math.abs(b.left+b.width/2-center))),order:blocks.every((b,i)=>i===0||blocks[i-1].bottom<=b.top+1)};
+        return {width:outer.width,outerInset:Math.abs(blocks[0].left-blocks[1].left),center:Math.abs(center-document.documentElement.clientWidth/2),alignment:Math.max(...blocks.map(b=>Math.abs(b.left+b.width/2-center))),order:blocks.every((b,i)=>i===0||blocks[i-1].bottom<=b.top+1)};
       });
       expect(editorial.width).toBeLessThanOrEqual(762);
       expect(editorial.center).toBeLessThanOrEqual(1);
       expect(editorial.alignment).toBeLessThanOrEqual(1);
+      expect(editorial.outerInset).toBeLessThanOrEqual(1);
+      editorialEvidence.push({chapter:chapter.id,...editorial});
       expect(editorial.order).toBe(true);
       const seed=getPlanChapter(['appserver',chapter.id]).seed;
       const extension=article.locator('[data-chapter-extension]');
@@ -141,5 +143,5 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
       for(const link of await links.all())await expect(link).toBeVisible();
     }
   }
-  await writeFile(testInfo.outputPath('tutorial-responsive.json'),JSON.stringify({width,browser:testInfo.project.name,reducedMotion,scenes:evidence},null,2));
+  await writeFile(testInfo.outputPath('tutorial-responsive.json'),JSON.stringify({width,browser:testInfo.project.name,reducedMotion,chapters:editorialEvidence,scenes:evidence},null,2));
 });

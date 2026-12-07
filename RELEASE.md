@@ -97,6 +97,8 @@ AppServer · Dynamic Education VIII.1—VIII.5：依据 [VIII.1 实际发布档�
 
 IX.1 排版回归：实际 [发布审计 47699721942](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47699721942/job/146240756724) 38 通过、3 失败、4 跳过。Firefox 三种视口报告 intent-identity、lease、fencing 双行外围标注重叠。保留 14 SVG 单位和投影字号门禁，仅对这三章扩大固定画幅的纵向阅读空间、将相邻标注基线间距增至 30 单位，并增加标注实际包围盒证据；同章各切面保持相同视口，不改节点及工程事实。另 [IX.2 实际构建报告](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47700026390/artifacts/16009156259) WebGL JS 154125/153600 B（超 525 B），非渲染 JS 30593/30720 B、CSS 12284/12288 B、最大 HTML 24064/24576 B 均通过。并行 Horizon 构建交付优化 f51b3f6 已提交，预算恢复待验收，不放宽任何阈值。暂停新增章节关联，先确认回归修复。
 
+AppServer X.1 视觉审计（基线 800aef2）：[实际发布证据](https://github.com/PlaxtonFlarion/Cosmos/actions/runs/47701340692/artifacts/16009727039) 含 390/1440 px 共 48 张 Chromium 实验截图、9 份响应式档案与 6 份教程布局档案。1,143 次实验条件切换最大布局偏移 0.000260 CSS px；外围标注最小投影字号约 10.19 CSS px，重叠记录为 0。发布审计 38 通过、3 失败、4 跳过；失败均为 1440 px 三引擎的章节标题外框与实验外框左边相差 21 CSS px（72 条测量）。本轮令标题外框与 762 px 章节外壳同宽，正文仍受 720 px 及原有排版令牌约束，不更改既有左对齐门禁。新增每章中心与外框偏差的 JSON 证据、390/1440 px 完整章节截图；本轮修复仍待重新验收。截图为浏览器证据，不代替真实设备验收。
+
 ## 自动化验收
 
 - [ ] 最新 main 完整 CI 通过（包含新发布审计任务）。
