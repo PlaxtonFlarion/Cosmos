@@ -1,20 +1,15 @@
 ---
-import KnowledgeChapter from './KnowledgeChapter.astro';
-import KnowledgeScene from './KnowledgeScene.astro';
-import KnowledgeSceneOption from './KnowledgeSceneOption.astro';
-import KnowledgeEvidence from './KnowledgeEvidence.astro';
+import FabricExperiment from './FabricExperiment.astro';
+import FabricExperimentCase from './FabricExperimentCase.astro';
 import FabricGeometryVisual from './FabricGeometryVisual.astro';
 import {fabricGeometryPublications} from '../content/knowledge-publications';
 import {fabricGeometry} from '../engine/fabric-geometry';
 ---
 {fabricGeometryPublications.map(chapter=>{
  const trials=fabricGeometry[chapter.id];
- return <KnowledgeChapter chapter={chapter} world="fabric">
-   <KnowledgeScene kind={chapter.id} options={trials.length} attributes={{'data-fabric-lab':chapter.id}} signature="EXPERIMENT / DIMENSIONAL WEAVE" title="观察空间中的计算关系" description={chapter.observation} readout={chapter.readout} notice={chapter.boundary}>
-     {trials.map((trial,i)=><KnowledgeSceneOption kind={chapter.id} value={trial.id} choice={trial.choice} selected={i===0} attributes={{'data-fabric-case':trial.id}}>
-       <FabricGeometryVisual kind={chapter.id} trial={trial}/>
-       <KnowledgeEvidence outcome={trial.result} explanation={trial.note} attributes={{'data-fabric-result':''}} labels={trial.labels} values={trial.values} markers="data-fabric-value"/>
-     </KnowledgeSceneOption>)}
-   </KnowledgeScene>
- </KnowledgeChapter>;
+ return <FabricExperiment chapter={chapter} title="观察空间中的计算关系" options={trials.length}>
+   {trials.map((trial,i)=><FabricExperimentCase kind={chapter.id} trial={trial} selected={i===0}>
+     <FabricGeometryVisual kind={chapter.id} trial={trial}/>
+   </FabricExperimentCase>)}
+ </FabricExperiment>;
 })}

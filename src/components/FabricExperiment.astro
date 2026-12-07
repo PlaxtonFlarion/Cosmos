@@ -1,0 +1,12 @@
+---
+import KnowledgeChapter from './KnowledgeChapter.astro';
+import KnowledgeScene from './KnowledgeScene.astro';
+import type {fabricPublications} from '../content/knowledge-publications';
+interface Props {chapter:typeof fabricPublications[number];title:string;options:number}
+const {chapter,title,options}=Astro.props;
+---
+<KnowledgeChapter chapter={chapter} world="fabric">
+  <KnowledgeScene kind={chapter.id} options={options} attributes={{'data-fabric-lab':chapter.id}} signature="EXPERIMENT / DIMENSIONAL WEAVE" title={title} description={chapter.observation} readout={chapter.readout} notice={chapter.boundary}>
+    <slot/>
+  </KnowledgeScene>
+</KnowledgeChapter>

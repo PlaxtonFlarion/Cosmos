@@ -1,8 +1,6 @@
 ---
-import KnowledgeChapter from './KnowledgeChapter.astro';
-import KnowledgeScene from './KnowledgeScene.astro';
-import KnowledgeSceneOption from './KnowledgeSceneOption.astro';
-import KnowledgeEvidence from './KnowledgeEvidence.astro';
+import FabricExperiment from './FabricExperiment.astro';
+import FabricExperimentCase from './FabricExperimentCase.astro';
 import FabricCognitionVisual from './FabricCognitionVisual.astro';
 import {fabricCognitionPublications} from '../content/knowledge-publications';
 import {fabricCognition} from '../engine/fabric-cognition';
@@ -10,12 +8,9 @@ const titles={embedding:'观察编码与归一化',retrieval:'观察候选空间
 ---
 {fabricCognitionPublications.map(chapter=>{
  const trials=fabricCognition[chapter.id];
- return <KnowledgeChapter chapter={chapter} world="fabric">
-   <KnowledgeScene kind={chapter.id} options={trials.length} attributes={{'data-fabric-lab':chapter.id}} signature="EXPERIMENT / DIMENSIONAL WEAVE" title={titles[chapter.id]} description={chapter.observation} readout={chapter.readout} notice={chapter.boundary}>
-     {trials.map((trial,i)=><KnowledgeSceneOption kind={chapter.id} value={trial.id} choice={trial.choice} selected={i===0} attributes={{'data-fabric-case':trial.id}}>
-       <FabricCognitionVisual kind={chapter.id} trial={trial}/>
-       <KnowledgeEvidence outcome={trial.result} explanation={trial.note} attributes={{'data-fabric-result':''}} labels={trial.labels} values={trial.values} markers="data-fabric-value"/>
-     </KnowledgeSceneOption>)}
-   </KnowledgeScene>
- </KnowledgeChapter>;
+ return <FabricExperiment chapter={chapter} title={titles[chapter.id]} options={trials.length}>
+   {trials.map((trial,i)=><FabricExperimentCase kind={chapter.id} trial={trial} selected={i===0}>
+     <FabricCognitionVisual kind={chapter.id} trial={trial}/>
+   </FabricExperimentCase>)}
+ </FabricExperiment>;
 })}

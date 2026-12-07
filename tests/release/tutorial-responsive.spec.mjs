@@ -3,25 +3,22 @@ import {writeFile} from 'node:fs/promises';
 import {getPlanChapter} from '../../src/content/knowledge-plan.ts';
 import {knowledgeNavigation,knowledgeConnections} from '../../src/content/knowledge-navigation.ts';
 import {publishedChapters} from '../../src/content/knowledge-publications.ts';
-import {fabricGeometry} from '../../src/engine/fabric-geometry.ts';
-import {fabricCognition} from '../../src/engine/fabric-cognition.ts';
-import {fabricIntelligence} from '../../src/engine/fabric-intelligence.ts';
-import {fabricVision} from '../../src/engine/fabric-vision.ts';
-import {fabricIsolation} from '../../src/engine/fabric-isolation.ts';
-import {fabricCompute} from '../../src/engine/fabric-compute.ts';
-import {fabricGateway} from '../../src/engine/fabric-gateway.ts';
+import {fabricCases} from '../../src/engine/fabric-experiments.ts';
 import {genesisScenes} from '../../src/engine/genesis-order.ts';
 import {authorityTrials} from '../../src/engine/authority-trials.ts';
 import {persistenceTrials} from '../../src/engine/persistence-causality.ts';
 import {eternityTrials} from '../../src/engine/continuum-eternity.ts';
 
 // 从模型独立计算期望，不由渲染页面反推结论。
-function expectedEvidence(kind,id){
-  if(Object.hasOwn(genesisScenes,kind)){
+function expectedEvidence(world,kind,id){
+  if(world==='appserver'&&Object.hasOwn(genesisScenes,kind)){
     const c=genesisScenes[kind][Number(id)],s=c.state,queue=s.queue.join(' → ')||'空',gate=s.gate??'空闲';
     return {outcome:c.outcome,explanation:c.explanation,labels:['持久轮次','执行门','待执行队列'],values:[String(s.turns.length),gate,queue],accessible:c.title+'；'+c.outcome+'；执行门 '+gate+'；队列 '+(s.queue.join('、')||'空')+'；观察 '+(s.connected?'连接':'断开')};
   }
-  const c=(authorityTrials[kind]??persistenceTrials[kind]??eternityTrials[kind]??fabricGeometry[kind]??fabricCognition[kind]??fabricIntelligence[kind]??fabricVision[kind]??fabricIsolation[kind]??fabricCompute[kind]??fabricGateway[kind]).find(t=>t.id===id);
+  const cases=world==='fabric'?fabricCases(kind):authorityTrials[kind]??persistenceTrials[kind]??eternityTrials[kind];
+  if(!cases)throw new Error('未注册实验：'+world+'/'+kind);
+  const c=cases.find(t=>t.id===id);
+  if(!c)throw new Error('未注册实验条件：'+world+'/'+kind+'/'+id);
   return {outcome:c.result,explanation:c.note,labels:[...c.labels],values:[...c.values],accessible:c.result+'；'+c.labels.map((label,i)=>label+' '+c.values[i]).join('；')+(c.detail?'；'+c.detail.join(' '):'')};
 }
 
@@ -132,7 +129,7 @@ for(const world of ['appserver','fabric'])for(const width of [320,390,1440])test
             nextHalf:!next||box(next).left>=bounds.left+bounds.width/2-1};
         });
         const label=chapter.id+'/'+record.condition;
-        expect.soft(record.actualEvidence,label+' 完整模型证据与无障碍图形描述').toEqual(expectedEvidence(chapter.id,record.condition));
+        expect.soft(record.actualEvidence,label+' 完整模型证据与无障碍图形描述').toEqual(expectedEvidence(world,chapter.id,record.condition));
         expect.soft(record.pageOverflow,label+' 页面溢出').toBeLessThanOrEqual(1);
         expect.soft(record.panelOverflow,label+' 实验溢出').toBeLessThanOrEqual(1);
         expect.soft(record.stageOverflow,label+' 画布溢出').toBeLessThanOrEqual(1);

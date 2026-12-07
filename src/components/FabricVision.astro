@@ -1,8 +1,6 @@
 ---
-import KnowledgeChapter from './KnowledgeChapter.astro';
-import KnowledgeScene from './KnowledgeScene.astro';
-import KnowledgeSceneOption from './KnowledgeSceneOption.astro';
-import KnowledgeEvidence from './KnowledgeEvidence.astro';
+import FabricExperiment from './FabricExperiment.astro';
+import FabricExperimentCase from './FabricExperimentCase.astro';
 import FabricVisionVisual from './FabricVisionVisual.astro';
 import {fabricVisionPublications} from '../content/knowledge-publications';
 import {fabricVision} from '../engine/fabric-vision';
@@ -10,12 +8,9 @@ const titles={detection:'观察框与空间描述',classification:'观察通道�
 ---
 {fabricVisionPublications.map(chapter=>{
  const trials=fabricVision[chapter.id];
- return <KnowledgeChapter chapter={chapter} world="fabric">
-   <KnowledgeScene kind={chapter.id} options={trials.length} attributes={{'data-fabric-lab':chapter.id}} signature="EXPERIMENT / DIMENSIONAL WEAVE" title={titles[chapter.id]} description={chapter.observation} readout={chapter.readout} notice={chapter.boundary}>
-     {trials.map((trial,i)=><KnowledgeSceneOption kind={chapter.id} value={trial.id} choice={trial.choice} selected={i===0} attributes={{'data-fabric-case':trial.id}}>
-       <FabricVisionVisual kind={chapter.id} trial={trial}/>
-       <KnowledgeEvidence outcome={trial.result} explanation={trial.note} attributes={{'data-fabric-result':''}} labels={trial.labels} values={trial.values} markers="data-fabric-value"/>
-     </KnowledgeSceneOption>)}
-   </KnowledgeScene>
- </KnowledgeChapter>;
+ return <FabricExperiment chapter={chapter} title={titles[chapter.id]} options={trials.length}>
+   {trials.map((trial,i)=><FabricExperimentCase kind={chapter.id} trial={trial} selected={i===0}>
+     <FabricVisionVisual kind={chapter.id} trial={trial}/>
+   </FabricExperimentCase>)}
+ </FabricExperiment>;
 })}
