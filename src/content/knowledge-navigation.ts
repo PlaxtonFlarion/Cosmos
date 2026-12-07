@@ -57,6 +57,9 @@ const appserverConnections={
 } as const satisfies Record<PublishedId,readonly [Connection,Connection]>;
 
 const fabricConnections={
+  'service-topology':[['request-contract','延伸','接口选择之后核对输入与响应契约'],['compute-resources','延伸','从逻辑调用到静态计算资源声明']],
+  'request-contract':[['service-topology','回看','调用目标与响应边界'],['request-admission','延伸','结构正确之外仍有准入条件']],
+  'request-admission':[['request-contract','回看','输入契约与准入判断独立'],['vector-representation','延伸','进入认知计算的数学基础']],
   'vector-representation':[['high-dimensions','延伸','从分量到空间投影'],['similarity','延伸','从向量长度到方向评分']],
   'high-dimensions':[['vector-representation','回看','有序分量与向量身份'],['similarity','延伸','完整空间中的方向关系']],
   similarity:[['vector-representation','回看','向量长度和方向'],['embedding','延伸','实际编码中的稳定化归一化']],

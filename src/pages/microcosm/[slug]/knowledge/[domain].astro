@@ -6,6 +6,7 @@ import FabricIntelligence from '../../../../components/FabricIntelligence.astro'
 import FabricVision from '../../../../components/FabricVision.astro';
 import FabricIsolation from '../../../../components/FabricIsolation.astro';
 import FabricCompute from '../../../../components/FabricCompute.astro';
+import FabricGateway from '../../../../components/FabricGateway.astro';
 import GenesisOrder from '../../../../components/GenesisOrder.astro';
 import PersistenceCausality from '../../../../components/PersistenceCausality.astro';
 import ContinuumEternity from '../../../../components/ContinuumEternity.astro';
@@ -35,6 +36,7 @@ const chapters=publishedChapters(world).filter(c=>publishedDomain(world,c.id)===
         {chapters.map(c=><a href={publishedChapterHref(world,c.id)}>{getPlanChapter([world,c.id]).title}</a>)}
       </nav>
       {world==='appserver'&&<><GenesisOrder domain={domain}/><AuthorityDynamics domain={domain}/><PersistenceCausality domain={domain}/><ContinuumEternity domain={domain}/></>}
+      {world==='fabric'&&domain==='gateway'&&<FabricGateway/>}
       {world==='fabric'&&domain==='geometry'&&<FabricGeometry/>}
       {world==='fabric'&&domain==='cognition'&&<FabricCognition/>}
       {world==='fabric'&&domain==='intelligence'&&<FabricIntelligence/>}

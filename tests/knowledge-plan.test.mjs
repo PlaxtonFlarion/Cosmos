@@ -60,13 +60,13 @@ test('独立发布优先于联合导读，规划节点与发布章节一一对�
   assert.equal(plannedChapterHref(['appserver','effect-ledger']),'/microcosm/appserver/knowledge/causality/#chapter-effect-ledger');
   assert.equal(plannedChapterHref(['appserver','lease']),'/microcosm/appserver/knowledge/authority/#chapter-lease');
   assert.equal(plannedChapterHref(['appserver','observability']),'/microcosm/appserver/knowledge/eternity/#chapter-observability');
-  assert.equal(plannedChapterHref(['fabric','service-topology']),undefined);
+  assert.equal(plannedChapterHref(['fabric','service-topology']),'/microcosm/fabric/knowledge/gateway/#chapter-service-topology');
 });
 
-test('Fabric 七领域二十五章，新增规划不冒充发布且历史导读保留',()=>{
+test('Fabric 七领域二十五章全部注册发布且历史导读保留',()=>{
   const domains=getDomains('fabric');
   assert.deepEqual(domains.map(d=>[d[0],d[2].length]),[['gateway',3],['geometry',3],['cognition',3],['intelligence',3],['vision',3],['isolation',5],['compute',5]]);
-  assert.deepEqual([planSummary('fabric').chapters,planSummary('fabric').readable,planSummary('fabric').published],[25,5,22]);
+  assert.deepEqual([planSummary('fabric').chapters,planSummary('fabric').readable,planSummary('fabric').published],[25,5,25]);
   assert.equal(getPlanChapter(['fabric','retrieval']).title,'候选评分与 Top-K');
   assert.equal(getPlanChapter(['fabric','quota']).title,'请求与执行资源限制');
   for(const id of ['service-topology','request-contract','request-admission','workspace-materialization','dependency-boundary','sync-async-run','result-retention'])assert.equal(plannedSeedHref(['fabric',id]),undefined);
