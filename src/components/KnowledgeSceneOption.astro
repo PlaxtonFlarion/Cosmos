@@ -1,10 +1,13 @@
 ---
-interface Props {kind:string;value:string;choice:string;selected:boolean;attributes:Record<string,string>}
-const {kind,value,choice,selected,attributes}=Astro.props;
+interface Props {kind:string;value:string;choice:string;selected:boolean;attributes:Record<string,string>;aligned?:boolean}
+const {kind,value,choice,selected,attributes,aligned=false}=Astro.props;
 const panelId='evidence-'+kind+'-'+value;
+const labelId=panelId+'-choice';
+// Fabric 共享五行：图面、证据眉题、结论、解释、指标。其他世界保留原始单行契约。
+const panelStyle='grid-area:var(--case-row)/1/'+(aligned?'span 5':'auto')+'/-1;width:100%;margin:12px 0 0;min-width:0;'+(aligned?'align-self:stretch;display:grid;grid-template-rows:subgrid':'align-self:start');
 ---
 <div class="authority-option">
-  <label class="action" style="flex:1 1 144px;min-width:0;padding:8px;gap:6px;justify-content:flex-start;cursor:pointer;border-radius:8px;overflow-wrap:anywhere"><input type="radio" name={'trial-'+kind} value={value} checked={selected} aria-controls={panelId} style="flex:none;accent-color:var(--chapter)"/>{choice}</label>
+  <label id={aligned?labelId:undefined} class="action" style="flex:1 1 144px;min-width:0;padding:8px;gap:6px;justify-content:flex-start;cursor:pointer;border-radius:8px;overflow-wrap:anywhere"><input type="radio" name={'trial-'+kind} value={value} checked={selected} aria-controls={panelId} style="flex:none;accent-color:var(--chapter)"/>{choice}</label>
   <!-- 保留原生单选可见性契约；限制实验画幅，不改变 SVG 坐标或工程数据。 -->
-  <div {...attributes} id={panelId} data-scene-case={value} style="grid-area:var(--case-row)/1/auto/-1;width:100%;margin:12px 0 0;min-width:0;align-self:start"><slot/></div>
+  <div {...attributes} id={panelId} data-scene-case={value} data-fabric-continuity={aligned?'':undefined} role={aligned?'group':undefined} aria-labelledby={aligned?labelId:undefined} style={panelStyle}><slot/></div>
 </div>

@@ -20,7 +20,8 @@ for(const domain of knowledgeNavigation('fabric')){
      });
      const hidden=[...stage.querySelectorAll('[data-fabric-case]')].filter(n=>n!==el).every(n=>getComputedStyle(n).visibility==='hidden'&&n.getAnimations({subtree:true}).length===0);
      const other=[...svg.querySelectorAll('*:not([data-fabric-signal])')].every(n=>getComputedStyle(n).animationName==='none');
-     return {signals,hidden,other,rect:[rect.left-b.left,rect.top-b.top,rect.width,rect.height,b.height]};
+     const anchors=[...el.querySelectorAll('[data-tutorial-evidence], [data-tutorial-evidence]>p, [data-evidence-metrics], [data-evidence-metrics]>div')].flatMap(node=>{const r=node.getBoundingClientRect();return [r.left-b.left,r.top-b.top,r.width,r.height]});
+     return {signals,hidden,other,rect:[rect.left-b.left,rect.top-b.top,rect.width,rect.height,b.height,...anchors],subgrid:getComputedStyle(el).gridTemplateRows,group:el.getAttribute('role')};
     });
     expect(evidence.signals.length).toBeGreaterThan(0);
     for(const s of evidence.signals){
@@ -28,6 +29,8 @@ for(const domain of knowledgeNavigation('fabric')){
      expect(s.hidden).toBe('true');expect(s.pointer).toBe('none');expect(s.inside).toBe(true);
     }
     expect(evidence.hidden&&evidence.other).toBe(true);
+    expect(evidence.subgrid).toMatch(/^subgrid/);
+    expect(evidence.group).toBe('group');
     reference??=evidence.rect;
     expect(Math.max(...reference.map((v,i)=>Math.abs(v-evidence.rect[i])))).toBeLessThanOrEqual(1);
     await expect(panel.locator('[data-fabric-value]')).toHaveText([...trial.values]);

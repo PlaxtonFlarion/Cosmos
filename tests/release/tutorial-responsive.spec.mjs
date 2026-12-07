@@ -86,7 +86,8 @@ for(const world of ['appserver','fabric'])for(const width of [320,390,1440])test
           const svg=el.querySelector('svg'),metric=el.querySelector('[data-evidence-metrics]');
           const canvas=box(svg),view=svg.viewBox.baseVal,stageBox=box(stage);
           const relative=node=>{const b=box(node);return [b.left-stageBox.left,b.top-stageBox.top,b.width,b.height]};
-          const continuity=[stageBox.height,...relative(svg),...relative(stage.querySelector(':scope>.engineering-notice')),...[...stage.querySelectorAll('label.action')].flatMap(relative)];
+          const evidenceRows=el.hasAttribute('data-fabric-continuity')?[...el.querySelectorAll('[data-tutorial-evidence], [data-tutorial-evidence]>p, [data-evidence-metrics], [data-evidence-metrics]>div')].flatMap(relative):[];
+          const continuity=[stageBox.height,...relative(svg),...relative(stage.querySelector(':scope>.engineering-notice')),...[...stage.querySelectorAll('label.action')].flatMap(relative),...evidenceRows];
           const inactive=[...stage.querySelectorAll('[data-scene-case]')].filter(node=>node!==el);
           const hidden=inactive.every(node=>getComputedStyle(node).visibility==='hidden'&&node.getClientRects().length>0&&node.getAnimations({subtree:true}).length===0);
           const history=[...svg.querySelectorAll('[data-motion-kind="history"]')].every(node=>getComputedStyle(node).animationName==='none');
@@ -146,7 +147,7 @@ for(const world of ['appserver','fabric'])for(const width of [320,390,1440])test
         for(const focus of record.focus)expect.soft(focus.inside&&focus.decorative,label+' 焦点框边界与非交互契约').toBe(true);
         reference??=record.continuity;
         const drift=Math.max(...record.continuity.map((value,i)=>Math.abs(value-reference[i])));
-        expect.soft(drift,label+' 图面、控件、边界与实验总高度偏差').toBeLessThanOrEqual(1);
+        expect.soft(drift,label+' 图面、控件、边界、证据行与实验总高度偏差').toBeLessThanOrEqual(1);
         record.drift=drift;
         expect.soft(record.alignment,label+' 实验阅读参考线').toBeLessThanOrEqual(1);
         expect.soft(record.widths,label+' 实验阅读区域同宽').toBeLessThanOrEqual(1);

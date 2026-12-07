@@ -17,6 +17,9 @@ test('Fabric 全量共享装配：每章默认切面、原生关联和证据结�
     const trial=cases[i],panel=lab.locator('[data-fabric-case="'+trial.id+'"]');
     await expect(radios.nth(i)).toHaveAttribute('aria-controls','evidence-'+chapter.id+'-'+trial.id);
     await expect(panel).toHaveAttribute('id','evidence-'+chapter.id+'-'+trial.id);
+    await expect(panel).toHaveAttribute('aria-labelledby','evidence-'+chapter.id+'-'+trial.id+'-choice');
+    await expect(panel).toHaveAttribute('role','group');
+    await expect(lab.locator('[id="evidence-'+chapter.id+'-'+trial.id+'-choice"]')).toHaveText(trial.choice);
     await expect(panel.locator('[data-fabric-visual]')).toHaveCount(1);
     await expect(panel.locator('[data-tutorial-evidence]')).toHaveCount(1);
     await expect(panel.locator('[data-evidence-metrics]')).toHaveCount(1);

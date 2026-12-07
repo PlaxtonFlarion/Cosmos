@@ -5,7 +5,7 @@ import type {FabricEvidence} from '../engine/fabric-experiments';
 interface Props {kind:string;trial:FabricEvidence;selected:boolean}
 const {kind,trial,selected}=Astro.props;
 ---
-<KnowledgeSceneOption kind={kind} value={trial.id} choice={trial.choice} selected={selected} attributes={{'data-fabric-case':trial.id}}>
+<KnowledgeSceneOption kind={kind} value={trial.id} choice={trial.choice} selected={selected} aligned attributes={{'data-fabric-case':trial.id}}>
   <slot/>
-  <KnowledgeEvidence outcome={trial.result} explanation={trial.note} attributes={{'data-fabric-result':''}} labels={trial.labels} values={trial.values} markers="data-fabric-value"/>
+  <KnowledgeEvidence aligned outcome={trial.result} explanation={trial.note} attributes={{'data-fabric-result':''}} labels={trial.labels} values={trial.values} markers="data-fabric-value"/>
 </KnowledgeSceneOption>
