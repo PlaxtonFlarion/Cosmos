@@ -9,7 +9,7 @@ import {aetherExperiments} from '../engine/aether-experiments';
 import {publishedDomain} from '../content/knowledge-publications';
 interface Props {domain:string}
 const {domain}=Astro.props;
-const titles={'hybrid-topology':'观察连接与设备就绪','node-identity':'观察身份确认边界','device-discovery':'观察本轮清单与在途发现',android:'观察 Android 控制候选',ios:'观察 iOS 快照与控制候选','connection-lifecycle':'观察连接代次与回执'};
+const titles={'hybrid-topology':'观察连接与设备就绪','node-identity':'观察身份确认边界','device-discovery':'观察本轮清单与在途发现',android:'观察 Android 控制候选',ios:'观察 iOS 快照与控制候选','connection-lifecycle':'观察连接代次与回执',encoding:'观察关键帧与解码门禁',streaming:'观察媒体通路选择',congestion:'观察有限队列与画质滞回'};
 ---
 {aetherPublications.filter(c=>publishedDomain('aether',c.id)===domain).map(chapter=>{
  const trials=aetherExperiments[chapter.id];
@@ -17,6 +17,9 @@ const titles={'hybrid-topology':'观察连接与设备就绪','node-identity':'�
   <KnowledgeScene kind={chapter.id} options={trials.length} attributes={{'data-aether-lab':chapter.id}} signature="EXPERIMENT / BINARY RADIANCE" title={titles[chapter.id]} description={chapter.observation} readout={chapter.readout} notice={chapter.boundary}>
    {trials.map((trial,i)=><KnowledgeSceneOption kind={chapter.id} value={trial.id} choice={trial.choice} selected={i===0} aligned attributes={{'data-aether-case':trial.id}}>
     <AetherVisualFrame kind={chapter.id} trial={trial}>
+     {domain==='signal'&&<g aria-hidden="true" pointer-events="none" fill="none" stroke="#91b8d3" opacity=".32">
+      {chapter.id==='encoding'?<>{[0,1,2,3,4].map(i=><rect x={130+i*20} y="177" width="14" height="16" rx="2" stroke-dasharray={i===0?undefined:'2 2'}/>)}</>:chapter.id==='streaming'?<><path d="M65 105Q180 16 295 105M65 105Q180 194 295 105" stroke-dasharray="3 5"/><path d="M65 105Q180 42 295 105" opacity=".5"/></>:<>{[0,1,2,3,4,5,6,7].map(i=><rect x={116+i*16} y="179" width="11" height="12" rx="2"/>)}</>}
+     </g>}
      {trial.nodes.map((label,j)=>{
       const x=65+j*115,active=trial.states[j];
       return <g data-aether-node={j} data-active={String(active)}>

@@ -89,7 +89,10 @@ const aetherConnections={
  'device-discovery':[['hybrid-topology','回看','清单不等于控制就绪'],['connection-lifecycle','延伸','清单提交后进入连接生命周期']],
  android:[['device-discovery','回看','驱动发现与控制候选分离'],['ios','延伸','比较另一平台的就绪证据']],
  ios:[['android','回看','两平台共用 Appium 控制边界'],['connection-lifecycle','延伸','有效快照进入连接清单']],
- 'connection-lifecycle':[['hybrid-topology','回看','在线与清单就绪不是同一事实'],['ios','回看','历史快照不等于实时连接']],
+ 'connection-lifecycle':[['hybrid-topology','回看','在线与清单就绪不是同一事实'],['streaming','延伸','连接之外的独立媒体通路']],
+ encoding:[['connection-lifecycle','回看','新连接重新建立观察边界'],['streaming','延伸','解码门禁与传输模式选择']],
+ streaming:[['encoding','回看','传输选择不代表帧已呈现'],['congestion','延伸','有限缓冲与恢复边界']],
+ congestion:[['encoding','回看','参考帧和独立帧处理不同'],['streaming','回看','画质调整与通路切换分离']],
 } as const;
 export function knowledgeConnections(world:ProductSlug,id:string){
   const map:Readonly<Record<string,readonly (readonly [string,'回看'|'延伸',string])[]>>|undefined=world==='appserver'?appserverConnections:world==='fabric'?fabricConnections:world==='aether'?aetherConnections:undefined;

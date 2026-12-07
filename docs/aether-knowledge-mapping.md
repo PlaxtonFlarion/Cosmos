@@ -66,3 +66,7 @@ Cosmos 中的 Aether 知识世界以连接、控制权与可核对的设备证�
 ## II.2 Connection · 双平台连接
 
 依据固定 Aether d2f29f7 的 android/android.go、ios/ios.go、runtime/inventory.go、model/contracts.go、transport/hub.go 及 inventory_commit.go，新增 Android、iOS、连接生命周期三章 18 个独立条件。累计六章、32 条件、96 项读数、12 条知识关联。复用星群装配与视觉框架，统一构建期实验索引，无新增公共 CSS 或客户端运行时。iOS 宽限快照不等于实时健康；回执匹配不等于动作成功。上轮普通构建 32be387 的预算档案 16033261656：非渲染 JS 30606/30720 B、WebGL 153226/153600 B、CSS 12385/12288 B、最大 HTML 24072/24576 B。Aether 仅文档版本 fae0ee2 的档案 16032684692 四项数字完全相同，CSS 超限 97 B 为既有全站阻塞；不改变无关世界、预算或门禁。当前版本验收仍以同提交 CI 为准。
+
+## II.3 Signal · 媒体信号
+
+依据 Aether d2f29f7 的 video-players.js、video-session.js、transport/stream.go、model/video.go 和 media/adaptation.go，新增编码、流传输与拥塞三章、19 条独立条件。累计九章、51 条件、153 项读数、18 条关联。区分 WebCodecs 关键帧门禁、媒体模式选择、16 包/16 MiB 计费边界与独立 JPEG 替换、码率候选的非对称持续和冷却时间；不承诺真实帧率或端到端时延。复用现有静态 SVG 与五轨道证据布局，图形装饰不计为证据；无新增运行时或公共 CSS。09323fc 的普通与候选单测、类型检查和构建已通过，静态预算检查仍失败，既有 CSS 阻塞不放宽；此提交须独立验收。
