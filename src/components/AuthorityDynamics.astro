@@ -24,9 +24,7 @@ const {domain}=Astro.props;
           </g>)}
           <text x="160" y="125" text-anchor="middle" font-size="10" fill="#afc3df">{c.result}</text>
         </svg>
-        <KnowledgeEvidence outcome={c.result} explanation={c.explanation} attributes={{'data-dynamics-result':''}}>
-        <dl class="engineering-metrics">{c.labels.map((label,j)=><div><dt>{label}</dt><dd data-dynamics-value={j}>{c.values[j]}</dd></div>)}</dl>
-        </KnowledgeEvidence>
+        <KnowledgeEvidence outcome={c.result} explanation={c.explanation} attributes={{'data-dynamics-result':''}} labels={c.labels} values={c.values} markers="data-dynamics-value"/>
       </details>)}
     </div>
     <p class="engineering-notice" style="max-width:720px;margin:12px auto;font-size:14px;line-height:1.8">{chapter.boundary}</p>

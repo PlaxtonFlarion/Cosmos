@@ -12,9 +12,7 @@ const chapter=dynamicsChapters.find(c=>c.id===kind)!;
 <KnowledgeScene kind={kind} options={authorityTrials[kind].length} attributes={{'data-authority-lab':kind}} signature="EXPERIMENT / COUNTERFACTUAL" title="改变条件，观察权威边界" description={chapter.observation} readout={chapter.readout} notice="信号动画只表示所选条件的有限演示，不是运行时间或新的执行事件。减少动效时保留全部静态证据。">
   {authorityTrials[kind].map((trial,i)=><KnowledgeSceneOption kind={kind} value={trial.id} choice={trial.choice} selected={i===0} attributes={{'data-authority-trial':trial.id}}>
     <AuthorityTrialVisual kind={kind} trial={trial} prefix={'trial-'+kind+'-'+trial.id}/>
-    <KnowledgeEvidence outcome={trial.result} explanation={trial.note} attributes={{'data-trial-result':''}}>
-    <dl class="engineering-metrics">{trial.labels.map((label,j)=><div><dt>{label}</dt><dd data-trial-value={j}>{trial.values[j]}</dd></div>)}</dl>
-    </KnowledgeEvidence>
+    <KnowledgeEvidence outcome={trial.result} explanation={trial.note} attributes={{'data-trial-result':''}} labels={trial.labels} values={trial.values} markers="data-trial-value"/>
     <p class="engineering-notice">{trial.detail.join('：')}</p>
   </KnowledgeSceneOption>)}
 </KnowledgeScene>

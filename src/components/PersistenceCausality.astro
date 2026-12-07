@@ -16,9 +16,7 @@ const {domain}=Astro.props;
     <KnowledgeScene kind={chapter.id} options={trials.length} attributes={{'data-persistence-lab':chapter.id}} signature="EXPERIMENT / EVIDENCE" title="选择事件与条件，观察持久事实" description={chapter.observation} readout={chapter.readout} notice={chapter.boundary+' 外部实际效果仅为教学观察值；信号动效不代表真实执行时钟。'}>
       {trials.map((trial,i)=><KnowledgeSceneOption kind={chapter.id} value={trial.id} choice={trial.choice} selected={i===0} attributes={{'data-persistence-trial':trial.id}}>
       <PersistenceVisual kind={chapter.id} trial={trial} prefix={'trial-'+chapter.id+'-'+trial.id}/>
-      <KnowledgeEvidence outcome={trial.result} explanation={trial.note} attributes={{'data-persistence-result':''}}>
-      <dl class="engineering-metrics">{trial.labels.map((label,j)=><div><dt>{label}</dt><dd data-persistence-value={j}>{trial.values[j]}</dd></div>)}</dl>
-      </KnowledgeEvidence>
+      <KnowledgeEvidence outcome={trial.result} explanation={trial.note} attributes={{'data-persistence-result':''}} labels={trial.labels} values={trial.values} markers="data-persistence-value"/>
       </KnowledgeSceneOption>)}
     </KnowledgeScene>
     {(chapter.id==='outbox'||chapter.id==='effect-ledger')&&<KnowledgeContinuum kind={chapter.id}/>}

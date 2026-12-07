@@ -1,11 +1,23 @@
 ---
-interface Props {outcome:string;explanation:string;attributes:Record<string,string>}
-const {outcome,explanation,attributes}=Astro.props;
+type Three<T>=readonly [T,T,T];
+interface Props {
+  outcome:string;
+  explanation:string;
+  attributes:Record<string,string>;
+  labels:Three<string>;
+  values:Three<string|number>;
+  markers:`data-${string}`|Three<`data-${string}`>;
+}
+const {outcome,explanation,attributes,labels,values,markers}=Astro.props;
+// 保持现有语义测试标识：普通实验按索引标记，创生实验保留具名指标。
+const marker=(i:number)=>typeof markers==='string'?{[markers]:i}:{[markers[i]]:''};
 ---
 <!-- 结论与证据共用阅读层；不推断成功、失败或外部效果，原始模型是唯一事实来源。 -->
 <div data-tutorial-evidence style="border-top:1px solid var(--line);padding:16px 0 0;display:grid;gap:10px;max-width:720px;margin:0 auto">
   <p class="eyebrow" style="margin:0">实验结果 / EVIDENCE</p>
   <p style="margin:0;font-size:clamp(17px,2vw,21px);line-height:1.5"><strong {...attributes} data-evidence-result>{outcome}</strong></p>
   <p data-evidence-explanation style="margin:0;font-size:16px;line-height:1.8;color:var(--muted)">{explanation}</p>
-  <slot/>
+  <dl class="engineering-metrics" data-evidence-metrics>
+    {labels.map((label,i)=><div><dt>{label}</dt><dd {...marker(i)}>{values[i]}</dd></div>)}
+  </dl>
 </div>

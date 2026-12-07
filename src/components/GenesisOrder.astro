@@ -16,13 +16,9 @@ const {domain}=Astro.props;
       <KnowledgeScene kind={chapter.id} options={genesisScenes[chapter.id].length} attributes={{'data-genesis-lab':chapter.id}} signature="EXPERIMENT / GENESIS" title="探索秩序的建立" description={chapter.observation} readout={chapter.readout} notice={chapter.boundary} legend="事件切面（方向键切换）">
         {genesisScenes[chapter.id].map((c,i)=><KnowledgeSceneOption kind={chapter.id} value={String(i)} choice={c.title} selected={i===0} attributes={{'data-genesis-case':String(i)}}>
           <GenesisVisual kind={chapter.id} index={i}/>
-          <KnowledgeEvidence outcome={c.outcome} explanation={c.explanation} attributes={{'data-genesis-outcome':''}}>
-          <dl class="engineering-metrics">
-            <div><dt>持久轮次</dt><dd data-genesis-turns>{c.state.turns.length}</dd></div>
-            <div><dt>执行门</dt><dd data-genesis-gate>{c.state.gate??'空闲'}</dd></div>
-            <div><dt>待执行队列</dt><dd data-genesis-queue>{c.state.queue.join(' → ')||'空'}</dd></div>
-          </dl>
-          </KnowledgeEvidence>
+          <KnowledgeEvidence outcome={c.outcome} explanation={c.explanation} attributes={{'data-genesis-outcome':''}}
+            labels={['持久轮次','执行门','待执行队列']} values={[c.state.turns.length,c.state.gate??'空闲',c.state.queue.join(' → ')||'空']}
+            markers={['data-genesis-turns','data-genesis-gate','data-genesis-queue']}/>
           <p class="engineering-notice" data-genesis-connection>观察连接：{c.state.connected?'已连接':'已断开'}。</p>
         </KnowledgeSceneOption>)}
       </KnowledgeScene>

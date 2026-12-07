@@ -79,7 +79,7 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
         const record=await panel.evaluate(el=>{
           const article=el.closest('[data-published-chapter]'),stage=el.closest('[data-living-scene]');
           const box=node=>node.getBoundingClientRect();
-          const svg=el.querySelector('svg'),metric=el.querySelector('.engineering-metrics');
+          const svg=el.querySelector('svg'),metric=el.querySelector('[data-evidence-metrics]');
           const canvas=box(svg),view=svg.viewBox.baseVal,stageBox=box(stage);
           const relative=node=>{const b=box(node);return [b.left-stageBox.left,b.top-stageBox.top,b.width,b.height]};
           const continuity=[stageBox.height,...relative(svg),...relative(stage.querySelector(':scope>.engineering-notice')),...[...stage.querySelectorAll('label.action')].flatMap(relative)];

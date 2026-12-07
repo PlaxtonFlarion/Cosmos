@@ -99,6 +99,7 @@ for (const width of [390, 1440]) {
               const blocks=el.querySelectorAll('[data-tutorial-evidence]');
               return blocks.length===1&&blocks[0].querySelector('[data-evidence-result]')?.textContent.trim()&&
                 blocks[0].querySelector('[data-evidence-explanation]')?.textContent.trim()&&
+                blocks[0].querySelectorAll(':scope > [data-evidence-metrics]').length===1&&
                 blocks[0].querySelectorAll('dt').length===3&&blocks[0].querySelectorAll('dd').length===3;
             }).length;
             const box=el=>el.getBoundingClientRect();
