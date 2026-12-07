@@ -7,7 +7,9 @@ function smooth(a,b,v){const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3
 const weight=footprint=>1-smooth(.35,.95,footprint);
 function star(h,aa,d){
   const r=.035+.045*h;
-  const point=(1-smooth(Math.max(0,r-aa),Math.min(.15,r+aa),d))*Math.min(1,r*r/(aa*aa))*(h>=.76?1:0)*(.5+.5*h);
+  const inner=Math.max(0,r-aa),outer=Math.min(.15,r+aa),span=outer-inner;
+  const flux=Math.min(1,r*r/(inner*outer+.3*span*span));
+  const point=(1-smooth(inner,outer,d))*flux*(h>=.76?1:0)*(.5+.5*h);
   const blend=smooth(.18,.5,aa);
   return point*(1-blend)+.0039*blend;
 }
@@ -150,6 +152,24 @@ test('双精度迁移分离整格与小数，长时相位仍保持局部精度',
           assert.ok(error<1e-7);
         }
       }
+    }
+  }
+});
+
+test('平滑星核径向积分守恒，像素足迹变化不再额外削弱光量',()=>{
+  for(let j=0;j<=24;j++){
+    const r=.035+.045*(.76+j*.01),target=Math.PI*r*r;
+    for(let k=0;k<=100;k++){
+      const aa=.004+k*.005,inner=Math.max(0,r-aa),outer=Math.min(.15,r+aa),span=outer-inner;
+      const flux=Math.min(1,r*r/(inner*outer+.3*span*span));
+      let integral=0;
+      const dr=outer/600;
+      for(let i=0;i<600;i++){
+        const d=(i+.5)*dr;
+        integral+=(1-smooth(inner,outer,d))*flux*2*Math.PI*d*dr;
+      }
+      assert.ok(flux>0&&flux<=1);
+      assert.ok(Math.abs(integral/target-1)<.001);
     }
   }
 });

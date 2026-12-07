@@ -54,7 +54,10 @@ float stars(vec2 p,float scale,float twinkle,float speed,float slope,vec4 travel
   float lag=clamp(-dot(offset,direction),0.,shutter);
   float trail=1.-smoothstep(inner,outer,length(offset+direction*lag));
   float exposure=core+.24*max(0.,trail-core)*(1.-smoothstep(.105,.15,d));
-  float star=exposure*min(1.,r*r/(aa*aa))*step(.76,h)*(.5+.5*h)*shimmer*life;
+  // 按平滑圆盘的径向积分校准星核光量，避免降低分辨率时无故变暗。
+  float span=outer-inner;
+  float flux=min(1.,r*r/(inner*outer+.3*span*span));
+  float star=exposure*flux*step(.76,h)*(.5+.5*h)*shimmer*life;
   // 亚像素星野逐渐转为低亮度积分近似，不新增采样或不连续的随机细节。
   return mix(star,.0039,smoothstep(.18,.5,aa));
 }
