@@ -1,0 +1,58 @@
+# Fabric · The Geometry of Computation
+
+## I.1 Knowledge Mapping · 知识体系勘察
+
+源码基线：Fabric main `87c8d67`。检查了完整目录树（未截断，81 个树条目，含目录），以及 API 注册、认知服务、视觉推理、计算单元、Sandbox 门面/执行/状态/工作空间等关键源码。该版本无 README；本文依据源码静态审查，不代表实际部署、模型质量、安全性、吞吐或真实设备验收。只修改 Cosmos，不修改 Fabric 服务。公开教程只使用抽象架构与合成输入，不暴露真实配置、密钥、运行数据或内部地址。
+
+## 章节规划：7 个领域、25 章
+
+保留旧 18 个章节 ID 和全部 5 个导读锚点。新增 7 章，不将规划标记为独立发布。
+
+| 领域 | 章节 ID | 教学依据与实验方向 |
+| --- | --- | --- |
+| Gateway | service-topology | API 与独立计算单元；请求到对应服务的路径 |
+| | request-contract | 输入形状、必需字段、结构化响应与流式响应差异 |
+| | request-admission | 认证、请求限流和错误响应；准入不等于任务执行 |
+| Geometry | vector-representation | 合成向量、分量与表示；不宣称重建真实 Embedding 模型 |
+| | high-dimensions | 高维投影与信息损失；二维图不是原空间 |
+| | similarity | L2 归一化、内积及余弦；零向量和相同方向反例 |
+| Cognition | embedding | 编码、向量形状、输入与结果身份 |
+| | retrieval | 对显式传入候选评分、排序、Top-K；不冒充向量数据库或全库召回 |
+| | rerank | CrossEncoder 对 query-candidate pairs 独立评分；响应分数与输入顺序对应，不冒充服务已完成重排 |
+| Intelligence | inference | 模型装载、输入形状与推理边界 |
+| | batch-throughput | 编码批次、吞吐与等待的合成对照；无实测性能承诺 |
+| | compute-resources | 计算单元配置与资源限制，不假设通用集群调度器 |
+| Vision | detection | 合成几何物体、检测框、类别与置信度 |
+| | classification | 彩色/灰度输入、分类与模型输入通道 |
+| | sequence-analysis | 帧区间、阶段变化与流式结果；不将预测当作真实时间真值 |
+| Isolation | sandbox | Sandbox 生命周期与隔离范围 |
+| | workspace | 文件、路径与工作目录 |
+| | workspace-materialization | 工作空间来源、物化与准备失败 |
+| | dependency-boundary | 依赖准备与网络限制；不提供绕过隔离方法 |
+| | execution-security | 输入、路径、依赖与执行边界；不承诺安全证明 |
+| Compute | compute-run | Run 身份与会话关联；稳定身份原理链接 AppServer |
+| | sync-async-run | 同步返回、异步派发、状态查询与终态差异 |
+| | quota | API 请求限制、执行超时和资源上限；不冒充全局配额调度系统 |
+| | result-retention | 结果、退出码、输出截断、产物及 TTL |
+| | compute-recovery | Run 记录、幂等映射及状态缺失；不承诺无限期恢复或外部 exactly-once |
+
+## 源码依据（模块级）
+
+- 接入层：FastAPI 入口、请求路由与 middleware；API 层和计算单元分开部署。
+- 认知层：Embedding 编码、L2 归一化、候选内积和 Top-K；CrossEncoder 返回各候选的评分。两者不是同一评分模型。
+- 视觉层：YOLO 结构化检测；序列服务按输入通道选择分类单元，以生成器交付结果；帧区间、分类阶段与真实事件需区分。
+- 隔离与执行：Sandbox 门面、DSL 编译、文件/工作空间准备、执行、异步 worker、Run 记录与带 TTL 的状态存储各自承担职责。
+- 待深入核对：输入边界反例、错误路径、真实模型输出与运行环境；后续每章实施前重新对照对应源码，不复制潜在实现缺陷作为规范。
+
+## 建设阶段
+
+I Knowledge Mapping：本轮完成范围规划；下一轮建立 Fabric 专属发布注册表与首个真实教程切面。
+II Spatial Language：Dimensional Weave，以空间网格、向量投影、计算单元、隔离边界为视觉语法，保持图文阅读轴线稳定。
+III Living Experiments：以纯确定性合成模型覆盖各章反事实；复用 AppServer 已验证的原生条件、证据和阅读组件。
+IV Cinematic Dynamics：只选确有连续历史的计算流程；不让模型评分或独立切面假装时间事件。
+V Editorial Refinement：统一章级观察任务、读数规则、知识连接、原理与适用边界。
+VI Definitive Edition：三引擎、三视口、模型一致性、可访问性、真实截图、性能预算和交付记录。
+
+## 不重复建设
+
+稳定身份、外部效果等通用原理由 AppServer 主讲；Fabric 展示这些原理在计算运行中的具体边界。Fabric 主讲计算隔离、资源容量与视觉分类，保留跨世界知识关联。不得把教育关系解释为仓库依赖、真实服务调用或共享状态。当前新增的是规划与设计记录，尚未上线独立 Fabric 教程。

@@ -4,8 +4,8 @@ import {universes} from '../src/content/universes.ts';
 import {getKnowledgeWorld,knowledgeHref} from '../src/content/knowledge-worlds.ts';
 import {knowledgePlan,knowledgeConcepts,getDomains,getPlanChapter,plannedSeedHref,planSummary,conceptsFor} from '../src/content/knowledge-plan.ts';
 
-test('六世界规划共 42 领域 126 章，旧导读覆盖而非伪造独立发布状态',()=>{
-  const counts={appserver:24,fabric:18,aether:24,mind:27,memrix:15,framix:18};
+test('六世界规划共 43 领域 133 章，旧导读覆盖而非伪造独立发布状态',()=>{
+  const counts={appserver:24,fabric:25,aether:24,mind:27,memrix:15,framix:18};
   assert.deepEqual(Object.keys(knowledgePlan).sort(),universes.map(u=>u.slug).sort());
   let domains=0,chapters=0,readable=0;
   for(const {slug} of universes){
@@ -25,7 +25,7 @@ test('六世界规划共 42 领域 126 章，旧导读覆盖而非伪造独立�
     }
     domains+=summary.domains;chapters+=summary.chapters;readable+=summary.readable;
   }
-  assert.deepEqual([domains,chapters,readable],[42,126,30]);
+  assert.deepEqual([domains,chapters,readable],[43,133,30]);
   assert.throws(()=>getPlanChapter(['appserver','missing']),/未知规划章节/);
 });
 test('每个通用原理唯一主讲、应用节点真实存在且跨世界不重复',()=>{
@@ -61,4 +61,13 @@ test('独立发布优先于联合导读，规划节点与发布章节一一对�
   assert.equal(plannedChapterHref(['appserver','lease']),'/microcosm/appserver/knowledge/authority/#chapter-lease');
   assert.equal(plannedChapterHref(['appserver','observability']),'/microcosm/appserver/knowledge/eternity/#chapter-observability');
   assert.equal(plannedChapterHref(['fabric','compute-run']),undefined);
+});
+
+test('Fabric 七领域二十五章，新增规划不冒充发布且历史导读保留',()=>{
+  const domains=getDomains('fabric');
+  assert.deepEqual(domains.map(d=>[d[0],d[2].length]),[['gateway',3],['geometry',3],['cognition',3],['intelligence',3],['vision',3],['isolation',5],['compute',5]]);
+  assert.deepEqual([planSummary('fabric').chapters,planSummary('fabric').readable,planSummary('fabric').published],[25,5,0]);
+  assert.equal(getPlanChapter(['fabric','retrieval']).title,'候选评分与 Top-K');
+  assert.equal(getPlanChapter(['fabric','quota']).title,'请求与执行资源限制');
+  for(const id of ['service-topology','request-contract','request-admission','workspace-materialization','dependency-boundary','sync-async-run','result-retention'])assert.equal(plannedSeedHref(['fabric',id]),undefined);
 });

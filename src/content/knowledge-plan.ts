@@ -16,13 +16,15 @@ export const knowledgePlan={
     ['continuum','Continuum · 连续性',[['event-replay','事件流与回放'],['context-compaction','上下文预算与压缩'],['provider-stream','模型流式传输与重试']]],
     ['eternity','Eternity · 永续',[['failover','故障接管','recovery'],['reconciliation','Reconciliation','recovery'],['observability','可观测性与可靠性边界']]],
   ],
+  // Fabric 按真实 API、计算服务及 Sandbox 执行边界组织；原有章节 ID 与导读锚点保持稳定。
   fabric:[
+    ['gateway','Gateway · 接入边界',[['service-topology','API 与计算单元'],['request-contract','输入契约与响应'],['request-admission','认证与请求准入']]],
     ['geometry','Geometry · 几何',[['vector-representation','向量表示','representation'],['high-dimensions','高维空间','representation'],['similarity','距离与相似度','similarity']]],
-    ['cognition','Cognition · 认知计算',[['embedding','Embedding'],['retrieval','候选检索','selection'],['rerank','Rerank']]],
-    ['intelligence','Intelligence · 模型计算',[['inference','模型推理'],['batch-throughput','批处理与吞吐'],['compute-resources','计算资源分配','budget']]],
+    ['cognition','Cognition · 认知计算',[['embedding','Embedding'],['retrieval','候选评分与 Top-K','selection'],['rerank','Rerank']]],
+    ['intelligence','Intelligence · 模型计算',[['inference','模型装载与推理'],['batch-throughput','批处理与吞吐'],['compute-resources','计算资源配置','budget']]],
     ['vision','Vision · 视觉计算',[['detection','目标检测'],['classification','视觉分类'],['sequence-analysis','序列分析']]],
-    ['isolation','Isolation · 隔离',[['sandbox','Sandbox 生命周期','isolation'],['workspace','文件与工作空间'],['execution-security','执行安全','isolation']]],
-    ['compute','Compute · 计算秩序',[['compute-run','Compute Run'],['quota','任务调度与配额','budget'],['compute-recovery','计算结果与恢复']]],
+    ['isolation','Isolation · 隔离',[['sandbox','Sandbox 生命周期','isolation'],['workspace','文件与工作空间'],['workspace-materialization','工作空间物化'],['dependency-boundary','依赖与网络边界'],['execution-security','执行安全','isolation']]],
+    ['compute','Compute · 计算秩序',[['compute-run','Compute Run'],['sync-async-run','同步与异步执行'],['quota','请求与执行资源限制','budget'],['result-retention','结果、产物与留存'],['compute-recovery','计算结果与恢复']]],
   ],
   aether:[
     ['constellation','Constellation · 星群',[['hybrid-topology','混合云拓扑'],['node-identity','节点身份','discovery'],['device-discovery','设备发现','discovery']]],
