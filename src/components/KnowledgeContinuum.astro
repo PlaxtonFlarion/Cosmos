@@ -3,10 +3,12 @@ import {directorTrack} from '../engine/knowledge-director';
 import {cinematicTrack} from '../engine/knowledge-cinematic';
 import ChronologyVisual from './ChronologyVisual.astro';
 import FabricChronologyVisual from './FabricChronologyVisual.astro';
+import AetherChronologyVisual from './AetherChronologyVisual.astro';
+import {aetherFilm,aetherFilmTitles,isAetherChronology,type AetherChronologyKind} from '../engine/aether-continuum';
 import {fabricFilm,isFabricChronology,type FabricChronologyKind} from '../engine/fabric-continuum';
 import {knowledgeChronologies,chronologyChange,chronologyFocus,type ChronologyKind} from '../engine/knowledge-continuum';
 import {spatialNodes,spatialAnchors,spatialEvidenceIndices} from '../engine/knowledge-spatial';
-interface Props {kind:ChronologyKind|FabricChronologyKind}
+interface Props {kind:ChronologyKind|FabricChronologyKind|AetherChronologyKind}
 const {kind}=Astro.props;
 function appserverFilm(kind:ChronologyKind){
  const frames=knowledgeChronologies[kind],changes=frames.map((frame,i)=>chronologyChange(frames[i-1],frame));
@@ -18,7 +20,7 @@ function appserverFilm(kind:ChronologyKind){
  const anchors=spatialAnchors(frames[0].projection.kind) as Record<string,readonly [number,number]>;
  return {frames,changes,nodes,related,cues,shots,anchors,bend:{'durable-turn':-104,outbox:104,'effect-ledger':-152}[kind]};
 }
-const {frames,changes,nodes,related,cues,shots,anchors,bend}=isFabricChronology(kind)?fabricFilm(kind):appserverFilm(kind);
+const {frames,changes,nodes,related,cues,shots,anchors,bend}=isAetherChronology(kind)?aetherFilm(kind):isFabricChronology(kind)?fabricFilm(kind):appserverFilm(kind);
 const max=frames.length-1;
 const initialEvidence='选择图面节点，观察当前历史帧的证据。';
 const evidence=nodes.map((items,i)=>[[initialEvidence,'',[]],...items.map((node,j)=>[
@@ -29,7 +31,7 @@ const evidence=nodes.map((items,i)=>[[initialEvidence,'',[]],...items.map((node,
 const point=(t:number)=>56+bend*t*(1-t);
 ---
 <section id="phase-root" class="engineering-stage" data-knowledge-phase={kind} aria-labelledby={'phase-'+kind}>
-  <header style="width:100%;max-width:720px;margin:0 auto"><p class="eyebrow" style="margin:0">CONTINUOUS DYNAMICS / REPLAY</p><h3 id={'phase-'+kind} style="margin:8px 0;font-size:clamp(19px,2.4vw,25px)">连续证据时间轴</h3><p class="lead" style="margin:0">沿同一合法路径往返观察。游标沿各章专属曲线连续移动；镜头与光照沿空间焦域连续变化，事实保持最近已完成事件的状态，回看不是撤销执行。</p></header>
+  <header style="width:100%;max-width:720px;margin:0 auto"><p class="eyebrow" style="margin:0">CONTINUOUS DYNAMICS / REPLAY</p><h3 id={'phase-'+kind} style="margin:8px 0;font-size:clamp(19px,2.4vw,25px)">{isAetherChronology(kind)?aetherFilmTitles[kind]:'连续证据时间轴'}</h3><p class="lead" style="margin:0">沿同一合法路径往返观察。游标沿各章专属曲线连续移动；镜头与光照沿空间焦域连续变化，事实保持最近已完成事件的状态，回看不是撤销执行。</p></header>
   <svg viewBox="0 0 360 140" width="100%" style="max-width:720px;justify-self:center;display:block" data-phase-timeline role="img" aria-label="连续观察位置；刻度代表离散事件边界，非实际运行耗时">
     <g aria-hidden="true" fill="none" stroke="#617b9d" stroke-opacity=".24"><ellipse cx="180" cy="56" rx="164" ry="48"/><ellipse cx="180" cy="56" rx="154" ry="40" stroke-dasharray="2 6"/>{frames.map((_,i)=><path d={`M${24+312*i/max} ${point(i/max)}V96`} stroke-dasharray="2 5"/>)}</g>
     <path d={`M24 56Q180 ${56+bend/2} 336 56`} fill="none" stroke="#bdd5f5" stroke-width="1.6"/><path d={`M24 56Q180 ${56-bend/3} 336 56`} fill="none" stroke="#617b9d" stroke-opacity=".42"/>
@@ -48,7 +50,7 @@ const point=(t:number)=>56+bend*t*(1-t);
   <!-- 镜头与观察节点共享同一画幅，避免缩放后坐标错位。 -->
   <div data-phase-canvas style="position:relative;width:100%;max-width:720px;margin:auto;min-width:0">
   <div id="phase-frames" data-camera={JSON.stringify(shots)} data-director={JSON.stringify(cues)}>
-  {frames.map((frame,i)=><div data-spatial-evidence={JSON.stringify(evidence[i])} data-phase-frame={frame.id} data-phase-label={frame.title+' · '+frame.facts} hidden={i!==0}>{'projection' in frame?<ChronologyVisual frame={frame} change={changes[i]} ordinal={i+1} total={frames.length}/>:<FabricChronologyVisual frame={frame} ordinal={i+1} total={frames.length} anchors={anchors}/>}<div data-phase-reading style="border-top:1px solid var(--line);padding-top:16px;display:grid;gap:10px"><p class="eyebrow" style="margin:0">历史事件 {i+1} / {frames.length}</p><p style="margin:0;font-size:clamp(17px,2vw,21px)"><strong>{frame.title}</strong></p><p data-phase-facts style="margin:0">{frame.facts}</p><p style="margin:0;color:var(--muted);line-height:1.8">{frame.note}</p></div></div>)}
+  {frames.map((frame,i)=><div data-spatial-evidence={JSON.stringify(evidence[i])} data-phase-frame={frame.id} data-phase-label={frame.title+' · '+frame.facts} hidden={i!==0}>{'projection' in frame?<ChronologyVisual frame={frame} change={changes[i]} ordinal={i+1} total={frames.length}/>:'film' in frame?<AetherChronologyVisual frame={frame} ordinal={i+1} total={frames.length} anchors={anchors}/>:<FabricChronologyVisual frame={frame} ordinal={i+1} total={frames.length} anchors={anchors}/>}<div data-phase-reading style="border-top:1px solid var(--line);padding-top:16px;display:grid;gap:10px"><p class="eyebrow" style="margin:0">历史事件 {i+1} / {frames.length}</p><p style="margin:0;font-size:clamp(17px,2vw,21px)"><strong>{frame.title}</strong></p><p data-phase-facts style="margin:0">{frame.facts}</p><p style="margin:0;color:var(--muted);line-height:1.8">{frame.note}</p></div></div>)}
     </div>
     <div id="spatial-nodes" data-spatial-controls hidden style="position:absolute;inset:0 0 auto;aspect-ratio:360/220;pointer-events:none;transform-origin:var(--camera-x,50%) var(--camera-y,50%);transform:scale(var(--camera-scale,1))" role="group" aria-label="选择空间观察节点">
       {nodes[0].map((node,j)=>{const [x,y]=anchors[node.id]!;return <button type="button" data-spatial-node={node.id} name="observe" value={j+1} aria-label={node.label} aria-pressed="false" aria-controls="spatial-panel" title={node.label} style={`position:absolute;left:${x/360*100}%;top:${y/220*100}%;transform:translate(-50%,-50%);width:48px;height:48px;padding:0;min-width:48px;min-height:48px;pointer-events:auto;border-radius:50%;border:1px dashed #718cab;background:transparent;color:inherit;cursor:pointer`}/>;})}

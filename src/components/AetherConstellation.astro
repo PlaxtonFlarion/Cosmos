@@ -4,6 +4,8 @@ import KnowledgeScene from './KnowledgeScene.astro';
 import KnowledgeSceneOption from './KnowledgeSceneOption.astro';
 import KnowledgeEvidence from './KnowledgeEvidence.astro';
 import AetherVisualFrame from './AetherVisualFrame.astro';
+import KnowledgeContinuum from './KnowledgeContinuum.astro';
+import {isAetherChronology} from '../engine/aether-continuum';
 import {aetherPublications} from '../content/aether-publications';
 import {aetherExperiments} from '../engine/aether-experiments';
 import {publishedDomain} from '../content/knowledge-publications';
@@ -21,5 +23,6 @@ const titles={'hybrid-topology':'观察连接与设备就绪','node-identity':'�
     <KnowledgeEvidence aligned outcome={trial.result} explanation={trial.note} attributes={{'data-aether-result':''}} labels={trial.labels} values={trial.values} markers="data-aether-value"/>
    </KnowledgeSceneOption>)}
   </KnowledgeScene>
+  {isAetherChronology(chapter.id)&&<KnowledgeContinuum kind={chapter.id}/>}
  </KnowledgeChapter>;
 })}
