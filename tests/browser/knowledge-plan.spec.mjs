@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {universes} from '../../src/content/universes.ts';
-import {getDomains,planSummary,plannedSeedHref} from '../../src/content/knowledge-plan.ts';
+import {getDomains,planSummary,plannedSeedHref,plannedChapterHref,conceptsFor} from '../../src/content/knowledge-plan.ts';
 import {publishedChapterHref} from '../../src/content/knowledge-publications.ts';
 test.describe('知识星图原生导航',()=>{
   test.use({javaScriptEnabled:false});
@@ -47,6 +47,60 @@ test.describe('知识星图原生导航',()=>{
       expect(response?.status()).toBe(200);
       await expect(page.locator('[data-tutorial]')).toHaveAttribute('data-tutorial',domain);
       await expect(page.locator('[data-published-chapter]')).toHaveCount(hrefs.length);
+      for(const href of hrefs)await expect(page.locator('#'+href.split('#')[1])).toBeVisible();
+    }
+  });
+  test('Aether 八域二十四章、十项跨世界关系及五个历史导读保持可达',async({page})=>{
+    test.setTimeout(60000);
+    await page.goto('/microcosm/aether/#knowledge-plan');
+    const plan=page.locator('[data-knowledge-plan="aether"]'),destinations=[];
+    await expect(plan).toContainText('独立章节已全部实现');
+    const concepts=conceptsFor('aether');
+    expect(concepts).toHaveLength(10);
+    for(const c of concepts){
+      const group=plan.locator('[data-knowledge-concept="'+c.id+'"]');
+      await group.locator('summary').click();
+      const href=plannedChapterHref(c.owner);
+      expect(href).toBeTruthy();
+      await expect(group.locator('[data-concept-owner]')).toHaveAttribute('href',href);
+      for(const address of c.applications.filter(a=>a[0]==='aether')){
+        await expect(group.locator('li a')).toHaveAttribute('href',publishedChapterHref(...address));
+      }
+      await expect(group).toContainText(c.boundary);
+      const response=await page.request.get(href);
+      expect(response.status()).toBe(200);
+      const anchor=href.split('#')[1];
+      expect(await response.text()).toContain('id="'+anchor+'"');
+      await group.locator('summary').click();
+    }
+    const seeds=new Set();
+    for(const [domain,,chapters] of getDomains('aether')){
+      const group=plan.locator('[data-knowledge-domain="'+domain+'"]');
+      await group.locator('summary').click();
+      const hrefs=[];
+      for(const [id,,seed] of chapters){
+        const href=publishedChapterHref('aether',id);
+        expect(href).toBe('/microcosm/aether/knowledge/'+domain+'/#chapter-'+id);
+        const node=group.locator('[data-planned-chapter="'+id+'"]');
+        await expect(node.locator('a')).toHaveCount(1);
+        await expect(node.locator('[data-plan-published-link]')).toHaveAttribute('href',href);
+        hrefs.push(href);
+        if(seed)seeds.add(plannedSeedHref(['aether',id]));
+      }
+      destinations.push({domain,hrefs});
+    }
+    expect(destinations.flatMap(d=>d.hrefs)).toHaveLength(24);
+    expect(seeds.size).toBe(5);
+    for(const href of seeds){
+      const response=await page.request.get(href);
+      expect(response.status()).toBe(200);
+      expect(await response.text()).toContain('id="'+href.split('#')[1]+'"');
+    }
+    for(const {domain,hrefs} of destinations){
+      const response=await page.goto(hrefs[0]);
+      expect(response?.status()).toBe(200);
+      await expect(page.locator('[data-tutorial]')).toHaveAttribute('data-tutorial',domain);
+      await expect(page.locator('[data-published-chapter]')).toHaveCount(3);
       for(const href of hrefs)await expect(page.locator('#'+href.split('#')[1])).toBeVisible();
     }
   });

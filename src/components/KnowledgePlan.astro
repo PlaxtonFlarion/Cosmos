@@ -16,7 +16,7 @@ const name=(slug:Universe['slug'])=>universes.find(u=>u.slug===slug)!.name;
   <p class="eyebrow">KNOWLEDGE CONSTELLATION / ROADMAP</p>
   <h3 id="knowledge-plan-title">知识星图 · 建设蓝图</h3>
   <p><strong data-plan-domains>{summary.domains}</strong> 个领域 · <strong data-plan-chapters>{summary.chapters}</strong> 个规划章节 · <strong data-plan-readable>{summary.readable}</strong> 个现有导读 · <strong data-plan-published>{summary.published}</strong> 个独立章节</p>
-  <p class="notice">规划规模不是完成度；现有联合导读可覆盖多个未来章节，不等同于独立场景已完成。</p>
+  <p class="notice">{world==='aether'&&summary.published===summary.chapters?'规划规模不是完成度；独立章节已全部实现，五个历史联合导读继续保留。正式交付仍以同版本验收为准。':'规划规模不是完成度；现有联合导读可覆盖多个未来章节，不等同于独立场景已完成。'}</p>
   {world==='appserver' && <KnowledgeOrbits/>}
   {domains.map(([id,title,chapters])=><details data-knowledge-domain={id}>
     <summary style="padding:12px 0;min-height:44px">{title} · {chapters.length} 章</summary>

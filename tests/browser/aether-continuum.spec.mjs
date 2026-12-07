@@ -38,6 +38,8 @@ for(const [kind,frames] of Object.entries(aetherChronologies)){
    const root=page.locator('[data-knowledge-phase="'+kind+'"]');
    await expect(root.locator('input')).toBeHidden();
    await expect(root.locator('[data-phase-frame]:visible [data-phase-facts]')).toHaveText(frames[0].facts);
+   expect(await root.locator('[data-phase-frame][hidden]').evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).display==='none'&&n.getBoundingClientRect().height===0))).toBe(true);
+   expect(await root.locator('#phase-frames').evaluate(el=>Math.abs(el.getBoundingClientRect().height-el.querySelector('[data-phase-frame]:not([hidden])').getBoundingClientRect().height))).toBeLessThanOrEqual(1);
    await expect(page.locator('[data-aether-lab="'+kind+'"]').getByRole('radio').first()).toBeChecked();
   });
  });

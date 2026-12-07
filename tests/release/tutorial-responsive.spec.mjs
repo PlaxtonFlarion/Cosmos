@@ -110,6 +110,8 @@ for(const world of ['appserver','fabric','aether'])for(const width of [320,390,1
           const labelNodes=[...svg.querySelectorAll('[data-reading-label]')];
           const labelRects=labelNodes.map(box);
           const aetherFocus=[...svg.querySelectorAll('[data-aether-focus]')].map(node=>{const b=node.getBBox(),index=Number(node.dataset.aetherFocus),x=66+114*index;return {index,mode:node.dataset.focusMode,inside:b.x>=x-52&&b.x+b.width<=x+52&&b.y>=32&&b.y+b.height<=194,decorative:node.getAttribute('aria-hidden')==='true'&&getComputedStyle(node).pointerEvents==='none'};});
+          const descriptionId=svg.getAttribute('aria-describedby'),focusDescription=descriptionId?document.getElementById(descriptionId):null;
+          const aetherDescription=focusDescription&&svg.contains(focusDescription)?focusDescription.textContent:null;
           const aetherColumns=[...svg.querySelectorAll('[data-aether-node]')].map(node=>{
             const index=Number(node.dataset.aetherNode),x=66+114*index;
             return [...node.querySelectorAll('[data-reading-label]')].every(label=>{const b=label.getBBox();return b.x>=x-52-1&&b.x+b.width<=x+52+1&&b.y>=32-1&&b.y+b.height<=194+1;});
@@ -129,7 +131,7 @@ for(const world of ['appserver','fabric','aether'])for(const width of [320,390,1
           return {chapter:article.dataset.publishedChapter,condition:el.dataset.sceneCase,actualEvidence,
             pageOverflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,
             panelOverflow:el.scrollWidth-el.clientWidth,stageOverflow:stage.scrollWidth-stage.clientWidth,
-            canvasWidth:canvas.width,cards,controls,alignment,widths,labels,aetherColumns,aetherFocus,continuity,hidden,history,motions,focus,readingFont,boundaryFont,labelOverlap,guideAfter,
+            canvasWidth:canvas.width,cards,controls,alignment,widths,labels,aetherColumns,aetherFocus,aetherDescription,continuity,hidden,history,motions,focus,readingFont,boundaryFont,labelOverlap,guideAfter,
             trailOverflow:trail.scrollWidth-trail.clientWidth,
             trailOrder:(!previous||box(previous).bottom<=index.top+1)&&(!next||box(next).bottom<=index.top+1),
             indexInset:Math.abs(index.left-bounds.left)+Math.abs(index.right-bounds.right),
@@ -162,7 +164,7 @@ for(const world of ['appserver','fabric','aether'])for(const width of [320,390,1
         expect.soft(record.boundaryFont,label+' 实验边界说明字号').toBeGreaterThanOrEqual(14);
         expect.soft(record.guideAfter,label+' 读数规则位于指标之后且无溢出').toBe(true);
         expect.soft(record.labelOverlap,label+' 同组外围说明不重叠').toBe(false);
-        if(world==='aether'){expect.soft(record.labels.length,label+' 六项图面文字与底部边界').toBe(7);expect.soft(record.aetherColumns,label+' 三列文字不越界').toEqual([true,true,true]);const semantic=aetherSemantic(chapter.id,record.condition);expect.soft(record.aetherFocus,label+' 独立语义焦点').toEqual([{index:semantic.focus,mode:semantic.mode,inside:true,decorative:true}]);}
+        if(world==='aether'){expect.soft(record.labels.length,label+' 六项图面文字与底部边界').toBe(7);expect.soft(record.aetherColumns,label+' 三列文字不越界').toEqual([true,true,true]);const semantic=aetherSemantic(chapter.id,record.condition);expect.soft(record.aetherFocus,label+' 独立语义焦点').toEqual([{index:semantic.focus,mode:semantic.mode,inside:true,decorative:true}]);const trial=aetherCases(chapter.id).find(t=>t.id===record.condition);expect.soft(record.aetherDescription,label+' 辅助技术焦点说明').toBe(semantic.label+'焦点：'+trial.labels[semantic.focus]+'，'+trial.values[semantic.focus]+'。独立合成条件，非实时设备。');}
         for(const text of record.labels){
           expect.soft(text.size,label+' 外围说明字号').toBeGreaterThanOrEqual(14);
           expect.soft(text.screenSize,label+' 实际投影字号').toBeGreaterThanOrEqual(10);

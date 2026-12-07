@@ -75,8 +75,8 @@ const point=(t:number)=>56+bend*t*(1-t);
 <style>
   /* 原生 hidden 必须优先于 action 的布局规则。 */
   [data-spatial-seek][hidden]{display:none!important}
-  /* Aether 影片共享最长历史帧尺寸；隐藏帧不接收交互或可见性，避免阅读位移。 */
-  [data-aether-film-stage] [data-phase-frame][hidden]{display:block!important;visibility:hidden;pointer-events:none}
+  /* 仅播放器可用时预留最长历史帧；无脚本模式不为不可访问帧预留空白。 */
+  [data-aether-film-stage] [data-phase-controls]:not([hidden])~[data-phase-canvas] [data-phase-frame][hidden]{display:block!important;visibility:hidden;pointer-events:none}
   [data-spatial-node]{touch-action:manipulation}
   [data-spatial-node][aria-pressed=true]{border-style:solid!important;border-color:#bdd5f5!important}
 </style>

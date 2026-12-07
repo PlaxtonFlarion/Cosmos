@@ -6,7 +6,8 @@ interface Props {domain:AetherVisualDomain;kind:AetherVisualKind;trial:AetherEvi
 const {domain,kind,trial:t}=Astro.props;
 const p='aether-'+kind+'-'+t.id,o=aetherOptics[domain],url=(name:string)=>'url(#'+p+'-'+name+')',semantic=aetherSemantic(kind,t.id);
 ---
-<svg viewBox="0 0 360 252" width="100%" role="img" data-aether-visual={kind} data-aether-composition={domain} data-aether-semantic={semantic.mode} aria-label={t.result+'；'+t.labels.map((l,i)=>l+' '+t.values[i]).join('；')}>
+<svg viewBox="0 0 360 252" width="100%" role="img" data-aether-visual={kind} data-aether-composition={domain} data-aether-semantic={semantic.mode} aria-describedby={p+'-focus-description'} aria-label={t.result+'；'+t.labels.map((l,i)=>l+' '+t.values[i]).join('；')}>
+ <desc id={p+'-focus-description'}>{semantic.label+'焦点：'+t.labels[semantic.focus]+'，'+t.values[semantic.focus]+'。独立合成条件，非实时设备。'}</desc>
  <defs>
   <linearGradient id={p+'-field'}><stop stop-color={o.left}/><stop offset=".5" stop-color="#0b1428"/><stop offset="1" stop-color={o.right}/></linearGradient>
   <linearGradient id={p+'-metal'} x2="1" y2="1"><stop stop-color={o.edge}/><stop offset=".42" stop-color="#243c55"/><stop offset="1" stop-color="#101c30"/></linearGradient>
