@@ -40,7 +40,7 @@ function ownership(id:string,choice:string,owner:boolean,admin:boolean,key:boole
 }
 function upgrade(id:string,choice:string,compatible:boolean,signature:boolean,archive:boolean,leases:number,jobs:number,capture:boolean,localReady:boolean){
  const d=upgradeSwitch(compatible,signature,archive,leases,jobs,capture,localReady);
- return e(id,choice,!d.verified?'候选发布未通过校验':d.canSwitch?'具备切换条件':'等待旧工作排空','合成候选已下载且处于适用升级阶段；签名、平台/版本/依赖兼容、包完整性与中心租约/任务/采集占用、节点本地就绪分别核对。允许切换不等于新版成功。',['发布校验','中心占用','切换准入'],[d.verified?'通过':'拒绝',String(leases+jobs+Number(capture)),d.canSwitch?'允许':'等待'],[d.verified,leases+jobs+Number(capture)===0,d.canSwitch]);
+ return e(id,choice,!d.verified?'候选发布未通过校验':d.canSwitch?'具备切换条件':'等待旧工作排空','合成候选已下载且处于适用升级阶段；签名、平台/版本/依赖兼容、包完整性与中心租约/任务/采集占用、节点本地就绪分别核对。允许切换不等于新版成功。',['发布校验','中心占用','切换准入'],[d.verified?'通过':'拒绝',String(leases+jobs+Number(capture)),d.canSwitch?'允许':d.verified?'等待':'拒绝'],[d.verified,leases+jobs+Number(capture)===0,d.canSwitch]);
 }
 function confirm(id:string,choice:string,local:boolean,online:boolean,fresh:boolean,build:boolean,persisted:boolean){
  const d=upgradeConfirmation(local,online,fresh,build,persisted);
@@ -48,7 +48,8 @@ function confirm(id:string,choice:string,local:boolean,online:boolean,fresh:bool
 }
 function recovery(id:string,choice:string,phase:string,valid:boolean,receipts:boolean,backup:boolean,live:boolean){
  const d=deploymentRecovery(phase,valid,receipts,backup,live);
- return e(id,choice,{'clear':'日志门禁已解除','blocked':'证据不一致 · 阻断','manual':'保留现场 · 人工恢复','inspect-candidate':'可检查提交候选','confirm-candidate':'具备有限确认条件'}[d],'仅表达 SQLite 部署日志及有限提交对账门禁；日志终态不代替签名授权。备份、原版本与运行证据须独立校验，确认不执行部署或重放未知效果。',['部署阶段','备份证据','日志结论'],[phase,backup?'有效':'未确认',d==='clear'?'解除':d==='confirm-candidate'?'可确认':'阻断'],[valid,backup,d==='clear'||d==='confirm-candidate']);
+ const phaseLabel:Readonly<Record<string,string>>={absent:'无日志',deployed:'已部署',rollback_verified:'回滚已验证',install_failed:'安装失败',rollback_failed:'回滚失败',committing_release:'提交发布',switching:'切换中'};
+ return e(id,choice,{'clear':'日志门禁已解除','blocked':'证据不一致 · 阻断','manual':'保留现场 · 人工恢复','inspect-candidate':'可检查提交候选','confirm-candidate':'具备有限确认条件'}[d],'原始阶段：'+phase+'。仅表达 SQLite 部署日志及有限提交对账门禁；日志终态不代替签名授权。备份、原版本与运行证据须独立校验，确认不执行部署或重放未知效果。',['部署阶段','备份证据','日志结论'],[phaseLabel[phase]??'未知',backup?'有效':'未确认',d==='clear'?'解除':d==='confirm-candidate'?'可确认':'阻断'],[valid,backup,d==='clear'||d==='confirm-candidate']);
 }
 export const aetherGovernance={
  'account-permissions':[principal('admin','管理员网页登录','admin',false,false,true,'admin','admin'),principal('key','管理员 API Key','admin',false,true,true,'admin','operator'),principal('viewer','查看权限限制','operator',false,true,true,'viewer','operator'),principal('expired','凭证已失效','operator',false,true,false,'operator','operator'),principal('disabled','账号已禁用','admin',true,false,true,'admin','admin'),ownership('owner','网页登录所有者',true,false,false,false),ownership('other-key','同账号不同 Key',true,false,true,false),ownership('own-key','同一 API Key',true,false,true,true)],
