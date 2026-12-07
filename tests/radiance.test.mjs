@@ -1,3 +1,5 @@
+import {universes} from '../src/content/universes.ts';
+const journeyKinds=universes.map(u=>u.symbol);
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {brandKinds} from '../src/engine/brand-timeline.ts';
@@ -18,7 +20,7 @@ test('六章光学独立、连续、有界并可逆',()=>{
 });
 test('五组跨章光学精确端点，融合不改变颜色参数身份',()=>{
   for(let i=0;i<5;i++){
-    const a=brandKinds[i],b=brandKinds[i+1],start=radianceState(a,1),end=radianceState(b,1);
+    const a=journeyKinds[i],b=journeyKinds[i+1],start=radianceState(a,1),end=radianceState(b,1);
     assert.deepEqual(radianceState(a,1,b,0),start);assert.deepEqual(radianceState(a,1,b,1),end);
     for(let j=0;j<=1000;j++){
       const p=j/1000,v=radianceState(a,1,b,p);

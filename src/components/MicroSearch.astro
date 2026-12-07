@@ -1,7 +1,7 @@
 ---
 import { guideIndex, referenceIndex } from '../content/microcosm-catalog';
 import '../styles/microcosm.css';
-const entries = [...guideIndex, ...referenceIndex];
+const entries = [...guideIndex, ...referenceIndex].sort((a,b)=>guideIndex.findIndex(g=>g.slug===a.slug)-guideIndex.findIndex(g=>g.slug===b.slug));
 ---
 <section class="section micro-search" aria-labelledby="search-title">
   <p class="eyebrow">KNOWLEDGE INDEX</p><h2 id="search-title">技术文档检索</h2>

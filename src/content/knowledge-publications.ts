@@ -96,7 +96,7 @@ export function publishedDomain(world:ProductSlug,id:string){
   return map&&Object.hasOwn(map,id)?map[id]:undefined;
 }
 export function publishedDomainRoutes(){
-  return (['appserver','fabric','aether'] as const).flatMap(world=>[...new Set(Object.values(domainRegistry[world]))].map(domain=>({world,domain,href:'/microcosm/'+world+'/knowledge/'+domain+'/'})));
+  return (['aether','fabric','appserver'] as const).flatMap(world=>[...new Set(Object.values(domainRegistry[world]))].map(domain=>({world,domain,href:'/microcosm/'+world+'/knowledge/'+domain+'/'})));
 }
 export function publishedChapterHref(world:ProductSlug,id:string){
   const domain=publishedDomain(world,id);

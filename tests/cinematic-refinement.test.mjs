@@ -39,7 +39,7 @@ test('Fabric 12 个织物面共享稳定节点，连续变形不越界', () => {
   }
 });
 
-test('ProxyMind 星核与边界光学响应保持连续且有界', () => {
+test('Mind 星核与边界光学响应保持连续且有界', () => {
   mindFieldStages.forEach((stage, i) => assert.deepEqual(mindOptics(mindFieldAt(i / 3)), mindOptics(mindField(stage))));
   for (const p of samples) {
     const optics = mindOptics(mindFieldAt(p));

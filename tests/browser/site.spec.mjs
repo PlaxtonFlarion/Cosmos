@@ -196,22 +196,22 @@ test.describe('Horizon 至第一章的静态叙事过渡', () => {
   test.use({ javaScriptEnabled: false });
   test('通过首屏入口及键盘开启第一章', async ({ page }) => {
     await page.goto('/');
-    const entrance = page.getByRole('link', { name: '继续旅程 · CONTINUE ↓：引力的秩序' });
+    const entrance = page.getByRole('link', { name: '继续旅程 · CONTINUE ↓：光的重量' });
     await expect(entrance).toHaveAttribute('href', '#first-chapter');
-    await expect(entrance).toHaveAccessibleName('继续旅程 · CONTINUE ↓：引力的秩序');
+    await expect(entrance).toHaveAccessibleName('继续旅程 · CONTINUE ↓：光的重量');
     await entrance.focus();
     await expect(entrance).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/#first-chapter$/);
-    const gateway = page.getByRole('region', { name: '引力的秩序' });
+    const gateway = page.getByRole('region', { name: '光的重量' });
     await expect(gateway).toBeVisible();
     await expect(gateway.locator('svg')).toBeVisible();
-    const start = gateway.getByRole('link', { name: '开启引力故事 ↗' });
-    await expect(start).toHaveAttribute('href', '/macrocosm/appserver/');
+    const start = gateway.getByRole('link', { name: '开启光的故事 ↗' });
+    await expect(start).toHaveAttribute('href', '/macrocosm/memrix/');
     await start.click();
-    await expect(page).toHaveURL(/\/macrocosm\/appserver\/$/);
-    await expect(page.getByRole('heading', { name: '引力的秩序', exact: true })).toBeVisible();
-    await expect(page.locator('a.action[href="/microcosm/appserver/"]')).toBeVisible();
+    await expect(page).toHaveURL(/\/macrocosm\/memrix\/$/);
+    await expect(page.getByRole('heading', { name: '光的重量', exact: true })).toBeVisible();
+    await expect(page.locator('a.action[href="/microcosm/memrix/"]')).toBeVisible();
   });
 });
 
@@ -288,4 +288,17 @@ test('窄屏首页与双尺度六章保持可读宽度及一致焦点',async({pa
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
     await expect(page.locator('.chapter-rail [aria-current=page]')).toHaveCount(1);
   }
+});
+
+test('首页、双尺度目录及展厅按难度顺序排列，Mind 对外名称一致',async({page})=>{
+ const order=['memrix','framix','mind','aether','fabric','appserver'];
+ await page.goto('/');
+ expect(await page.locator('[data-voyage-chapter]').evaluateAll(nodes=>nodes.map(n=>n.dataset.voyageChapter))).toEqual(order);
+ expect(await page.locator('[data-voyage-link]').evaluateAll(nodes=>nodes.map(n=>n.dataset.voyageLink))).toEqual(order);
+ expect(await page.locator('[data-gallery-select]').evaluateAll(nodes=>nodes.map(n=>n.dataset.gallerySelect))).toEqual(order);
+ for(const mode of ['macrocosm','microcosm']){
+  await page.goto('/'+mode+'/');
+  expect(await page.locator('[data-chapter-index] [data-world]').evaluateAll(nodes=>nodes.map(n=>n.dataset.world))).toEqual(order);
+ }
+ await page.goto('/microcosm/mind/');await expect(page.locator('main h1')).toHaveText('Mind');
 });

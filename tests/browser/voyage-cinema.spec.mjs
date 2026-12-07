@@ -2,8 +2,8 @@ import {test,expect} from '@playwright/test';
 test('五处连续剪辑随滚动推进和反向恢复，不抢占章内手动控制',async({page},info)=>{
   test.skip(info.project.name!=='桌面 Chromium','电影剪辑滚动专项');
   await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.goto('/#voyage-appserver');
-  const chapter=page.locator('#voyage-appserver');
+  await page.goto('/#voyage-memrix');
+  const chapter=page.locator('#voyage-memrix');
   const slider=chapter.getByRole('slider',{name:'场景进度'});
   await slider.fill('100');
   await expect(slider).toHaveValue('100');
@@ -23,8 +23,8 @@ test('五处连续剪辑随滚动推进和反向恢复，不抢占章内手动�
   await expect(chapter.getByRole('button',{name:'跟随滚动'})).toHaveAttribute('aria-pressed','false');
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect.poll(()=>cut.evaluate(el=>Number(getComputedStyle(el).getPropertyValue('--cut')))).toBe(.5);
-  await cut.getByRole('link',{name:'继续 · Memrix ↓'}).click();
-  await expect(page).toHaveURL(/#voyage-memrix$/);
+  await cut.getByRole('link',{name:'继续 · Framix ↓'}).click();
+  await expect(page).toHaveURL(/#voyage-framix$/);
 });
 
 test.describe('无脚本的章间电影叙事',()=>{
@@ -33,11 +33,11 @@ test.describe('无脚本的章间电影叙事',()=>{
     await page.goto('/');
     const cuts=page.locator('[data-voyage-cut]');
     await expect(cuts).toHaveCount(5);
-    for(const [i,slug] of ['memrix','framix','fabric','mind','aether'].entries()){
+    for(const [i,slug] of ['framix','mind','aether','fabric','appserver'].entries()){
       await expect(cuts.nth(i).locator('svg')).toBeVisible();
       await expect(cuts.nth(i).getByRole('link')).toHaveAttribute('href','#voyage-'+slug);
     }
     await cuts.last().getByRole('link').click();
-    await expect(page).toHaveURL(/#voyage-aether$/);
+    await expect(page).toHaveURL(/#voyage-appserver$/);
   });
 });

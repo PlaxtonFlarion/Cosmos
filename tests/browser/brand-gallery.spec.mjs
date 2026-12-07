@@ -11,7 +11,7 @@ test('原生沉浸展厅切换六章、独立观察、退出恢复首页焦点',
   const dialog=page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   const stage=dialog.locator('[data-gallery-stage]');
-  for(const slug of ['appserver','memrix','framix','fabric','mind','aether']){
+  for(const slug of ['memrix','framix','mind','aether','fabric','appserver']){
     await dialog.locator('[data-gallery-select="'+slug+'"]').click();
     await expect(dialog.locator('[data-gallery-panel="'+slug+'"]')).toBeVisible();
     await expect(stage.locator('[data-gallery-mark="'+slug+'"]')).toBeVisible();

@@ -83,8 +83,8 @@ test('连续空间航行依次经过星域，手动接管和减少动效停止�
   const atlas=page.locator('[data-spatial-atlas]'),stage=atlas.locator('[data-space-stage]'),tour=atlas.locator('button[data-space-tour]');
   await tour.click();
   await expect(stage).toHaveAttribute('data-space-tour','active');
-  await expect(stage).toHaveAttribute('data-space-selected','memrix');
-  await expect(stage).toHaveAttribute('data-space-selected','framix',{timeout:8000});
+  await expect(stage).toHaveAttribute('data-space-selected','framix');
+  await expect(stage).toHaveAttribute('data-space-selected','mind',{timeout:8000});
   await stage.focus();await page.keyboard.press('ArrowLeft');
   await expect(stage).toHaveAttribute('data-space-tour','idle');
   await expect(stage).toHaveAttribute('data-camera-flight','idle');
@@ -95,7 +95,7 @@ test('连续空间航行依次经过星域，手动接管和减少动效停止�
   await expect(stage).toHaveAttribute('data-space-tour','idle');
   await expect(tour).toHaveText('下一星域');
   const current=await stage.getAttribute('data-space-selected');
-  const order=['appserver','memrix','framix','fabric','mind','aether'];
+  const order=['memrix','framix','mind','aether','fabric','appserver'];
   await tour.click();
   await expect(stage).toHaveAttribute('data-space-selected',order[(order.indexOf(current)+1)%order.length]);
   await expect(stage).toHaveAttribute('data-camera-flight','idle');
@@ -111,8 +111,8 @@ test('完整航行抵达末站，重新开启后离屏取消，原生入口指�
   await expect(stage).toHaveAttribute('data-space-leg','0',{timeout:8000});
   await expect(stage).toHaveAttribute('data-space-leg','4',{timeout:15000});
   await expect(stage).toHaveAttribute('data-space-tour','idle',{timeout:8000});
-  await expect(stage).toHaveAttribute('data-space-selected','aether');
-  await expect(atlas.locator('[data-space-gallery]')).toHaveAttribute('href','/?gallery=aether#voyage-aether');
+  await expect(stage).toHaveAttribute('data-space-selected','appserver');
+  await expect(atlas.locator('[data-space-gallery]')).toHaveAttribute('href','/?gallery=appserver#voyage-appserver');
   await tour.click();
   await expect(stage).toHaveAttribute('data-space-tour','active');
   await page.locator('#sector-aether').evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));

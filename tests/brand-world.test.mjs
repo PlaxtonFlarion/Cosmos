@@ -1,3 +1,5 @@
+import {universes} from '../src/content/universes.ts';
+const journeyKinds=universes.map(u=>u.symbol);
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { brandKinds } from '../src/engine/brand-choreography.ts';
@@ -107,7 +109,7 @@ test('六章动态摄影灯光单位向量、可逆、融合端点一致',()=>{
     }
   }
   for(let i=0;i<brandKinds.length-1;i++){
-    const a=cinemaRig(brandKinds[i],1),b=cinemaRig(brandKinds[i+1],1);
+    const a=cinemaRig(journeyKinds[i],1),b=cinemaRig(journeyKinds[i+1],1);
     assert.deepEqual(blendRig(a,b,0),a);assert.deepEqual(blendRig(a,b,1),b);
     for(let j=0;j<=1000;j++){
       const p=j/1000,v=blendRig(a,b,p),rev=blendRig(b,a,1-p);

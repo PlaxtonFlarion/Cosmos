@@ -1,3 +1,5 @@
+import {universes} from '../src/content/universes.ts';
+const journeyKinds=universes.map(u=>u.symbol);
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {brandKinds} from '../src/engine/brand-timeline.ts';
@@ -38,7 +40,7 @@ test('六章真实相机路径、独立姿态及端点，六画幅连续可逆',
 test('五段跨星域真实航行保持匹配剪辑端点和中心投影尺度',()=>{
   const signatures=new Set();
   for(let i=0;i<5;i++){
-    const kind=brandKinds[i],target=brandKinds[i+1];
+    const kind=journeyKinds[i],target=journeyKinds[i+1];
     signatures.add(traversalFlight(kind,.5,target).join(':'));
     for(const aspect of [.35,.65,1,1.33,1.8,3]){
       const a=brandOptics(kind,1,aspect),b=brandOptics(target,1,aspect);
