@@ -379,3 +379,47 @@ test('Horizon 多层散射只增强天幕低空，远空和地面不受影响', 
   expect(evidence.slice(2)).toEqual([0,0]);
   await page.locator('.hero').screenshot({path:test.info().outputPath('horizon-radiance-sculpture.png')});
 });
+
+test('Horizon 高频观察输入只消费最新样本，取消事件清除待处理输入',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.addInitScript(()=>{
+    const locations=new WeakSet();
+    const get=WebGL2RenderingContext.prototype.getUniformLocation;
+    const set=WebGL2RenderingContext.prototype.uniform2f;
+    WebGL2RenderingContext.prototype.getUniformLocation=function(program,name){
+      const loc=get.call(this,program,name);
+      if(loc&&this.canvas.id==='horizon-sky'&&name==='uLook')locations.add(loc);
+      return loc;
+    };
+    WebGL2RenderingContext.prototype.uniform2f=function(loc,x,y){
+      if(loc&&locations.has(loc))window.horizonLatestLook=[x,y];
+      return set.call(this,loc,x,y);
+    };
+  });
+  await page.goto('/');
+  await expect(page.locator('#horizon-sky')).toBeVisible();
+  const stats=await page.evaluate(()=>{
+    const hero=document.querySelector('.hero'),rect=hero.getBoundingClientRect();
+    const original=hero.getBoundingClientRect.bind(hero);
+    window.horizonInputReads=0;
+    hero.getBoundingClientRect=()=>{window.horizonInputReads++;return original();};
+    const send=(fraction,type='pointermove')=>hero.dispatchEvent(new PointerEvent(type,{
+      isPrimary:true,pointerType:'mouse',clientX:rect.left+rect.width*fraction,clientY:rect.top+rect.height*.4,
+    }));
+    for(let i=0;i<240;i++)send(.1+i%2*.1);
+    send(.9);
+    return {reads:window.horizonInputReads};
+  });
+  expect(stats.reads).toBe(0);
+  await expect.poll(()=>page.evaluate(()=>window.horizonLatestLook?.[0]??0)).toBeGreaterThan(.35);
+  expect(await page.evaluate(()=>window.horizonInputReads)).toBe(1);
+  await page.evaluate(()=>{
+    const hero=document.querySelector('.hero');
+    hero.dispatchEvent(new PointerEvent('pointermove',{isPrimary:true,pointerType:'mouse',clientX:0,clientY:0}));
+    hero.dispatchEvent(new PointerEvent('pointercancel',{isPrimary:true,pointerType:'mouse'}));
+  });
+  await expect.poll(()=>page.evaluate(()=>Math.abs(window.horizonLatestLook?.[0]??1))).toBeLessThan(.08);
+  expect(await page.evaluate(()=>window.horizonInputReads)).toBe(1);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect.poll(()=>page.evaluate(()=>window.horizonLatestLook)).toEqual([0,0]);
+});

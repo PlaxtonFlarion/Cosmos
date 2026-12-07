@@ -37,16 +37,22 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
   const target = new Vector2();
   // 画布不接收事件；观察输入只来自首屏，绝不阻止滚动或链接操作。
   const look = uniforms.uLook.value;
-  let focusTarget=0;
-  function resetLook(){target.set(0,0);focusTarget=0;}
+  let focusTarget=0, inputPending=false, inputX=0, inputY=0;
+  function resetLook(){inputPending=false;target.set(0,0);focusTarget=0;}
   function clearLook(){resetLook();look.set(0,0);uniforms.uFocus.value=0;}
   function observe(event: PointerEvent){
     if(!event.isPrimary||!canAnimate(state()))return;
+    // 高频输入只覆盖最新样本；不在事件分发路径读取布局。
+    inputX=event.clientX;inputY=event.clientY;inputPending=true;
+  }
+  function consumeLook(){
+    if(!inputPending)return;
+    inputPending=false;
     const rect=host!.getBoundingClientRect();
-    if(!rect.width||!rect.height)return;
+    if(!rect.width||!rect.height){resetLook();return;}
     focusTarget=1;
-    target.set(Math.max(-1,Math.min(1,2*(event.clientX-rect.left)/rect.width-1)),
-      Math.max(-1,Math.min(1,1-2*(event.clientY-rect.top)/rect.height)));
+    target.set(Math.max(-1,Math.min(1,2*(inputX-rect.left)/rect.width-1)),
+      Math.max(-1,Math.min(1,1-2*(inputY-rect.top)/rect.height)));
   }
   function release(event: PointerEvent){if(event.isPrimary&&(event.pointerType!=='mouse'||event.type==='pointercancel'))resetLook();}
   let qualityDirty=false;
@@ -70,14 +76,14 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
       try{renderer.render(scene,camera);}finally{if(measure)cpuMs=timing.end(performance.now());}
       const ms=gpuMs??cpuMs;
       if(ms!==null&&quality.sample(ms,gpuMs!==null?'gpu':'cpu-submit')){timing.reset();qualityDirty=true;}
-      canvas.dataset.renderTiming=timing.source;
+      if(canvas.dataset.renderTiming!==timing.source)canvas.dataset.renderTiming=timing.source;
       if(shaderFailed)throw new Error('Horizon Shader 编译或链接失败。');
       // 首次绘制或上下文恢复前始终保留静态背景。
       // 只交叉淡入背景画布，正文与静态地平线始终可用。
       const fade=Math.min(1,uniforms.uReveal.value/.8);
       const opacity=String(fade*fade*(3-2*fade));
       if(canvas.style.opacity!==opacity)canvas.style.opacity=opacity;
-      canvas.hidden=false;
+      if(canvas.hidden)canvas.hidden=false;
     } catch(error) {
       console.warn('Horizon 渲染失败，保留静态背景。',error);
       dispose();
@@ -91,6 +97,7 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
     advanceReveal(dt);
     previous=now;uniforms.uTime.value=elapsed;
     // 指数阻尼不依赖刷新率；直接跟踪最新输入，不建立缓动队列。
+    consumeLook();
     const response=1-Math.exp(-18*dt);
     look.lerp(target,response);
     uniforms.uFocus.value+=(focusTarget-uniforms.uFocus.value)*(1-Math.exp(-9*dt));
@@ -120,12 +127,13 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
     lastWidth=w;lastHeight=h;lastRatio=ratio;
     renderer.getDrawingBufferSize(uniforms.uSize.value);
     canvas.dataset.renderQuality=quality.name;
-    if(redraw)draw();
+    // 活跃帧队列已有绘制职责；静态模式或尚未排帧时立即补画。
+    if(redraw&&(!canAnimate(state())||!frame))draw();
   }
   const sizeObserver=new ResizeObserver(()=>resize());sizeObserver.observe(host);
   const intersection=new IntersectionObserver(([entry])=>{visible=entry?.isIntersecting??false;reconcile();});intersection.observe(host);
   const contextLost=(event:Event)=>{event.preventDefault();lost=true;clearLook();stop();timing.reset();quality.reset();canvas.hidden=true;};
-  const contextRestored=()=>{lost=false;timing.reset();quality.reset();lastWidth=0;resize();reconcile();};
+  const contextRestored=()=>{lost=false;timing.reset();quality.reset();lastWidth=0;resize(false);reconcile();};
   canvas.addEventListener('webglcontextlost',contextLost);canvas.addEventListener('webglcontextrestored',contextRestored);
   motion.addEventListener('change',reconcile);document.addEventListener('visibilitychange',reconcile);
   host.addEventListener('pointermove',observe,{passive:true});
@@ -134,7 +142,7 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
   host.addEventListener('pointerup',release);
   window.addEventListener('blur',resetLook);
   function onHide(event:PageTransitionEvent){if(event.persisted){suspended=true;clearLook();stop();timing.reset();quality.reset();}else dispose();}
-  function onShow(){suspended=false;resize();reconcile();}
+  function onShow(){suspended=false;resize(false);reconcile();}
   function dispose(){
     if(disposed)return;disposed=true;canvas.hidden=true;stop();sizeObserver.disconnect();intersection.disconnect();
     motion.removeEventListener('change',reconcile);document.removeEventListener('visibilitychange',reconcile);
@@ -146,5 +154,5 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
     timing.dispose();geometry.dispose();material.dispose();renderer.dispose();
   }
   window.addEventListener('pagehide',onHide);window.addEventListener('pageshow',onShow);
-  resize();reconcile();return dispose;
+  resize(false);reconcile();return dispose;
 }
