@@ -1,0 +1,60 @@
+# Aether · The Continuity of Connection
+
+## I · Knowledge Mapping / 知识勘察与范围冻结
+
+Cosmos 中的 Aether 知识世界以连接、控制权与可核对的设备证据为主线。以 AppServer 与 Fabric 相同品质标准建设，不要求实验数或迭代轮次机械一致。仅改 Cosmos；不改变 Aether 产品、控制台、真实服务、宏观双星叙事或其他世界。
+
+产品源码基线：[Aether d2f29f7](https://github.com/PlaxtonFlarion/Aether/tree/d2f29f778c540096b08acfdefc3d0e9beeb590bf)。完整递归目录树 1019 个条目（含目录，未截断）。审查 README、架构说明及节点身份、发现、清单提交、控制获取、续租、候选选择、调度与证据投影的代表性实现。其余模块先建立源码索引，每章实现前复核具体控制流与边界，不宣称已完成全仓语义审计或真机测试。现有 8 领域 24 个规划主题及 5 个历史导读锚点保持不变；本轮没有新增独立教程或发布链接。
+
+## 八领域、二十四章
+
+| 领域 | 章节 ID | 教学问题 / 合成实验 | 复核入口（固定源码基线） |
+| --- | --- | --- | --- |
+| Constellation | hybrid-topology | 单活动中心、分布式节点与设备；连接不等于控制就绪 | docs/architecture.md、internal/server/bootstrap.go |
+| | node-identity | 持久身份、候选注册与确认回执；同中心重启与中心变更 | node/runtime/identity.go |
+| | device-discovery | 有界并行发现、单驱动在途门、迟到结果与清单上限 | node/provider/registry.go |
+| Connection | android | 设备发现、画面、Appium 控制就绪分别观察 | node/provider/android/、node/automation/ |
+| | ios | USB、WDA、视频与 Appium 能力分离 | node/provider/ios/、node/automation/ |
+| | connection-lifecycle | 连接建立、清单提交、generation 与断线；在线不等于可控 | internal/transport/inventory_commit.go、node/runtime/connection.go |
+| Signal | encoding | 编码帧、关键帧与独立截图；不同证据不可互换 | node/media/peer.go、node/provider/android/stream.go |
+| | streaming | Android WebRTC、授权转发与截图降级；iOS MJPEG | docs/architecture.md、internal/server/video.go、node/provider/ios/ios_stream.go |
+| | congestion | 有界队列、码率调整与新鲜度；不把请求帧率当实测 | node/media/adaptation.go、internal/transport/stream.go |
+| Control | remote-control | 控制、媒体、结果回执分离 | internal/core/control.go、node/runtime/commands.go |
+| | ui-automation | 共用 Appium 会话与动作串行；不演示绕过锁屏或权限 | node/automation/session.go、actions.go |
+| | device-lease | 独占租约、epoch、有效期与单调续租；接收端验证 | internal/core/control.go、node/runtime/lease_renewal.go |
+| Scheduling | device-pool | 注册、可见、可控、候选与实际占用分别计数 | internal/core/device_selection.go |
+| | parallel-scheduling | MaxJobs、候选约束、预留与最终租约 | internal/core/scheduler_tick.go |
+| | requeue | 排队、失效、已执行及未知结果；只对明确安全的教学情形回队 | internal/core/scheduler.go、job_queue_check.go |
+| Execution | app-installation | 上传/共享包、缓存、安装及回执分离 | internal/core/install.go、node/runtime/install.go |
+| | automation-jobs | 计划、运行身份、步骤和有序证据 | internal/jobapi/plan.go、progress.go |
+| | ai-mcp | Chat 与 MCP 共用工具与授权，不复制执行后端 | internal/tools/、internal/server/mcp.go、docs/chat-context.md |
+| Evidence | timeline | 日志、帧、事件时间基准与观察缺口 | internal/evidence/journal.go、node/runtime/evidence_projection.go |
+| | execution-evidence | 有界文本、产物引用及证据投影；引用不证明文件存在 | internal/jobapi/evidence.go |
+| | pending-recovery | 未决动作的身份与可信回执，不盲目重试 | docs/console-effect-ledger.md、internal/core/console_effect.go |
+| Governance | account-permissions | 角色、作用域、设备权限与实际授权分离 | internal/core/access.go、internal/server/governance.go |
+| | node-upgrades | 排空、签名校验、程序切换与新 generation | docs/node-upgrades.md、node/updater/ |
+| | migration-rollback | 同版本证据、备份、切换、回滚与独立批准 | docs/migration-rollback-readiness.md、docs/releasing.md |
+
+## 首批可验证的不变量
+
+- 节点身份：已保存身份绑定中心，缺少有效身份不能直接复用；完整注册回执与候选一致后才提交身份检查点。不要展示真实凭据或注册请求。
+- 清单：驱动注册身份稳定；每个驱动同一时刻仅一个在途发现，超时轮次不能强制终止底层驱动，迟到结果不得跨轮发布。超过整轮上限无可发布清单。中心先提交存储清单，再标记连接的清单就绪与 generation。
+- 资源选择：排除归档、升级、排空、非 ready、控制未就绪、已预留、平台/设备/步骤不匹配等候选；权限筛选不等于原子租约取得。调度还受 MaxJobs、有效任务主体与队列期限约束。
+- 续租：身份、epoch、当前和新期限及上下文均须有效；迟到的有效续约不能缩短现有期限。
+- 证据：任务证据投影截断有界 UTF-8 文本并标记非法引用；合法产物 ID 不证明文件存在、访问授权或安装成功。
+
+## II–VI 建设路线
+
+| 阶段 | 目标 |
+| --- | --- |
+| II Spatial Language | Binary Radiance：双端光学、连接桥、离散设备节点及独立媒体/控制轨迹；复用 KnowledgeChapter、KnowledgeScene 与 KnowledgeEvidence。按领域逐批实现后再登记真实路由。 |
+| III Living Experiments | 构建期纯类型模型、原生条件选择、固定画幅及五轨道共享证据布局。覆盖合法路径和边界反例；保留未确认结果，不模拟真实设备命令。 |
+| IV Cinematic Dynamics | 三部影片候选：连接与清单（4 帧）、独占控制生命周期（5 帧）、排空与签名升级（5 帧）。14 帧是规划预算，须逐帧复核合法路径；复用 KnowledgeContinuum、导演时钟、空间节点及生命周期。 |
+| V Editorial Refinement | 统一观察任务、读数、解释、适用边界、触控和键盘反馈；手机和桌面布局稳定，无外部图片或人物动物；不增加独立播放器、额外持续帧循环或公共预算。 |
+| VI Definitive Edition | 同版本单测、类型、构建、安全、三引擎三视口、截图、可访问性与性能预算；建设冻结后仅处理缺陷。 |
+
+## 跨世界职责
+
+稳定身份、权威和未知效果由 AppServer 主讲；计算容量由 Fabric 主讲；时间采样和误差链接 Memrix、Framix；授权意图链接 ProxyMind。Aether 主讲设备接入、远程媒体、独占设备控制、资源调度及节点交付。保留 knowledge-plan.ts 中已有关系；这些是教学连接，不代表共享状态、真实集成或统一运行时。
+
+下一批：Constellation 三章优先落地，用合成拓扑、身份与发现模型验证源码边界，且不将注册数量、连接在线与可用设备数混淆。未实现主题保持规划状态。所有真实设备、网络、凭据、运行数据、版本签名和发布批准均不由 Cosmos 教程触发或验证。
