@@ -78,3 +78,7 @@ Cosmos 中的 Aether 知识世界以连接、控制权与可核对的设备证�
 ## II.5 Scheduling · 星群协同
 
 依据 Aether d2f29f7 的 core/device_selection.go、scheduler_tick.go、scheduler.go、job_queue_check.go、job_execution_check.go、store/queries.go、store/store.go，新增资源池、并行调度、故障回队三章 22 个独立条件。累计 15 章、94 条件、282 项读数、30 条关联。候选与原子租约、临时预留与持久领取、排队保持与运行后中断严格分离；服务重启或断线后的未知效果不能自动重放。复用双星静态框架和原生交互，不增加运行时、依赖或公共 CSS。上轮 8cf7272 安全候选单测、类型检查、构建及依赖审计通过；静态预算检查仍失败，普通完整 CI 未确认，不降低门禁。此版本须独立验收。
+
+## II.6 Execution · 意图与执行
+
+依据 Aether d2f29f7 的 core/install.go、runtime/install.go、jobapi/plan.go、jobapi/progress.go、tools/registry.go、server/mcp.go、server/chat.go，新增安装、自动化任务与 AI/MCP 三章 21 个独立条件。累计 18 章、115 条件、345 项读数、36 条关联。安装成功终态与字段核验、持久步骤投影与外部未知效果、工具入口与业务处理器独立；教学模型不运行真实安装、任务或工具。复用原生选择与固定图面，无新增客户端运行时、依赖或公共 CSS。上轮 54414cc 安全候选单测、类型检查及构建通过，静态预算检查失败；普通完整 CI 未确认。当前版本须独立验收。

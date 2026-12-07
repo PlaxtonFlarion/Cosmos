@@ -9,7 +9,7 @@ import {aetherExperiments} from '../engine/aether-experiments';
 import {publishedDomain} from '../content/knowledge-publications';
 interface Props {domain:string}
 const {domain}=Astro.props;
-const titles={'hybrid-topology':'观察连接与设备就绪','node-identity':'观察身份确认边界','device-discovery':'观察本轮清单与在途发现',android:'观察 Android 控制候选',ios:'观察 iOS 快照与控制候选','connection-lifecycle':'观察连接代次与回执',encoding:'观察关键帧与解码门禁',streaming:'观察媒体通路选择',congestion:'观察有限队列与画质滞回','remote-control':'观察动作串行门与再校验','ui-automation':'观察会话失败锁','device-lease':'观察授权与续租期限','device-pool':'观察候选设备过滤','parallel-scheduling':'观察容量与任务领取',requeue:'观察排队与中断状态'};
+const titles={'hybrid-topology':'观察连接与设备就绪','node-identity':'观察身份确认边界','device-discovery':'观察本轮清单与在途发现',android:'观察 Android 控制候选',ios:'观察 iOS 快照与控制候选','connection-lifecycle':'观察连接代次与回执',encoding:'观察关键帧与解码门禁',streaming:'观察媒体通路选择',congestion:'观察有限队列与画质滞回','remote-control':'观察动作串行门与再校验','ui-automation':'观察会话失败锁','device-lease':'观察授权与续租期限','device-pool':'观察候选设备过滤','parallel-scheduling':'观察容量与任务领取',requeue:'观察排队与中断状态','app-installation':'观察安装回执与版本证据','automation-jobs':'观察持久步骤投影','ai-mcp':'观察工具注册与业务准入'};
 ---
 {aetherPublications.filter(c=>publishedDomain('aether',c.id)===domain).map(chapter=>{
  const trials=aetherExperiments[chapter.id];
@@ -25,6 +25,9 @@ const titles={'hybrid-topology':'观察连接与设备就绪','node-identity':'�
      </g>}
      {domain==='scheduling'&&<g aria-hidden="true" pointer-events="none" fill="none" stroke="#91b8d3" opacity=".32">
       {chapter.id==='device-pool'?<><ellipse cx="180" cy="105" rx="130" ry="67"/><ellipse cx="180" cy="105" rx="106" ry="53" stroke-dasharray="3 5"/></>:chapter.id==='parallel-scheduling'?<>{[0,1,2].map(i=><rect x={142+i*27} y="177" width="22" height="14" rx="3"/>)}</>:<><path d="M65 174Q180 205 295 174" stroke-dasharray="3 5"/><path d="M180 173V194"/></>}
+     </g>}
+     {domain==='execution'&&<g aria-hidden="true" pointer-events="none" fill="none" stroke="#91b8d3" opacity=".32">
+      {chapter.id==='app-installation'?<><path d="M145 174L180 164L215 174V193L180 202L145 193ZM145 174L180 185L215 174M180 185V202"/></>:chapter.id==='automation-jobs'?<>{[0,1,2].map(i=><rect x={132+i*35} y="177" width="26" height="16" rx="3"/>)}<path d="M158 185H167M193 185H202"/></>:<><path d="M65 81Q120 24 180 81M65 129Q120 186 180 129M205 105H270" stroke-dasharray="3 5"/></>}
      </g>}
      {trial.nodes.map((label,j)=>{
       const x=65+j*115,active=trial.states[j];

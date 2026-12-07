@@ -51,20 +51,20 @@ test.describe('知识星图原生导航',()=>{
     }
   });
   test('待建主题保留真实导读入口，不生成空页面',async({page})=>{
-    // Aether 执行域尚无独立章节；证据域仍保留历史导读。
+    // Aether 治理域尚无独立章节；证据域仍保留历史导读。
     await page.goto('/microcosm/aether/#knowledge-plan');
-    const group=page.locator('[data-knowledge-domain="execution"]');
+    const group=page.locator('[data-knowledge-domain="governance"]');
     await group.locator('summary').click();
-    const pending=group.locator('[data-planned-chapter="app-installation"]');
-    expect(publishedChapterHref('aether','app-installation')).toBeUndefined();
-    expect(plannedSeedHref(['aether','app-installation'])).toBeUndefined();
+    const pending=group.locator('[data-planned-chapter="account-permissions"]');
+    expect(publishedChapterHref('aether','account-permissions')).toBeUndefined();
+    expect(plannedSeedHref(['aether','account-permissions'])).toBeUndefined();
     await expect(pending).toContainText('待建设');
     await expect(pending.locator('a')).toHaveCount(0);
     const scheduling=page.locator('[data-knowledge-domain="evidence"]');
     await scheduling.locator('summary').click();
     const seed=scheduling.locator('[data-planned-chapter="timeline"]');
     await expect(seed.locator('[data-plan-seed]')).toHaveAttribute('href',plannedSeedHref(['aether','timeline']));
-    const response=await page.request.get('/microcosm/aether/knowledge/execution/');
+    const response=await page.request.get('/microcosm/aether/knowledge/governance/');
     expect(response.status()).toBe(404);
   });
 });

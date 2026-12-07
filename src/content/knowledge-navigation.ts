@@ -98,7 +98,10 @@ const aetherConnections={
  'device-lease':[['remote-control','回看','动作门禁依赖有效租约'],['device-pool','延伸','从独占控制权到资源选择']],
  'device-pool':[['device-lease','回看','候选不能替代独占租约'],['parallel-scheduling','延伸','设备选择与 Worker 容量']],
  'parallel-scheduling':[['device-pool','回看','候选选择与临时预留'],['requeue','延伸','领取前竞争与持久状态']],
- requeue:[['parallel-scheduling','回看','领取前后故障边界'],['device-lease','回看','未知效果不可盲目重放']],
+ requeue:[['parallel-scheduling','回看','领取前后故障边界'],['automation-jobs','延伸','从故障状态到持久步骤报告']],
+ 'app-installation':[['device-lease','回看','安装通过设备独占控制'],['automation-jobs','延伸','安装也是持久任务']],
+ 'automation-jobs':[['parallel-scheduling','回看','领取后才能运行步骤'],['ai-mcp','延伸','工具调用与执行事实分离']],
+ 'ai-mcp':[['remote-control','回看','业务处理器仍需设备控制权'],['app-installation','回看','工具受理不能代替版本核验']],
 } as const;
 export function knowledgeConnections(world:ProductSlug,id:string){
   const map:Readonly<Record<string,readonly (readonly [string,'回看'|'延伸',string])[]>>|undefined=world==='appserver'?appserverConnections:world==='fabric'?fabricConnections:world==='aether'?aetherConnections:undefined;
