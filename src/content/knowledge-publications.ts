@@ -45,7 +45,12 @@ export const fabricCognitionPublications=[
   {id:'retrieval',signature:'CANDIDATE FIELD',question:'为什么 Top-K 只能在实际参与评分的候选中选取？',insight:'Fabric 对传入候选的归一化向量计算与查询的内积，按分数降序截取 Top-K。排序不增加候选，也不保证正确答案已经进入候选集合。',observation:'比较不同 K 值以及关闭评分时的返回集合，观察候选空间保持不变。',readout:'候选总数与返回评分条目数分开计数；关闭评分时不返回排名，不表示候选不存在。',boundary:'采用合成二维向量与服务一致的稳定化归一化；不调用向量数据库，也不模拟全库召回。'},
   {id:'rerank',signature:'PAIRWISE RECONSTRUCTION',question:'独立交叉编码评分是否等于服务已经重排了候选？',insight:'CrossEncoder 对每个 query-candidate pair 独立给分。Fabric 返回与输入候选顺序对应的分数数组；若调用方需要排名，必须保持身份对应并另行排序。',observation:'比较原候选顺序、交换输入顺序与同分候选，核对响应数组及调用方派生排名。',readout:'响应分数按输入位置对齐；派生排名可以改变顺序，同分处理属于调用方策略。',boundary:'使用固定合成评分，不调用真实 CrossEncoder；分数不是概率，排序采用教学稳定同分规则。'},
 ] as const;
-export const fabricPublications=[...fabricGeometryPublications,...fabricCognitionPublications] as const;
+export const fabricIntelligencePublications=[
+  {id:'inference',signature:'COMPUTE NUCLEUS',question:'计算单元已启动，是否意味着模型已经可以提供推理？',insight:'Fabric 在计算单元的进入生命周期中装载模型，随后由远程方法调用服务。装载完成与一次推理完成是不同事实；同一已就绪实例可以复用模型。',observation:'比较首次装载、已就绪实例与装载失败，观察装载和推理两个边界。',readout:'就绪仅表示教学装载条件成立；只有通过推理步骤才计入本例完成数。',boundary:'模拟单实例生命周期，不代表真实冷启动时延、容器分配、失败重试或服务可用性。'},
+  {id:'batch-throughput',signature:'BATCH WEAVE',question:'批量编码为何既有完整批次也有最后一个不足批次？',insight:'Fabric Embedding 调用编码器时指定 batch_size=16；输入数量决定完整批和末批。批次数量、占用率和吞吐属于不同指标，实际时间还受硬件与输入长度影响。',observation:'比较 8、16、35 个输入如何分配到容量为 16 的编码批次。',readout:'批次占用率是本例输入数除以总槽位数，不等于 GPU 利用率或实测吞吐。',boundary:'展示固定批量上限的理想划分，不模拟编码器内部重排、并发、耗时或真实性能。'},
+  {id:'compute-resources',signature:'RESOURCE CONSTELLATION',question:'内存配置与容器数量上限能直接预测处理能力吗？',insight:'Fabric 按不同计算单元声明内存、容器数量及可选 GPU 配置。资源声明限定部署形态，不等价于单请求消耗、请求并发数或实际吞吐。',observation:'切换 Embedding、CrossEncoder、YOLO 与序列推理的源码配置，核对内存、容器上限和 GPU 声明。',readout:'GPU 未显式声明不等于测得零 GPU 用量；配置上限不等于实时占用。',boundary:'配置取自 Fabric 源码 87c8d67 的静态声明，不查询部署平台或实时资源。'},
+] as const;
+export const fabricPublications=[...fabricGeometryPublications,...fabricCognitionPublications,...fabricIntelligencePublications] as const;
 export type PublishedChapter=typeof appserverPublications[number]|typeof fabricPublications[number];
 export function publishedChapters(world:ProductSlug):readonly PublishedChapter[]{return world==='appserver'?appserverPublications:world==='fabric'?fabricPublications:[];}
 const domains={
@@ -58,7 +63,7 @@ const domains={
   'event-replay':'continuum','context-compaction':'continuum','provider-stream':'continuum',
   failover:'eternity',reconciliation:'eternity',observability:'eternity',
 } as const satisfies Record<typeof appserverPublications[number]['id'],string>;
-const fabricDomains={'vector-representation':'geometry','high-dimensions':'geometry',similarity:'geometry',embedding:'cognition',retrieval:'cognition',rerank:'cognition'} as const satisfies Record<typeof fabricPublications[number]['id'],string>;
+const fabricDomains={'vector-representation':'geometry','high-dimensions':'geometry',similarity:'geometry',embedding:'cognition',retrieval:'cognition',rerank:'cognition',inference:'intelligence','batch-throughput':'intelligence','compute-resources':'intelligence'} as const satisfies Record<typeof fabricPublications[number]['id'],string>;
 const domainRegistry={appserver:domains,fabric:fabricDomains} as const;
 export function publishedDomain(world:ProductSlug,id:string){
   const map:Readonly<Record<string,string>>|undefined=world==='appserver'||world==='fabric'?domainRegistry[world]:undefined;

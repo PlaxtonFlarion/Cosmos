@@ -5,6 +5,7 @@ import {knowledgeNavigation,knowledgeConnections} from '../../src/content/knowle
 import {publishedChapters} from '../../src/content/knowledge-publications.ts';
 import {fabricGeometry} from '../../src/engine/fabric-geometry.ts';
 import {fabricCognition} from '../../src/engine/fabric-cognition.ts';
+import {fabricIntelligence} from '../../src/engine/fabric-intelligence.ts';
 import {genesisScenes} from '../../src/engine/genesis-order.ts';
 import {authorityTrials} from '../../src/engine/authority-trials.ts';
 import {persistenceTrials} from '../../src/engine/persistence-causality.ts';
@@ -16,7 +17,7 @@ function expectedEvidence(kind,id){
     const c=genesisScenes[kind][Number(id)],s=c.state,queue=s.queue.join(' → ')||'空',gate=s.gate??'空闲';
     return {outcome:c.outcome,explanation:c.explanation,labels:['持久轮次','执行门','待执行队列'],values:[String(s.turns.length),gate,queue],accessible:c.title+'；'+c.outcome+'；执行门 '+gate+'；队列 '+(s.queue.join('、')||'空')+'；观察 '+(s.connected?'连接':'断开')};
   }
-  const c=(authorityTrials[kind]??persistenceTrials[kind]??eternityTrials[kind]??fabricGeometry[kind]??fabricCognition[kind]).find(t=>t.id===id);
+  const c=(authorityTrials[kind]??persistenceTrials[kind]??eternityTrials[kind]??fabricGeometry[kind]??fabricCognition[kind]??fabricIntelligence[kind]).find(t=>t.id===id);
   return {outcome:c.result,explanation:c.note,labels:[...c.labels],values:[...c.values],accessible:c.result+'；'+c.labels.map((label,i)=>label+' '+c.values[i]).join('；')+(c.detail?'；'+c.detail.join(' '):'')};
 }
 

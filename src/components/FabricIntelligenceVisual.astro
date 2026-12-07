@@ -1,0 +1,51 @@
+---
+import type {IntelligenceCase} from '../engine/fabric-intelligence';
+interface Props {kind:string;trial:IntelligenceCase}
+const {kind,trial:t}=Astro.props;
+const light='#c2e8e9',blue='#7fa9c8',amber='#eac09a',muted='#567b8d';
+const prefix='fabric-'+kind+'-'+t.id;
+---
+<svg viewBox="0 0 360 252" width="100%" role="img" data-fabric-visual={kind} aria-label={t.result+'；'+t.labels.map((l,i)=>l+' '+t.values[i]).join('；')}>
+  <defs><linearGradient id={prefix+'-plane'} x2=".8" y2="1"><stop stop-color="#173546"/><stop offset="1" stop-color="#0b1723"/></linearGradient></defs>
+  <rect x="12" y="12" width="336" height="200" rx="12" fill={'url(#'+prefix+'-plane)'} stroke="#385766"/>
+  <g aria-hidden="true" fill="none" stroke={muted} stroke-opacity=".25">
+    {Array.from({length:12},(_,i)=><path d={`M${30+i*27} 20V204`}/>)}
+    {Array.from({length:7},(_,i)=><path d={`M20 ${28+i*27}H340`}/>)}
+  </g>
+  {t.kind==='load'?<>
+    <g fill={blue} font-size="14" text-anchor="middle"><text x="180" y="37">单实例装载与推理路径</text></g>
+    {t.stages.map((state,i)=>{
+      const x=66+i*114,active=state==='done'||state==='reused',color=state==='failed'?amber:active?light:muted;
+      return <g data-load-stage={i} data-stage-state={state}>
+        {i>0&&<path d={`M${x-85} 108H${x-30}`} stroke={active||state==='failed'?blue:muted} stroke-dasharray={active?undefined:'3 4'} fill="none"/>}
+        <path d={`M${x} 75l30 17v32l-30 17-30-17V92Z M${x-30} 92l30 17 30-17M${x} 109v32`} stroke={color} stroke-width="1.4" fill={active?'#1c3e4a':'#122532'}/>
+        <text x={x} y="164" fill={light} font-size="14" text-anchor="middle">{['实例','模型装载','推理'][i]}</text>
+        <text x={x} y="187" fill={color} font-size="14" text-anchor="middle">{{done:'完成',reused:'复用',failed:'失败',pending:'未执行'}[state]}</text>
+      </g>;
+    })}
+  </>:t.kind==='batch'?<>
+    <text x="180" y="32" font-size="14" fill={light} text-anchor="middle">每批固定 16 个输入槽位</text>
+    {Array.from({length:3},(_,i)=>{
+      const count=t.batches[i]??0,cy=60+i*49;
+      return <g data-batch-index={i} data-batch-count={count}>
+        <text x="25" y={cy+13} font-size="13" fill={blue}>B{i+1}</text>
+        {Array.from({length:16},(_,j)=><rect data-batch-slot={j} data-filled={String(j<count)} x={52+j*17} y={cy} width="13" height="18" rx="2" fill={j<count?'#82c3ce':'#122532'} stroke={j<count?light:muted} stroke-opacity={j<count?'.8':'.45'}/>)}
+        <text x="187" y={cy+35} text-anchor="middle" font-size="13" fill={count?light:blue}>{count?count+' / 16':'未使用批次'}</text>
+      </g>;
+    })}
+  </>:<>
+    <text x="180" y="37" text-anchor="middle" fill={light} font-size="15">{t.config.name}</text>
+    <g data-config-memory={t.config.memory}>
+      <text x="30" y="67" fill={blue} font-size="14">内存声明 · MiB</text>
+      {Array.from({length:8},(_,i)=><rect x={30+i*38} y="79" width="32" height="31" rx="4" data-memory-block={String(i<t.config.memory/1024)} fill={i<t.config.memory/1024?'#6da7b7':'#122532'} stroke={i<t.config.memory/1024?light:muted}/>)}
+      <text x="180" y="131" text-anchor="middle" fill={light} font-size="14">{t.config.memory} / 8192</text>
+    </g>
+    <rect x="30" y="147" width="145" height="47" rx="6" stroke={muted} fill="#142b39"/>
+    <rect x="185" y="147" width="145" height="47" rx="6" stroke={muted} fill="#142b39"/>
+    <g text-anchor="middle" font-size="13" fill={light}>
+      <text x="102" y="163" fill={blue}>容器上限</text><text x="102" y="183" data-config-containers={t.config.maxContainers}>{t.config.maxContainers}</text>
+      <text x="258" y="163" fill={blue}>GPU 声明</text><text x="258" y="183" data-config-gpu={t.config.gpu??'none'}>{t.config.gpu??'未显式声明'}</text>
+    </g>
+  </>}
+  <text x="180" y="239" data-reading-label text-anchor="middle" font-size="14" fill={light}>{t.kind==='load'?'装载就绪不等于推理完成':t.kind==='batch'?'槽位占用 ≠ 实际硬件利用率':'声明配置 · 非实时资源占用'}</text>
+</svg>

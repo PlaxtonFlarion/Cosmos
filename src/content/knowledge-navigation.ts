@@ -62,7 +62,10 @@ const fabricConnections={
   similarity:[['vector-representation','回看','向量长度和方向'],['embedding','延伸','实际编码中的稳定化归一化']],
   embedding:[['similarity','回看','从单位方向理解评分'],['retrieval','延伸','编码向量进入候选评分']],
   retrieval:[['embedding','回看','输入身份与向量行'],['rerank','延伸','向量评分与交叉编码评分分离']],
-  rerank:[['retrieval','回看','候选集合与排名边界'],['embedding','回看','不同编码方式不能混为一谈']],
+  rerank:[['retrieval','回看','候选集合与排名边界'],['inference','延伸','评分依赖已装载的计算单元']],
+  inference:[['embedding','回看','编码方法与模型生命周期'],['compute-resources','延伸','实例配置与就绪边界']],
+  'batch-throughput':[['embedding','回看','编码输入与批次划分'],['compute-resources','延伸','批量槽位与资源声明不同']],
+  'compute-resources':[['inference','回看','实例就绪不等于请求完成'],['batch-throughput','回看','批次占用不等于硬件利用率']],
 } as const satisfies Record<typeof fabricPublications[number]['id'],readonly [readonly [typeof fabricPublications[number]['id'],'回看'|'延伸',string],readonly [typeof fabricPublications[number]['id'],'回看'|'延伸',string]]>;
 export function knowledgeConnections(world:ProductSlug,id:string){
   const map:Readonly<Record<string,readonly (readonly [string,'回看'|'延伸',string])[]>>|undefined=world==='appserver'?appserverConnections:world==='fabric'?fabricConnections:undefined;
