@@ -1,5 +1,6 @@
 ---
 import type {AetherFrame} from '../engine/aether-continuum';
+import {aetherReadingLines} from '../engine/aether-visual';
 interface Props {frame:AetherFrame;ordinal:number;total:number;anchors:Record<string,readonly [number,number]>}
 const {frame,ordinal,total,anchors}=Astro.props;
 const p='aether-film-'+frame.id,url=(n:string)=>'url(#'+p+'-'+n+')';
@@ -27,11 +28,11 @@ const o=optics[frame.film];
      <circle cx={x} cy={y} r="25" fill={active?url('core'):'#17263b'} opacity={active?.85:.6}/>
      {n.state==='active'?<path d={`M${x-12} ${y}H${x+12}M${x} ${y-12}V${y+12}`} stroke="#e7eef8" stroke-width="1.5"/>:n.state==='done'?<circle cx={x} cy={y} r="11" stroke="#e7eef8"/>:<circle cx={x} cy={y} r="8" stroke-dasharray="2 3"/>}
     </g>
-    <text x={x} y="57" text-anchor="middle" font-size="15" fill="#e0edf9">{n.label}</text>
-    <text x={x} y="153" text-anchor="middle" font-size="14" fill="#e0edf9" data-film-evidence={n.id}>{n.evidence}</text>
+    <text x={x} y="57" text-anchor="middle" font-size="16" fill="#e0edf9">{n.label}</text>
+    <text x={x} y="149" text-anchor="middle" font-size="16" fill="#e0edf9" data-film-evidence={n.id}>{aetherReadingLines(n.evidence).map((line,i)=><tspan x={x} dy={i?18:0}>{line}</tspan>)}</text>
    </g>;
   })}
  </g>
  <g aria-hidden="true">{Array.from({length:total},(_,i)=><circle cx={24+312*i/(total-1)} cy="185" r={i===ordinal-1?4:2} fill={o.edge} opacity={i===ordinal-1?1:.35}/>)}</g>
- <text x="180" y="216" font-size="14" text-anchor="middle" fill="#d3e2f0">历史快照 · 非实时运行</text>
+ <text x="180" y="216" font-size="16" text-anchor="middle" fill="#d3e2f0">历史快照 · 非实时运行</text>
 </svg>

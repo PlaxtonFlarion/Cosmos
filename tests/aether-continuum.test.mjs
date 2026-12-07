@@ -1,6 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {aetherChronologies,aetherFilm} from '../src/engine/aether-continuum.ts';
+import {aetherChronologies,aetherFilm,isAetherFrame} from '../src/engine/aether-continuum.ts';
+import {aetherReadingLines,aetherReadingWidth} from '../src/engine/aether-visual.ts';
+import {fabricChronologies} from '../src/engine/fabric-continuum.ts';
 import {directorDuration,directorPosition,directorElapsed} from '../src/engine/knowledge-director-clock.ts';
 test('三部影片十四帧，稳定身份与独立证据边界',()=>{
  assert.deepEqual(Object.values(aetherChronologies).map(f=>f.length),[4,5,5]);
@@ -27,4 +29,12 @@ test('三部影片十四帧，稳定身份与独立证据边界',()=>{
   }
   assert.equal(directorPosition(cues,directorDuration(cues)).frameId,frames.at(-1).id);
  }
+});
+
+test('历史帧类型判别与完整读数拆行',()=>{
+ let count=0;
+ for(const frames of Object.values(aetherChronologies))for(const f of frames){assert.equal(isAetherFrame(f),true);for(const n of f.nodes){const lines=aetherReadingLines(n.evidence);assert.equal(lines.join(''),n.evidence);assert.ok(lines.length<=2);assert.ok(lines.every(l=>aetherReadingWidth(l)<=6.15+1e-9));count++;}}
+ assert.equal(count,42);
+ for(const frames of Object.values(fabricChronologies))for(const f of frames)assert.equal(isAetherFrame(f),false);
+ for(const f of [null,undefined,42,{}, {film:'unknown',nodes:[]}])assert.equal(isAetherFrame(f),false);
 });
