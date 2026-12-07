@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {compactHorizonShader} from '../../scripts/horizon-shader-delivery.mjs';
 
 test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',async({page},info)=>{
@@ -25,7 +25,7 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
   const restored=delivered.replace(compact,original);
   const evidence=await page.evaluate(({delivered,restored})=>{
     const canvas=document.createElement('canvas');
-    const gl=canvas.getContext('webgl2',{antialias:false});
+    const gl=canvas.getContext('webgl2',{antialias:false,preserveDrawingBuffer:true});
     if(!gl)throw Error('缺少 WebGL2');
     const programs=[],shaders=[];
     function compile(type,code){
@@ -75,18 +75,18 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
         {time:17.5,reveal:5,look:[0,0],focus:0,detail:1,trace:[0,0,0],lens:1,signature:1,event:[.5,1,0]},
         {time:37.5,reveal:5,look:[0,0],focus:0,detail:.75,trace:[0,0,0],lens:1,signature:1,event:[.5,1,1]},
       ];
-      function draw(program,s){
+      function draw(program,s,width=w,height=h){
         gl.useProgram(program);
         const f=(name,value)=>gl.uniform1f(gl.getUniformLocation(program,name),value);
-        gl.uniform2f(gl.getUniformLocation(program,'uSize'),w,h);
+        gl.uniform2f(gl.getUniformLocation(program,'uSize'),width,height);
         gl.uniform2f(gl.getUniformLocation(program,'uLook'),...s.look);
         gl.uniform3f(gl.getUniformLocation(program,'uTrace'),...s.trace);
         gl.uniform3f(gl.getUniformLocation(program,'uEvent'),...(s.event??[0,0,0]));
         f('uTime',s.time);f('uReveal',s.reveal);f('uFocus',s.focus);f('uDetail',s.detail);
         f('uLens',s.lens);f('uSignature',s.signature);f('uAtmosphere',1);
         gl.drawArrays(gl.TRIANGLES,0,3);
-        const out=new Uint8Array(w*h*4);
-        gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,out);
+        const out=new Uint8Array(width*height*4);
+        gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,out);
         if(gl.getError()!==gl.NO_ERROR)throw Error('同帧像素读取失败');
         return out;
       }
@@ -153,19 +153,58 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
         }
         return {time:s.time,pixels:w*h,different,min,max,eventPixels,outsidePixels,lookSkyPixels,lookGroundPixels,quietPixels,quietIncrease,quietGround,flowTiles,flowGround,exposurePixels,exposureGround,exposureDecrease,event:Boolean(s.event)};
       });
+      // 固定观察条件，直接使用实际交付 Shader 渲染时序；不把测试相位注入生产运行时。
+      const fixed={reveal:5,look:[0,0],focus:0,detail:1,trace:[0,0,0],lens:1,signature:1};
+      const sequence=[];
+      let previous=null;
+      for(const time of [5,15,45,3600,86400,86401]){
+        const pixels=draw(a,{...fixed,time});
+        if(previous){
+          const tiles=[0,0,0,0,0,0];
+          let ground=0;
+          for(let i=0;i<pixels.length;i+=4){
+            if(pixels[i]===previous.pixels[i]&&pixels[i+1]===previous.pixels[i+1]&&pixels[i+2]===previous.pixels[i+2])continue;
+            const x=(i/4%w+.5)/w,y=(Math.floor(i/4/w)+.5)/h;
+            if(y<=.04)ground++;
+            if(y>=.45)tiles[Math.min(2,Math.floor(x*3))+(y>=.725?3:0)]++;
+          }
+          sequence.push({from:previous.time,to:time,tiles,ground});
+        }
+        previous={time,pixels};
+      }
+      // 保存较高分辨率的固定机位连续相位，复用现有 CI 截图归档规则。
+      canvas.width=w*2;canvas.height=h*2;
+      gl.viewport(0,0,w*2,h*2);
+      const frames=[5,15,45].map(time=>{
+        draw(a,{...fixed,time},w*2,h*2);
+        return {time,png:canvas.toDataURL('image/png')};
+      });
       gl.deleteVertexArray(vao);
-      return result;
+      return {parity:result,sequence,frames};
     }finally{
       for(const p of programs)gl.deleteProgram(p);
       for(const s of shaders)gl.deleteShader(s);
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     }
   },{delivered,restored});
-  for(const frame of evidence){
+  for(const frame of evidence.parity){
     expect(frame.different,JSON.stringify(frame)).toBe(0);
     expect(frame.max-frame.min).toBeGreaterThan(8);
     if(frame.event){expect(frame.eventPixels).toBeGreaterThan(0);expect(frame.outsidePixels).toBe(0);}
     if(frame.time===10){expect(frame.lookSkyPixels).toBeGreaterThan(0);expect(frame.lookGroundPixels).toBe(0);expect(frame.quietPixels).toBeGreaterThan(0);expect(frame.quietIncrease).toBe(0);expect(frame.quietGround).toBe(0);expect(frame.flowGround).toBe(0);expect(frame.exposureGround).toBe(0);expect(frame.exposureDecrease).toBe(0);for(const count of frame.flowTiles)expect(count).toBeGreaterThan(0);}
   }
-  await info.attach('horizon-shader-parity',{body:JSON.stringify(evidence,null,2),contentType:'application/json'});
+  for(const phase of evidence.sequence){
+    expect(phase.ground,JSON.stringify(phase)).toBe(0);
+    for(const count of phase.tiles)expect(count,JSON.stringify(phase)).toBeGreaterThan(0);
+  }
+  for(const frame of evidence.frames){
+    expect(frame.png.startsWith('data:image/png;base64,')).toBe(true);
+    const path=info.outputPath('horizon-time-'+frame.time+'s-sculpture.png');
+    writeFileSync(path,Buffer.from(frame.png.split(',')[1],'base64'));
+    await info.attach('horizon-time-'+frame.time+'s',{path,contentType:'image/png'});
+  }
+  await info.attach('horizon-shader-parity',{body:JSON.stringify(evidence.parity,null,2),contentType:'application/json'});
+  const sequencePath=info.outputPath('horizon-time-sequence.json');
+  writeFileSync(sequencePath,JSON.stringify(evidence.sequence,null,2));
+  await info.attach('horizon-time-sequence',{path:sequencePath,contentType:'application/json'});
 });
