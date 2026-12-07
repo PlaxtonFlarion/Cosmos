@@ -9,15 +9,43 @@ test('首页可阅读、无横向溢出，并能通过链接切换宇宙尺度',
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
   await expect(page).toHaveTitle('Cosmos · 尺度之外');
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/favicon.svg?v=2');
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/favicon.svg?v=3');
   const brandMarks = page.locator('.brand-mark');
   await expect(brandMarks).toHaveCount(2);
   for (const mark of await brandMarks.all()) {
-    await expect(mark).toHaveCSS('background-image', /favicon\.svg\?v=2/);
+    await expect(mark).toHaveCSS('background-image', /favicon\.svg\?v=3/);
   }
-  const favicon = await page.request.get('/favicon.svg?v=2');
+  const favicon = await page.request.get('/favicon.svg?v=3');
   expect(favicon.ok()).toBe(true);
   expect(favicon.headers()['content-type']).toContain('image/svg+xml');
+  // 标签栏通常以 16px 显示：验证有效图形占比及透明镂空。
+  const iconPixels = await page.evaluate(async () => {
+    const image = new Image();
+    image.src = document.querySelector('link[rel="icon"]').href;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 16;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(image, 0, 0, 16, 16);
+    const { data } = ctx.getImageData(0, 0, 16, 16);
+    const alpha = (x, y) => data[(y * 16 + x) * 4 + 3];
+    const xs = [], ys = [];
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        if (alpha(x, y) >= 128) { xs.push(x); ys.push(y); }
+      }
+    }
+    return {
+      width: Math.max(...xs) - Math.min(...xs) + 1,
+      height: Math.max(...ys) - Math.min(...ys) + 1,
+      center: alpha(8, 8),
+      corners: [alpha(0, 0), alpha(15, 0), alpha(0, 15), alpha(15, 15)]
+    };
+  });
+  expect(iconPixels.width).toBeGreaterThanOrEqual(12);
+  expect(iconPixels.height).toBeGreaterThanOrEqual(14);
+  expect(iconPixels.center).toBeLessThan(32);
+  expect(iconPixels.corners).toEqual([0, 0, 0, 0]);
   await expect(page.getByRole('heading', { name: 'HORIZON', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Cosmos 首页', exact: true })).toBeVisible();
   await expect(page.locator('.horizon-emblem')).toBeVisible();
