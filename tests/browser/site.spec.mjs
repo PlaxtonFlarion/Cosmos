@@ -9,6 +9,15 @@ test('首页可阅读、无横向溢出，并能通过链接切换宇宙尺度',
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
   await expect(page).toHaveTitle('Cosmos · 尺度之外');
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/favicon.svg?v=2');
+  const brandMarks = page.locator('.brand-mark');
+  await expect(brandMarks).toHaveCount(2);
+  for (const mark of await brandMarks.all()) {
+    await expect(mark).toHaveCSS('background-image', /favicon\.svg\?v=2/);
+  }
+  const favicon = await page.request.get('/favicon.svg?v=2');
+  expect(favicon.ok()).toBe(true);
+  expect(favicon.headers()['content-type']).toContain('image/svg+xml');
   await expect(page.getByRole('heading', { name: 'HORIZON', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Cosmos 首页', exact: true })).toBeVisible();
   await expect(page.locator('.horizon-emblem')).toBeVisible();
