@@ -1,0 +1,20 @@
+---
+import type {AetherEvidence} from '../engine/aether-constellation';
+interface Props {kind:string;trial:AetherEvidence}
+const {kind,trial:t}=Astro.props;
+const p='aether-'+kind+'-'+t.id;
+---
+<svg viewBox="0 0 360 252" width="100%" role="img" data-aether-visual={kind} aria-label={t.result+'；'+t.labels.map((l,i)=>l+' '+t.values[i]).join('；')}>
+ <defs>
+  <linearGradient id={p+'-field'}><stop stop-color="#142c49"/><stop offset=".5" stop-color="#0b1428"/><stop offset="1" stop-color="#302e45"/></linearGradient>
+  <linearGradient id={p+'-bridge'}><stop stop-color="#79c9e8"/><stop offset="1" stop-color="#e1c4a8"/></linearGradient>
+  <radialGradient id={p+'-core'}><stop stop-color="#d6e8f7" stop-opacity=".65"/><stop offset="1" stop-color="#5678a5" stop-opacity=".12"/></radialGradient>
+ </defs>
+ <g aria-hidden="true" pointer-events="none">
+  <rect x="12" y="12" width="336" height="200" rx="12" fill={'url(#'+p+'-field)'} stroke="#6c819d"/>
+  {[0,1,2].map(i=><g fill="none" stroke="#8faac6" opacity={.22-i*.05}><ellipse cx="65" cy="105" rx={34+i*8} ry={20+i*7}/><ellipse cx="295" cy="105" rx={34+i*8} ry={20+i*7}/></g>)}
+  <path d="M26 105H334M180 24V200" stroke="#728aa7" opacity=".25" stroke-dasharray="2 6"/>
+  <path d="M25 30H45M315 30H335M25 194H45M315 194H335" stroke="#90a9c2" opacity=".45"/>
+ </g>
+ <slot/>
+</svg>

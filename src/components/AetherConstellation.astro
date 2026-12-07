@@ -1,0 +1,33 @@
+---
+import KnowledgeChapter from './KnowledgeChapter.astro';
+import KnowledgeScene from './KnowledgeScene.astro';
+import KnowledgeSceneOption from './KnowledgeSceneOption.astro';
+import KnowledgeEvidence from './KnowledgeEvidence.astro';
+import AetherVisualFrame from './AetherVisualFrame.astro';
+import {aetherPublications} from '../content/aether-publications';
+import {aetherConstellation} from '../engine/aether-constellation';
+const titles={'hybrid-topology':'观察连接与设备就绪','node-identity':'观察身份确认边界','device-discovery':'观察本轮清单与在途发现'};
+---
+{aetherPublications.map(chapter=>{
+ const trials=aetherConstellation[chapter.id];
+ return <KnowledgeChapter chapter={chapter} world="aether">
+  <KnowledgeScene kind={chapter.id} options={trials.length} attributes={{'data-aether-lab':chapter.id}} signature="EXPERIMENT / BINARY RADIANCE" title={titles[chapter.id]} description={chapter.observation} readout={chapter.readout} notice={chapter.boundary}>
+   {trials.map((trial,i)=><KnowledgeSceneOption kind={chapter.id} value={trial.id} choice={trial.choice} selected={i===0} aligned attributes={{'data-aether-case':trial.id}}>
+    <AetherVisualFrame kind={chapter.id} trial={trial}>
+     {trial.nodes.map((label,j)=>{
+      const x=65+j*115,active=trial.states[j];
+      return <g data-aether-node={j} data-active={String(active)}>
+       {j>0&&<path d={`M${x-89} 105H${x-26}`} stroke={active&&trial.states[j-1]?'#b3d2e5':'#718399'} stroke-width="1.5" stroke-dasharray="4 5"/>}
+       <circle cx={x} cy="105" r="25" fill={active?'#314e6c':'#18263b'} stroke={active?'#c2dceb':'#718399'}/>
+       <circle cx={x} cy="105" r="18" fill="none" stroke={active?'#9abdd5':'#718399'} stroke-width=".7"/>
+       <text x={x} y="58" text-anchor="middle" font-size="14" fill="#d3e2f0">{label}</text>
+       <text x={x} y="155" text-anchor="middle" font-size="14" fill="#d3e2f0">{trial.values[j]}</text>
+      </g>;
+     })}
+     <text x="180" y="239" text-anchor="middle" font-size="14" fill="#d3e2f0" data-reading-label>独立条件 · 非实时设备</text>
+    </AetherVisualFrame>
+    <KnowledgeEvidence aligned outcome={trial.result} explanation={trial.note} attributes={{'data-aether-result':''}} labels={trial.labels} values={trial.values} markers="data-aether-value"/>
+   </KnowledgeSceneOption>)}
+  </KnowledgeScene>
+ </KnowledgeChapter>;
+})}

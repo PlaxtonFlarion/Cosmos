@@ -1,3 +1,4 @@
+import {aetherPublications} from './aether-publications.ts';
 import type { ProductSlug } from './microcosm-schema.ts';
 
 /** 独立章节实际存在才登记。与旧导读、长期规划及运行时模型分离。 */
@@ -75,8 +76,8 @@ export const fabricGatewayPublications=[
   {id:'request-admission',signature:'ADMISSION MEMBRANE',question:'鉴权通过是否意味着请求一定能够进入计算服务？',insight:'Fabric 鉴权与请求限流分别判断。限流中间件依据令牌桶返回值决定放行；不足时比较单次等待与允许等待，选择等待或 429 拒绝。请求准入与模型执行是不同事实。',observation:'比较鉴权不通过、令牌可用、允许等待及等待超限，核对独立门禁和当前准入结果。',readout:'等待表示尚未准入，不承诺后续成功；通过门禁也不是计算完成。',boundary:'使用抽象鉴权结论与合成限流参数，不展示凭据、真实策略、访问方式或绕过方法；逻辑合取不代表实际中间件执行顺序。'},
 ] as const;
 export const fabricPublications=[...fabricGatewayPublications,...fabricGeometryPublications,...fabricCognitionPublications,...fabricIntelligencePublications,...fabricVisionPublications,...fabricIsolationPublications,...fabricComputePublications] as const;
-export type PublishedChapter=typeof appserverPublications[number]|typeof fabricPublications[number];
-export function publishedChapters(world:ProductSlug):readonly PublishedChapter[]{return world==='appserver'?appserverPublications:world==='fabric'?fabricPublications:[];}
+export type PublishedChapter=typeof appserverPublications[number]|typeof fabricPublications[number]|typeof aetherPublications[number];
+export function publishedChapters(world:ProductSlug):readonly PublishedChapter[]{return world==='appserver'?appserverPublications:world==='fabric'?fabricPublications:world==='aether'?aetherPublications:[];}
 const domains={
   'system-boundaries':'genesis','domain-model':'genesis','intent-identity':'genesis',
   'durable-turn':'lifecycle','state-machine':'lifecycle','terminal-gate':'lifecycle',
@@ -88,13 +89,14 @@ const domains={
   failover:'eternity',reconciliation:'eternity',observability:'eternity',
 } as const satisfies Record<typeof appserverPublications[number]['id'],string>;
 const fabricDomains={'service-topology':'gateway','request-contract':'gateway','request-admission':'gateway','vector-representation':'geometry','high-dimensions':'geometry',similarity:'geometry',embedding:'cognition',retrieval:'cognition',rerank:'cognition',inference:'intelligence','batch-throughput':'intelligence','compute-resources':'intelligence',detection:'vision',classification:'vision','sequence-analysis':'vision',sandbox:'isolation',workspace:'isolation','workspace-materialization':'isolation','dependency-boundary':'isolation','execution-security':'isolation','compute-run':'compute','sync-async-run':'compute',quota:'compute','result-retention':'compute','compute-recovery':'compute'} as const satisfies Record<typeof fabricPublications[number]['id'],string>;
-const domainRegistry={appserver:domains,fabric:fabricDomains} as const;
+const aetherDomains={'hybrid-topology':'constellation','node-identity':'constellation','device-discovery':'constellation'} as const satisfies Record<typeof aetherPublications[number]['id'],string>;
+const domainRegistry={appserver:domains,fabric:fabricDomains,aether:aetherDomains} as const;
 export function publishedDomain(world:ProductSlug,id:string){
-  const map:Readonly<Record<string,string>>|undefined=world==='appserver'||world==='fabric'?domainRegistry[world]:undefined;
+  const map:Readonly<Record<string,string>>|undefined=world==='appserver'||world==='fabric'||world==='aether'?domainRegistry[world]:undefined;
   return map&&Object.hasOwn(map,id)?map[id]:undefined;
 }
 export function publishedDomainRoutes(){
-  return (['appserver','fabric'] as const).flatMap(world=>[...new Set(Object.values(domainRegistry[world]))].map(domain=>({world,domain,href:'/microcosm/'+world+'/knowledge/'+domain+'/'})));
+  return (['appserver','fabric','aether'] as const).flatMap(world=>[...new Set(Object.values(domainRegistry[world]))].map(domain=>({world,domain,href:'/microcosm/'+world+'/knowledge/'+domain+'/'})));
 }
 export function publishedChapterHref(world:ProductSlug,id:string){
   const domain=publishedDomain(world,id);

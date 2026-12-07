@@ -1,4 +1,5 @@
 ---
+import AetherConstellation from '../../../../components/AetherConstellation.astro';
 import Base from '../../../../layouts/Base.astro';
 import FabricGeometry from '../../../../components/FabricGeometry.astro';
 import FabricCognition from '../../../../components/FabricCognition.astro';
@@ -36,6 +37,7 @@ const chapters=publishedChapters(world).filter(c=>publishedDomain(world,c.id)===
         {chapters.map(c=><a href={publishedChapterHref(world,c.id)}>{getPlanChapter([world,c.id]).title}</a>)}
       </nav>
       {world==='appserver'&&<><GenesisOrder domain={domain}/><AuthorityDynamics domain={domain}/><PersistenceCausality domain={domain}/><ContinuumEternity domain={domain}/></>}
+      {world==='aether'&&domain==='constellation'&&<AetherConstellation/>}
       {world==='fabric'&&domain==='gateway'&&<FabricGateway/>}
       {world==='fabric'&&domain==='geometry'&&<FabricGeometry/>}
       {world==='fabric'&&domain==='cognition'&&<FabricCognition/>}

@@ -51,18 +51,18 @@ test.describe('知识星图原生导航',()=>{
     }
   });
   test('待建主题保留真实导读入口，不生成空页面',async({page})=>{
-    // 选用尚无独立章节且无导读的 Aether 混合云拓扑，明确检查当前规划契约。
+    // 选用尚无独立章节且无导读的 Aether Android 接入，明确检查当前规划契约。
     await page.goto('/microcosm/aether/#knowledge-plan');
-    const group=page.locator('[data-knowledge-domain="constellation"]');
+    const group=page.locator('[data-knowledge-domain="connection"]');
     await group.locator('summary').click();
-    const pending=group.locator('[data-planned-chapter="hybrid-topology"]');
-    expect(publishedChapterHref('aether','hybrid-topology')).toBeUndefined();
-    expect(plannedSeedHref(['aether','hybrid-topology'])).toBeUndefined();
+    const pending=group.locator('[data-planned-chapter="android"]');
+    expect(publishedChapterHref('aether','android')).toBeUndefined();
+    expect(plannedSeedHref(['aether','android'])).toBeUndefined();
     await expect(pending).toContainText('待建设');
     await expect(pending.locator('a')).toHaveCount(0);
-    const seed=group.locator('[data-planned-chapter="node-identity"]');
-    await expect(seed.locator('[data-plan-seed]')).toHaveAttribute('href',plannedSeedHref(['aether','node-identity']));
-    const response=await page.request.get('/microcosm/aether/knowledge/constellation/');
+    const seed=group.locator('[data-planned-chapter="connection-lifecycle"]');
+    await expect(seed.locator('[data-plan-seed]')).toHaveAttribute('href',plannedSeedHref(['aether','connection-lifecycle']));
+    const response=await page.request.get('/microcosm/aether/knowledge/connection/');
     expect(response.status()).toBe(404);
   });
 });

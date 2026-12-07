@@ -3,6 +3,7 @@ import {writeFile} from 'node:fs/promises';
 import {getPlanChapter} from '../../src/content/knowledge-plan.ts';
 import {knowledgeNavigation,knowledgeConnections} from '../../src/content/knowledge-navigation.ts';
 import {publishedChapters} from '../../src/content/knowledge-publications.ts';
+import {aetherCases} from '../../src/engine/aether-constellation.ts';
 import {fabricCases} from '../../src/engine/fabric-experiments.ts';
 import {genesisScenes} from '../../src/engine/genesis-order.ts';
 import {authorityTrials} from '../../src/engine/authority-trials.ts';
@@ -15,7 +16,7 @@ function expectedEvidence(world,kind,id){
     const c=genesisScenes[kind][Number(id)],s=c.state,queue=s.queue.join(' → ')||'空',gate=s.gate??'空闲';
     return {outcome:c.outcome,explanation:c.explanation,labels:['持久轮次','执行门','待执行队列'],values:[String(s.turns.length),gate,queue],accessible:c.title+'；'+c.outcome+'；执行门 '+gate+'；队列 '+(s.queue.join('、')||'空')+'；观察 '+(s.connected?'连接':'断开')};
   }
-  const cases=world==='fabric'?fabricCases(kind):authorityTrials[kind]??persistenceTrials[kind]??eternityTrials[kind];
+  const cases=world==='fabric'?fabricCases(kind):world==='aether'?aetherCases(kind):authorityTrials[kind]??persistenceTrials[kind]??eternityTrials[kind];
   if(!cases)throw new Error('未注册实验：'+world+'/'+kind);
   const c=cases.find(t=>t.id===id);
   if(!c)throw new Error('未注册实验条件：'+world+'/'+kind+'/'+id);
@@ -23,7 +24,7 @@ function expectedEvidence(world,kind,id){
 }
 
 // 窄屏与桌面：真实单选切换，记录各切面相对于同章实验容器的稳定坐标。
-for(const world of ['appserver','fabric'])for(const width of [320,390,1440])test((world==='fabric'?'Fabric ':'')+'教程响应式阅读与原生条件切换 '+width,async({page},testInfo)=>{
+for(const world of ['appserver','fabric','aether'])for(const width of [320,390,1440])test((world==='fabric'?'Fabric ':world==='aether'?'Aether ':'')+'教程响应式阅读与原生条件切换 '+width,async({page},testInfo)=>{
   await page.setViewportSize({width,height:844});
   // 桌面检查真实动效，窄屏保留减少动效验收；隐藏切面在两种模式下均不得播放。
   const reducedMotion=width===1440?'no-preference':'reduce';

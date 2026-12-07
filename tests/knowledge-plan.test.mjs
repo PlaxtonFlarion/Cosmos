@@ -56,7 +56,7 @@ test('独立发布优先于联合导读，规划节点与发布章节一一对�
     assert.ok(c.insight&&c.boundary&&c.question);
   }
   assert.equal(planSummary('appserver').published,24);
-  assert.equal(planSummary('aether').published,0);
+  assert.equal(planSummary('aether').published,3);
   assert.equal(plannedChapterHref(['appserver','effect-ledger']),'/microcosm/appserver/knowledge/causality/#chapter-effect-ledger');
   assert.equal(plannedChapterHref(['appserver','lease']),'/microcosm/appserver/knowledge/authority/#chapter-lease');
   assert.equal(plannedChapterHref(['appserver','observability']),'/microcosm/appserver/knowledge/eternity/#chapter-observability');

@@ -83,8 +83,13 @@ const fabricConnections={
   'result-retention':[['quota','回看','从执行时限到记录 TTL'],['compute-recovery','延伸','留存记录与可恢复事实']],
   'compute-recovery':[['compute-run','回看','记录缺失不证明从未执行'],['result-retention','回看','结果与产物证据边界']],
 } as const satisfies Record<typeof fabricPublications[number]['id'],readonly [readonly [typeof fabricPublications[number]['id'],'回看'|'延伸',string],readonly [typeof fabricPublications[number]['id'],'回看'|'延伸',string]]>;
+const aetherConnections={
+ 'hybrid-topology':[['node-identity','延伸','从连接拓扑到稳定节点身份'],['device-discovery','延伸','从节点连接到有效设备清单']],
+ 'node-identity':[['hybrid-topology','回看','身份绑定所属中心'],['device-discovery','延伸','稳定驱动身份与发现轮次']],
+ 'device-discovery':[['hybrid-topology','回看','清单不等于控制就绪'],['node-identity','回看','设备发现依赖稳定身份边界']],
+} as const;
 export function knowledgeConnections(world:ProductSlug,id:string){
-  const map:Readonly<Record<string,readonly (readonly [string,'回看'|'延伸',string])[]>>|undefined=world==='appserver'?appserverConnections:world==='fabric'?fabricConnections:undefined;
+  const map:Readonly<Record<string,readonly (readonly [string,'回看'|'延伸',string])[]>>|undefined=world==='appserver'?appserverConnections:world==='fabric'?fabricConnections:world==='aether'?aetherConnections:undefined;
   if(!map||!Object.hasOwn(map,id))return [];
   const chapters=knowledgeNavigation(world).flatMap(domain=>domain.chapters);
   return map[id].map(([target,direction,reason])=>{
