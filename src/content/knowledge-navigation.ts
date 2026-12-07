@@ -104,7 +104,10 @@ const aetherConnections={
  'ai-mcp':[['remote-control','回看','业务处理器仍需设备控制权'],['execution-evidence','延伸','工具响应与持久证据分离']],
  timeline:[['streaming','回看','媒体与事件观察各自具有边界'],['execution-evidence','延伸','观察摘要与证据投影']],
  'execution-evidence':[['automation-jobs','回看','有序步骤是投影前提'],['pending-recovery','延伸','缺失事实与未知效果']],
- 'pending-recovery':[['device-lease','回看','旧代次隔离不等于当前授权'],['execution-evidence','回看','历史回执只说明已确认事实']],
+ 'pending-recovery':[['device-lease','回看','旧代次隔离不等于当前授权'],['migration-rollback','延伸','未知效果与未决部署的边界']],
+ 'account-permissions':[['ai-mcp','回看','工具调用必须确认主体'],['device-lease','回看','角色与租约归属分离']],
+ 'node-upgrades':[['parallel-scheduling','回看','排空与设备分配互斥'],['migration-rollback','延伸','程序切换与版本恢复']],
+ 'migration-rollback':[['node-upgrades','回看','不同层级的版本切换'],['pending-recovery','回看','未知结果禁止盲目重放']],
 } as const;
 export function knowledgeConnections(world:ProductSlug,id:string){
   const map:Readonly<Record<string,readonly (readonly [string,'回看'|'延伸',string])[]>>|undefined=world==='appserver'?appserverConnections:world==='fabric'?fabricConnections:world==='aether'?aetherConnections:undefined;

@@ -9,7 +9,7 @@ import {aetherExperiments} from '../engine/aether-experiments';
 import {publishedDomain} from '../content/knowledge-publications';
 interface Props {domain:string}
 const {domain}=Astro.props;
-const titles={'hybrid-topology':'观察连接与设备就绪','node-identity':'观察身份确认边界','device-discovery':'观察本轮清单与在途发现',android:'观察 Android 控制候选',ios:'观察 iOS 快照与控制候选','connection-lifecycle':'观察连接代次与回执',encoding:'观察关键帧与解码门禁',streaming:'观察媒体通路选择',congestion:'观察有限队列与画质滞回','remote-control':'观察动作串行门与再校验','ui-automation':'观察会话失败锁','device-lease':'观察授权与续租期限','device-pool':'观察候选设备过滤','parallel-scheduling':'观察容量与任务领取',requeue:'观察排队与中断状态','app-installation':'观察安装回执与版本证据','automation-jobs':'观察持久步骤投影','ai-mcp':'观察工具注册与业务准入',timeline:'观察时间线与摘要边界','execution-evidence':'观察文本与产物引用','pending-recovery':'观察未知效果与历史隔离'};
+const titles={'hybrid-topology':'观察连接与设备就绪','node-identity':'观察身份确认边界','device-discovery':'观察本轮清单与在途发现',android:'观察 Android 控制候选',ios:'观察 iOS 快照与控制候选','connection-lifecycle':'观察连接代次与回执',encoding:'观察关键帧与解码门禁',streaming:'观察媒体通路选择',congestion:'观察有限队列与画质滞回','remote-control':'观察动作串行门与再校验','ui-automation':'观察会话失败锁','device-lease':'观察授权与续租期限','device-pool':'观察候选设备过滤','parallel-scheduling':'观察容量与任务领取',requeue:'观察排队与中断状态','app-installation':'观察安装回执与版本证据','automation-jobs':'观察持久步骤投影','ai-mcp':'观察工具注册与业务准入',timeline:'观察时间线与摘要边界','execution-evidence':'观察文本与产物引用','pending-recovery':'观察未知效果与历史隔离','account-permissions':'观察主体与凭证权限','node-upgrades':'观察排空与新版确认','migration-rollback':'观察部署日志与恢复证据'};
 ---
 {aetherPublications.filter(c=>publishedDomain('aether',c.id)===domain).map(chapter=>{
  const trials=aetherExperiments[chapter.id];
@@ -31,6 +31,9 @@ const titles={'hybrid-topology':'观察连接与设备就绪','node-identity':'�
      </g>}
      {domain==='evidence'&&<g aria-hidden="true" pointer-events="none" fill="none" stroke="#91b8d3" opacity=".32">
       {chapter.id==='timeline'?<><path d="M60 184H300"/>{[0,1,2,3,4,5].map(i=><circle cx={65+i*46} cy="184" r="3"/>)}</>:chapter.id==='execution-evidence'?<>{[0,1,2].map(i=><path d={`M140 ${171+i*10}H220`} stroke-dasharray="4 3"/>)}</>:<><path d="M65 178H153M207 178H295M165 169V196M195 169V196"/><path d="M153 178H207" stroke-dasharray="2 5"/></>}
+     </g>}
+     {domain==='governance'&&<g aria-hidden="true" pointer-events="none" fill="none" stroke="#91b8d3" opacity=".32">
+      {chapter.id==='account-permissions'?<><path d="M135 170L180 162L225 170V183L180 204L135 183Z"/><path d="M180 162V204M135 170L225 183"/></>:chapter.id==='node-upgrades'?<><path d="M65 180Q180 204 295 180M65 174Q180 150 295 174" stroke-dasharray="3 5"/><path d="M180 170V194"/></>:<><rect x="145" y="169" width="70" height="30" rx="4"/><rect x="151" y="175" width="58" height="18" rx="2" stroke-dasharray="3 4"/></>}
      </g>}
      {trial.nodes.map((label,j)=>{
       const x=65+j*115,active=trial.states[j];

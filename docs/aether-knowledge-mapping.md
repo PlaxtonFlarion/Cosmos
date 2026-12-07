@@ -86,3 +86,9 @@ Cosmos 中的 Aether 知识世界以连接、控制权与可核对的设备证�
 ## II.7 Evidence · 现实回响
 
 依据 Aether d2f29f7 的 evidence/journal.go、jobapi/evidence.go、runtime/evidence_projection.go、core/console_effect.go、store/console_effects.go，新增时间线、执行证据及未决恢复三章 24 个独立条件。累计 21 章、139 条件、417 项读数、42 条关联。区分最近摘要与完整事件、UTF-8 字节边界与引用格式、历史确认与当前权威、隔离凭证与未知原效果。合成逻辑时间及虚拟引用，不采集真实数据或重放操作。复用原生选择与固定画幅，无新增客户端运行时、依赖或公共 CSS。上一轮 9f51f4e 普通与安全候选单测、类型检查、构建和依赖审计通过；既有静态预算失败未解除，当前提交须独立验收。
+
+## II.8 Governance · 秩序的延续 / 基础章节范围冻结
+
+依据 Aether d2f29f7 的 core/access.go、store/upgrades.go、nodeupdate/release.go、runtime/upgrade.go、docs/node-upgrades.md、deploy/center/deploy-center.py 与 docs/migration-rollback-readiness.md 当前安全边界，新增账号权限、节点升级、迁移回滚三章 26 个独立条件。累计八域 24 章、165 条件、495 项读数、48 条世界内关联。角色与归属、候选校验与排空、新版确认与持久完成、部署日志解除与发布授权独立。教学快照不执行实际升级、迁移、回滚或授权。
+
+基础章节规模冻结：不继续扩充章节；下一阶段统一检查实验语义、视觉差异与响应式布局，然后建设既定三部连续知识影片（Awakening、Sovereignty、Rebirth），复用公共连续影片系统，按同版本测试与实际截图驱动收口。上一轮 9469472 普通与安全候选单测、类型检查、构建、依赖审计通过，既有静态预算失败未解除。本轮无新增公共 CSS、外部依赖或客户端运行时；当前提交须独立验收。冻结范围不代表最终发布资格。

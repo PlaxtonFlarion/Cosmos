@@ -51,22 +51,23 @@ test.describe('知识星图原生导航',()=>{
     }
   });
   test('待建主题保留真实导读入口，不生成空页面',async({page})=>{
-    // Aether 治理域尚无独立章节；证据域已实现并保留历史导读路径。
-    await page.goto('/microcosm/aether/#knowledge-plan');
-    const group=page.locator('[data-knowledge-domain="governance"]');
+    // Memrix 尚无独立章节；Aether 已实现并保留历史导读路径。
+    await page.goto('/microcosm/memrix/#knowledge-plan');
+    const group=page.locator('[data-knowledge-domain="observation"]');
     await group.locator('summary').click();
-    const pending=group.locator('[data-planned-chapter="account-permissions"]');
-    expect(publishedChapterHref('aether','account-permissions')).toBeUndefined();
-    expect(plannedSeedHref(['aether','account-permissions'])).toBeUndefined();
+    const pending=group.locator('[data-planned-chapter="target-process"]');
+    expect(publishedChapterHref('memrix','target-process')).toBeUndefined();
+    expect(plannedSeedHref(['memrix','target-process'])).toBeUndefined();
     await expect(pending).toContainText('待建设');
     await expect(pending.locator('a')).toHaveCount(0);
+    await page.goto('/microcosm/aether/#knowledge-plan');
     const scheduling=page.locator('[data-knowledge-domain="evidence"]');
     await scheduling.locator('summary').click();
     const seed=scheduling.locator('[data-planned-chapter="timeline"]');
     await expect(seed.locator('[data-plan-published-link]')).toHaveAttribute('href',publishedChapterHref('aether','timeline'));
     const historical=await page.request.get(plannedSeedHref(['aether','timeline']));
     expect(historical.status()).toBe(200);
-    const response=await page.request.get('/microcosm/aether/knowledge/governance/');
+    const response=await page.request.get('/microcosm/memrix/knowledge/observation/');
     expect(response.status()).toBe(404);
   });
 });
