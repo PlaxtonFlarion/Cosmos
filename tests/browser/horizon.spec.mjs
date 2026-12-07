@@ -386,6 +386,14 @@ test('Horizon 高频观察输入只消费最新样本，取消事件清除待处
     const locations=new WeakSet();
     const get=WebGL2RenderingContext.prototype.getUniformLocation;
     const set=WebGL2RenderingContext.prototype.uniform2f;
+    const draw=WebGL2RenderingContext.prototype.drawElements;
+    WebGL2RenderingContext.prototype.drawElements=function(...args){
+      if(this.canvas.id==='horizon-sky'){
+        const p=this.getParameter(this.CURRENT_PROGRAM),loc=p&&get.call(this,p,'uLook');
+        if(loc)window.horizonDrawnLook=Array.from(this.getUniform(p,loc));
+      }
+      return draw.apply(this,args);
+    };
     WebGL2RenderingContext.prototype.getUniformLocation=function(program,name){
       const loc=get.call(this,program,name);
       if(loc&&this.canvas.id==='horizon-sky'&&name==='uLook')locations.add(loc);
@@ -421,7 +429,8 @@ test('Horizon 高频观察输入只消费最新样本，取消事件清除待处
   await expect.poll(()=>page.evaluate(()=>Math.abs(window.horizonLatestLook?.[0]??1))).toBeLessThan(.08);
   expect(await page.evaluate(()=>window.horizonInputReads)).toBe(1);
   await page.emulateMedia({reducedMotion:'reduce'});
-  await expect.poll(()=>page.evaluate(()=>window.horizonLatestLook)).toEqual([0,0]);
+  await expect.poll(()=>page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
+  await expect.poll(()=>page.evaluate(()=>window.horizonDrawnLook)).toEqual([0,0]);
 });
 
 test('Horizon 挂起期间尺寸通知不分配缓冲区，恢复补画后终止不可复活',async({page})=>{
@@ -463,4 +472,44 @@ test('Horizon 挂起期间尺寸通知不分配缓冲区，恢复补画后终止
   expect(await state()).toEqual(stopped);
   await expect(canvas).toBeHidden();
   await expect(page.locator('.hero-copy')).toBeVisible();
+});
+
+test('Horizon 媒体查询先于 change 通知时，活动帧主动完成静态交接',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.addInitScript(()=>{
+    const native=window.matchMedia.bind(window);
+    window.horizonForcedReduce=false;
+    // 独立模拟查询状态先变化而通知尚未送达，避免依赖浏览器事件顺序。
+    window.matchMedia=query=>{
+      const actual=native(query);
+      if(query!=='(prefers-reduced-motion: reduce)')return actual;
+      return {
+        get matches(){return actual.matches||window.horizonForcedReduce;},
+        addEventListener:(...args)=>actual.addEventListener(...args),
+        removeEventListener:(...args)=>actual.removeEventListener(...args),
+      };
+    };
+    const draw=WebGL2RenderingContext.prototype.drawElements;
+    window.horizonHandoff=[];
+    WebGL2RenderingContext.prototype.drawElements=function(...args){
+      if(this.canvas.id==='horizon-sky'){
+        const p=this.getParameter(this.CURRENT_PROGRAM);
+        const read=name=>this.getUniform(p,this.getUniformLocation(p,name));
+        window.horizonHandoff.push({look:Array.from(read('uLook')),focus:read('uFocus'),reveal:read('uReveal'),time:read('uTime')});
+      }
+      return draw.apply(this,args);
+    };
+  });
+  await page.goto('/');
+  await expect(page.locator('#horizon-sky')).toBeVisible();
+  await page.evaluate(()=>{
+    const hero=document.querySelector('.hero'),r=hero.getBoundingClientRect();
+    hero.dispatchEvent(new PointerEvent('pointermove',{isPrimary:true,pointerType:'mouse',clientX:r.left+r.width*.9,clientY:r.top+r.height*.3}));
+  });
+  await expect.poll(()=>page.evaluate(()=>window.horizonHandoff.at(-1)?.look[0]??0)).toBeGreaterThan(.15);
+  await page.evaluate(()=>{window.horizonForcedReduce=true;});
+  await expect.poll(()=>page.evaluate(()=>{const s=window.horizonHandoff.at(-1);return s&&[...s.look,s.focus,s.reveal];})).toEqual([0,0,0,5]);
+  const count=await page.evaluate(()=>window.horizonHandoff.length);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))));
+  expect(await page.evaluate(()=>window.horizonHandoff.length)).toBe(count);
 });

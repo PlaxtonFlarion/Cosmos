@@ -91,7 +91,12 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
   }
   function tick(now:number){
     frame=0;
-    if(!canAnimate(state()))return;
+    const current=state();
+    if(!canAnimate(current)){
+      // 媒体查询可能先于 change 事件被下一帧观察到；不能只退出而遗留动态画面。
+      if(canDraw(current)&&current.reducedMotion)reconcile();
+      return;
+    }
     const dt=frameDelta(previous,now);
     elapsed+=dt;
     advanceReveal(dt);
@@ -105,7 +110,9 @@ export function mountHorizon(canvas: HTMLCanvasElement): () => void {
     uniforms.uDetail.value+=(quality.detail-uniforms.uDetail.value)*(1-Math.exp(-5*dt));
     if(qualityDirty){qualityDirty=false;resize(false);}
     draw(true);
-    if(canAnimate(state()))frame=requestAnimationFrame(tick);
+    const next=state();
+    if(canAnimate(next))frame=requestAnimationFrame(tick);
+    else if(canDraw(next)&&next.reducedMotion)reconcile();
   }
   function reconcile(){
     stop();quality.reset();timing.reset();
