@@ -14,7 +14,18 @@ uniform float uAtmosphere;
 uniform vec3 uEvent;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
-float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+vec2(13.1,7.7);a*=.5;}return v;}
+// 像素足迹越过高频尺度时，将不可分辨的噪声连续收束到中性密度。
+float fbm(vec2 p,float footprint){
+  float v=0.,a=.5;
+  for(int i=0;i<5;i++){
+    float weight=1.-smoothstep(.35,.95,footprint);
+    float n=.5;
+    if(weight>0.)n=mix(.5,noise(p),weight);
+    v+=a*n;
+    p=p*2.03+vec2(13.1,7.7);a*=.5;footprint*=2.03;
+  }
+  return v;
+}
 // 空间化渐显以局部相位错开细节，不采用全屏硬遮罩或闪烁式循环。
 float reveal(float start,float end,float delay){return smoothstep(start+delay,end+delay,uReveal);}
 // 星核按实际像素足迹过滤，降低低分辨率下的闪烁与锯齿。
@@ -24,7 +35,10 @@ float stars(vec2 p,float scale,float twinkle){
   float aa=max(.004,length(fwidth(q))*.5);
   // 闪烁相位绑定星体所属单元，而不是屏幕像素；复用已有随机值。
   float shimmer=1.-twinkle*(1.-sin(uTime*.65+h*6.2831853));
-  return (1.-smoothstep(max(0.,r-aa),r+aa,d))*min(1.,r*r/(aa*aa))*step(.76,h)*(.5+.5*h)*shimmer;
+  // 随机星位距网格边缘至少 .15；限制光核支撑，防止跨格采样时突然跳变。
+  float star=(1.-smoothstep(max(0.,r-aa),min(.15,r+aa),d))*min(1.,r*r/(aa*aa))*step(.76,h)*(.5+.5*h)*shimmer;
+  // 亚像素星野逐渐转为低亮度积分近似，不新增采样或不连续的随机细节。
+  return mix(star,.0039,smoothstep(.18,.5,aa));
 }
 // 星域信标是艺术坐标，并非真实天文位置或技术依赖关系。
 // 光路与星核共用同一位置函数，观察视差不会造成端点脱离。
@@ -228,9 +242,11 @@ void main(){
   vec2 lane=vec2(.92*q.x+.39*q.y,-.39*q.x+.92*q.y);
   // 保留两次 FBM 采样，以宽光晕、细尘带和暗隙塑造层次。
   // 低频密度改变高频采样坐标，形成内部剪切、褶皱与层间呼吸，而非整片平移。
-  float haze=fbm(lane*vec2(4.,10.)+vec2(.16*sin(uTime*.034),.04*cos(uTime*.027)));
+  // 在变形前统一估计足迹，避免对已经过滤的密度再次求高阶导数。
+  vec2 laneFoot=fwidth(lane);
+  float haze=fbm(lane*vec2(4.,10.)+vec2(.16*sin(uTime*.034),.04*cos(uTime*.027)),length(laneFoot*vec2(4.,10.)));
   vec2 fold=lane+vec2((haze-.5)*.07,.018*sin(lane.x*9.+uTime*.042));
-  float dust=fbm(fold*vec2(15.,28.)+3.);
+  float dust=fbm(fold*vec2(15.,28.)+3.,1.25*length(laneFoot*vec2(15.,28.)));
   float band=lane.y+(haze-.5)*.12+.012*sin(lane.x*12.+dust*3.);
   float envelope=exp(-lane.x*lane.x*1.5)*smoothstep(.04,.22,height);
   float broad=exp(-band*band*27.)*haze;
