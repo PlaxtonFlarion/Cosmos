@@ -51,7 +51,7 @@ test.describe('知识星图原生导航',()=>{
     }
   });
   test('待建主题保留真实导读入口，不生成空页面',async({page})=>{
-    // Aether 治理域尚无独立章节；证据域仍保留历史导读。
+    // Aether 治理域尚无独立章节；证据域已实现并保留历史导读路径。
     await page.goto('/microcosm/aether/#knowledge-plan');
     const group=page.locator('[data-knowledge-domain="governance"]');
     await group.locator('summary').click();
@@ -63,7 +63,9 @@ test.describe('知识星图原生导航',()=>{
     const scheduling=page.locator('[data-knowledge-domain="evidence"]');
     await scheduling.locator('summary').click();
     const seed=scheduling.locator('[data-planned-chapter="timeline"]');
-    await expect(seed.locator('[data-plan-seed]')).toHaveAttribute('href',plannedSeedHref(['aether','timeline']));
+    await expect(seed.locator('[data-plan-published-link]')).toHaveAttribute('href',publishedChapterHref('aether','timeline'));
+    const historical=await page.request.get(plannedSeedHref(['aether','timeline']));
+    expect(historical.status()).toBe(200);
     const response=await page.request.get('/microcosm/aether/knowledge/governance/');
     expect(response.status()).toBe(404);
   });

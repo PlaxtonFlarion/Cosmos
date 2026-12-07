@@ -82,3 +82,7 @@ Cosmos 中的 Aether 知识世界以连接、控制权与可核对的设备证�
 ## II.6 Execution · 意图与执行
 
 依据 Aether d2f29f7 的 core/install.go、runtime/install.go、jobapi/plan.go、jobapi/progress.go、tools/registry.go、server/mcp.go、server/chat.go，新增安装、自动化任务与 AI/MCP 三章 21 个独立条件。累计 18 章、115 条件、345 项读数、36 条关联。安装成功终态与字段核验、持久步骤投影与外部未知效果、工具入口与业务处理器独立；教学模型不运行真实安装、任务或工具。复用原生选择与固定图面，无新增客户端运行时、依赖或公共 CSS。上轮 54414cc 安全候选单测、类型检查及构建通过，静态预算检查失败；普通完整 CI 未确认。当前版本须独立验收。
+
+## II.7 Evidence · 现实回响
+
+依据 Aether d2f29f7 的 evidence/journal.go、jobapi/evidence.go、runtime/evidence_projection.go、core/console_effect.go、store/console_effects.go，新增时间线、执行证据及未决恢复三章 24 个独立条件。累计 21 章、139 条件、417 项读数、42 条关联。区分最近摘要与完整事件、UTF-8 字节边界与引用格式、历史确认与当前权威、隔离凭证与未知原效果。合成逻辑时间及虚拟引用，不采集真实数据或重放操作。复用原生选择与固定画幅，无新增客户端运行时、依赖或公共 CSS。上一轮 9f51f4e 普通与安全候选单测、类型检查、构建和依赖审计通过；既有静态预算失败未解除，当前提交须独立验收。
