@@ -8,7 +8,7 @@ import {publishedChapterHref} from '../../src/content/knowledge-publications.ts'
 for(const width of [390,1440])test('知识影片跨引擎播放与静态证据：'+width,async({page},testInfo)=>{
   await page.setViewportSize({width,height:width===390?844:900});
   await page.emulateMedia({reducedMotion:'no-preference'});
-  const errors=[],evidence=[],layoutEvidence=[],boundaryEvidence=[];
+  const errors=[],evidence=[],layoutEvidence=[],boundaryEvidence=[],interactionEvidence=[];
   page.on('pageerror',error=>errors.push(error.message));
   for(const [kind,frames] of Object.entries(knowledgeChronologies)){
     await page.goto(publishedChapterHref('appserver',kind));
@@ -81,6 +81,20 @@ for(const width of [390,1440])test('知识影片跨引擎播放与静态证据�
       await root.locator('[data-phase-seek="'+index+'"]').click();
       await observe(index,'cinematic-'+kind+'-'+index+'.png');
     }
+    const clear=root.locator('[data-spatial-clear]'),node=root.locator('[data-spatial-node]').first();
+    await expect(clear).toBeHidden();
+    await expect(node).toHaveAttribute('aria-controls','spatial-panel');
+    await node.focus();await page.keyboard.press('Enter');
+    await expect(node).toHaveAttribute('aria-pressed','true');
+    await expect(clear).toBeVisible();
+    const phaseBefore=await slider.inputValue();
+    await clear.focus();await page.keyboard.press('Enter');
+    await expect(clear).toBeHidden();
+    await expect(node).toBeFocused();
+    await expect(node).toHaveAttribute('aria-pressed','false');
+    await expect(slider).toHaveValue(phaseBefore);
+    await expect(facts).toHaveText(frames[Number(phaseBefore)].facts);
+    interactionEvidence.push({kind,phase:phaseBefore,clearHidden:true,focusRestored:true,historyPreserved:true});
     if(testInfo.project.name==='Chromium')await root.screenshot({path:testInfo.outputPath('cinematic-'+kind+'-interface.png'),animations:'disabled'});
     await page.emulateMedia({reducedMotion:'no-preference'});
     // 媒体变更异步送达；滑块完成步长切换后才能写入小数相位。
@@ -123,6 +137,7 @@ for(const width of [390,1440])test('知识影片跨引擎播放与静态证据�
   }
   await writeFile(testInfo.outputPath('cinematic-layout.json'),JSON.stringify({width,browser:testInfo.project.name,frames:layoutEvidence},null,2));
   await writeFile(testInfo.outputPath('cinematic-boundaries.json'),JSON.stringify({width,browser:testInfo.project.name,films:boundaryEvidence},null,2));
+  await writeFile(testInfo.outputPath('cinematic-interaction.json'),JSON.stringify({width,browser:testInfo.project.name,films:interactionEvidence},null,2));
   expect(errors).toEqual([]);
   if(testInfo.project.name==='Chromium')expect(evidence.length).toBe(Object.values(knowledgeChronologies).reduce((n,frames)=>n+2*frames.length-1,0));
 });

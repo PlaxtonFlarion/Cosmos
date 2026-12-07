@@ -12,6 +12,8 @@ for(const width of [360,1440])test('空间选择独立于事实，当前证据�
     const panel=root.locator('[data-spatial-feedback]');
     const nodes=spatialNodes(frames[0],chronologyFocus(frames[0],chronologyChange(undefined,frames[0])));
     const controls=root.locator('[data-spatial-node]');
+    const clear=root.locator('[data-spatial-clear]');
+    await expect(clear).toBeHidden();
     await expect(controls).toHaveCount(nodes.length);
     for(const node of nodes){
       const button=root.getByRole('button',{name:node.label,exact:true});
@@ -40,7 +42,9 @@ for(const width of [360,1440])test('空间选择独立于事实，当前证据�
       await root.locator('[data-phase-seek="0"]').click();
       await button.focus();await page.keyboard.press('Enter');
       await expect(button).toHaveAttribute('aria-pressed','true');
-      await root.getByRole('button',{name:'清除观察选择'}).click();
+      await clear.focus();await page.keyboard.press('Enter');
+      await expect(clear).toBeHidden();
+      await expect(button).toBeFocused();
       await expect(button).toHaveAttribute('aria-pressed','false');
     }
   }

@@ -4,7 +4,7 @@ import {directorDuration,directorPhase,directorElapsed} from './knowledge-direct
 /** 用户主动播放才申请帧；历史、摄影与光学继续使用同一 draw 入口。 */
 export function mountKnowledgeRuntime(){
 const $=id=>document.getElementById(id),root=$('phase-root'),i=$('phase-input'),m=$('phase-marker'),host=$('phase-frames'),f=host.children,p=$('spatial-panel'),s=$('spatial-nodes'),v=$('spatial-feedback'),a=$('spatial-summary'),g=$('spatial-navigation'),r=matchMedia('(prefers-reduced-motion: reduce)');
-const camera=JSON.parse(host.dataset.camera),data=Array.from(f,e=>JSON.parse(e.dataset.spatialEvidence)),links=g.querySelectorAll('button');let b,last,frame=f[0];
+const camera=JSON.parse(host.dataset.camera),data=Array.from(f,e=>JSON.parse(e.dataset.spatialEvidence)),links=g.querySelectorAll('[data-spatial-seek]');let b,last,frame=f[0];
 function draw(){
   const n=Math.floor(i.value),t=i.value/i.max;m.setAttribute('cx',24+312*t);m.setAttribute('cy',56+m.dataset.bend*t*(1-t));
   const u=i.value-n,w=u*u*(3-2*u),[x,y,k,l]=camera[n].map((v,j)=>v+((camera[n+1]||camera[n])[j]-v)*w);

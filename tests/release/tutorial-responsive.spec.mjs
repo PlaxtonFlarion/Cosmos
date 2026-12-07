@@ -24,7 +24,7 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
   // 桌面检查真实动效，窄屏保留减少动效验收；隐藏切面在两种模式下均不得播放。
   const reducedMotion=width===1440?'no-preference':'reduce';
   await page.emulateMedia({reducedMotion});
-  const evidence=[],editorialEvidence=[];
+  const evidence=[],editorialEvidence=[],interactionEvidence=[];
   for(const domain of knowledgeNavigation('appserver')){
     await page.goto(domain.href);
     for(const chapter of domain.chapters){
@@ -52,6 +52,12 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
       await expect(scene.locator('[data-evidence-guide]')).toHaveText('读数规则：'+publication.readout);
       await expect(scene.locator('[data-evidence-guide]')).toBeVisible();
       const radios=scene.getByRole('radio');
+      await expect(scene.locator('fieldset')).toHaveAttribute('aria-describedby','guide-'+chapter.id);
+      for(const radio of await radios.all()){
+        const value=await radio.getAttribute('value'),id='evidence-'+chapter.id+'-'+value;
+        await expect(radio).toHaveAttribute('aria-controls',id);
+        await expect(scene.locator('[id="'+id+'"]')).toHaveCount(1);
+      }
       const trail=article.locator('[data-chapter-trail]');
       const links=trail.getByRole('link');
       const connections=article.locator('[data-chapter-connections]');
@@ -157,8 +163,29 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
         expect.soft(record.previousHalf&&record.nextHalf,label+' 上下章固定左右').toBe(true);
         evidence.push(record);
       }
+      // 真实键盘切换，不依赖脚本修改 checked；向前、反向、首尾回绕后恢复初态。
+      const first=radios.first(),last=radios.last(),second=radios.nth(1);
+      await first.focus();
+      await expect(first).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await expect(second).toBeChecked();
+      await expect(second).toBeFocused();
+      await page.keyboard.press('ArrowLeft');
+      await expect(first).toBeChecked();
+      await page.keyboard.press('ArrowLeft');
+      await expect(last).toBeChecked();
+      await expect(last).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await expect(first).toBeChecked();
+      await expect(first).toBeFocused();
+      const selectedId=await first.getAttribute('aria-controls');
+      await expect(scene.locator('[data-scene-case]:visible')).toHaveAttribute('id',selectedId);
+      // role 查询默认排除隐藏内容；所有条件有图形，但仅当前条件进入可访问树。
+      await expect(scene.getByRole('img')).toHaveCount(1);
+      await expect(scene.getByRole('img',{includeHidden:true})).toHaveCount(await radios.count());
+      interactionEvidence.push({chapter:chapter.id,conditions:await radios.count(),keyboardWrap:true,focused:true,accessibleImages:1,selectedId});
       for(const link of await links.all())await expect(link).toBeVisible();
     }
   }
-  await writeFile(testInfo.outputPath('tutorial-responsive.json'),JSON.stringify({width,browser:testInfo.project.name,reducedMotion,chapters:editorialEvidence,scenes:evidence},null,2));
+  await writeFile(testInfo.outputPath('tutorial-responsive.json'),JSON.stringify({width,browser:testInfo.project.name,reducedMotion,chapters:editorialEvidence,interactions:interactionEvidence,scenes:evidence},null,2));
 });
