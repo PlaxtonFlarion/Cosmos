@@ -55,6 +55,10 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
       const stationarySource=delivered.replace('float flowTime=uTime;','float flowTime=0.;');
       if(stationarySource===delivered)throw Error('缺少星野时间迁移对照入口');
       const stationary=link(vertex,compile(gl.FRAGMENT_SHADER,stationarySource));
+      // 仅关闭短曝光延展，保持星位、光学时间、画质及观察输入一致。
+      const sharpSource=delivered.replace(/float shutter=[^;]+;/,'float shutter=0.;');
+      if(sharpSource===delivered)throw Error('缺少短曝光对照入口');
+      const sharp=link(vertex,compile(gl.FRAGMENT_SHADER,sharpSource));
       // 保留桌面、手机两种比例，采样使用较小绘制缓冲区，避免软件 WebGL 压垮 CI。
       const wide=innerWidth>innerHeight;
       const [w,h]=wide?[240,150]:[120,260];
@@ -96,6 +100,18 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
         let eventPixels=0,outsidePixels=0,lookSkyPixels=0,lookGroundPixels=0;
         let quietPixels=0,quietIncrease=0,quietGround=0;
         let flowTiles=[0,0,0,0,0,0],flowGround=0;
+        let exposurePixels=0,exposureGround=0,exposureDecrease=0;
+        if(s.time===10){
+          const crisp=draw(sharp,s);
+          for(let i=0;i<left.length;i+=4){
+            const delta=[0,1,2].map(k=>left[i+k]-crisp[i+k]);
+            if(delta.every(v=>v===0))continue;
+            const y=(Math.floor(i/4/w)+.5)/h;
+            if(y<=.04)exposureGround++;
+            if(y>=.4&&delta.some(v=>v>0))exposurePixels++;
+            if(delta.some(v=>v< -1))exposureDecrease++;
+          }
+        }
         if(s.time===10){
           const still=draw(stationary,s);
           for(let i=0;i<left.length;i+=4){
@@ -135,7 +151,7 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
             if((Math.floor(i/4/w)+.5)/h<=.78)outsidePixels++;
           }
         }
-        return {time:s.time,pixels:w*h,different,min,max,eventPixels,outsidePixels,lookSkyPixels,lookGroundPixels,quietPixels,quietIncrease,quietGround,flowTiles,flowGround,event:Boolean(s.event)};
+        return {time:s.time,pixels:w*h,different,min,max,eventPixels,outsidePixels,lookSkyPixels,lookGroundPixels,quietPixels,quietIncrease,quietGround,flowTiles,flowGround,exposurePixels,exposureGround,exposureDecrease,event:Boolean(s.event)};
       });
       gl.deleteVertexArray(vao);
       return result;
@@ -149,7 +165,7 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
     expect(frame.different,JSON.stringify(frame)).toBe(0);
     expect(frame.max-frame.min).toBeGreaterThan(8);
     if(frame.event){expect(frame.eventPixels).toBeGreaterThan(0);expect(frame.outsidePixels).toBe(0);}
-    if(frame.time===10){expect(frame.lookSkyPixels).toBeGreaterThan(0);expect(frame.lookGroundPixels).toBe(0);expect(frame.quietPixels).toBeGreaterThan(0);expect(frame.quietIncrease).toBe(0);expect(frame.quietGround).toBe(0);expect(frame.flowGround).toBe(0);for(const count of frame.flowTiles)expect(count).toBeGreaterThan(0);}
+    if(frame.time===10){expect(frame.lookSkyPixels).toBeGreaterThan(0);expect(frame.lookGroundPixels).toBe(0);expect(frame.quietPixels).toBeGreaterThan(0);expect(frame.quietIncrease).toBe(0);expect(frame.quietGround).toBe(0);expect(frame.flowGround).toBe(0);expect(frame.exposureGround).toBe(0);expect(frame.exposureDecrease).toBe(0);for(const count of frame.flowTiles)expect(count).toBeGreaterThan(0);}
   }
   await info.attach('horizon-shader-parity',{body:JSON.stringify(evidence,null,2),contentType:'application/json'});
 });

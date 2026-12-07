@@ -105,3 +105,29 @@ test('天穹流年星体的低频明暗错峰、有界且保持网格身份',()=
   // 粗足迹仍向原积分光量收束，不把星体明暗变化放大成整片背景闪烁。
   for(const v of [.38,.62,1])assert.equal(v*(1-smooth(.18,.5,.5))+.0039*smooth(.18,.5,.5),.0039);
 });
+
+test('短曝光延展仅在迁移反方向产生微光，保持星核、网格边界和粗足迹',()=>{
+  for(const [scale,speed,slope] of [[154,.0032,.22],[78,.005,.28],[39,.0076,.34]]){
+    const norm=Math.hypot(1,slope),dx=1/norm,dy=slope/norm;
+    for(const aa of [.004,.015,.04,.08,.12,.18,.25,.32,.5]){
+      const shutter=Math.min(.045,scale*speed*.12)*(1-smooth(.12,.32,aa));
+      assert.ok(shutter>=0&&shutter<=.045);
+      if(aa>=.32)assert.equal(shutter,0);
+      for(const h of [.76,.88,1]){
+        const r=.035+.045*h,inner=Math.max(0,r-aa),outer=Math.min(.15,r+aa);
+        for(let i=0;i<=300;i++){
+          const x=(i-150)/1000;
+          for(const across of [0,.03,.08,.15]){
+            const ox=x*dx-across*dy,oy=x*dy+across*dx,d=Math.hypot(ox,oy);
+            const core=1-smooth(inner,outer,d);
+            const lag=Math.max(0,Math.min(shutter,-(ox*dx+oy*dy)));
+            const trail=1-smooth(inner,outer,Math.hypot(ox+dx*lag,oy+dy*lag));
+            const exposure=core+.24*Math.max(0,trail-core)*(1-smooth(.105,.15,d));
+            assert.ok(exposure>=core-1e-12&&exposure<=1+1e-12);
+            if(x>=0||shutter===0||d>=.15)assert.ok(Math.abs(exposure-core)<1e-12);
+          }
+        }
+      }
+    }
+  }
+});

@@ -39,7 +39,8 @@ float stars(vec2 p,float scale,float twinkle,float speed,float slope){
   vec2 travel=mod(journey*scale*speed*vec2(1.,slope),2048.);
   vec2 q=p*scale-travel,cell=mod(floor(q),2048.);
   vec2 pos=.15+.7*vec2(hash(cell+1.),hash(cell+17.));
-  float d=length(fract(q)-pos),h=hash(cell+31.),r=.035+.045*h;
+  vec2 offset=fract(q)-pos;
+  float d=length(offset),h=hash(cell+31.),r=.035+.045*h;
   float aa=max(.004,length(fwidth(q))*.5);
   // 闪烁相位绑定星体所属单元，而不是屏幕像素；复用已有随机值。
   float shimmer=1.-twinkle*(1.-sin(uTime*.65+h*6.2831853));
@@ -47,7 +48,15 @@ float stars(vec2 p,float scale,float twinkle,float speed,float slope){
   float amplitude=mix(.16,.62,smoothstep(.72,.86,pos.y));
   float life=1.-amplitude*(.5+.5*cos(uTime*(.055+.045*pos.x)+pos.y*6.2831853));
   // 随机星位距网格边缘至少 .15；限制光核支撑，防止跨格采样时突然跳变。
-  float star=(1.-smoothstep(max(0.,r-aa),min(.15,r+aa),d))*min(1.,r*r/(aa*aa))*step(.76,h)*(.5+.5*h)*shimmer*life;
+  float inner=max(0.,r-aa),outer=min(.15,r+aa);
+  float core=1.-smoothstep(inner,outer,d);
+  // 解析式短曝光：在迁移反方向延展微光，保留原星核，不缓存历史帧。
+  float shutter=min(.045,scale*speed*.12)*smoothstep(0.,.8,flowTime)*(1.-smoothstep(.12,.32,aa));
+  vec2 direction=normalize(vec2(1.,slope));
+  float lag=clamp(-dot(offset,direction),0.,shutter);
+  float trail=1.-smoothstep(inner,outer,length(offset+direction*lag));
+  float exposure=core+.24*max(0.,trail-core)*(1.-smoothstep(.105,.15,d));
+  float star=exposure*min(1.,r*r/(aa*aa))*step(.76,h)*(.5+.5*h)*shimmer*life;
   // 亚像素星野逐渐转为低亮度积分近似，不新增采样或不连续的随机细节。
   return mix(star,.0039,smoothstep(.18,.5,aa));
 }
