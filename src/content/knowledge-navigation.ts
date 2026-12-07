@@ -92,7 +92,10 @@ const aetherConnections={
  'connection-lifecycle':[['hybrid-topology','回看','在线与清单就绪不是同一事实'],['streaming','延伸','连接之外的独立媒体通路']],
  encoding:[['connection-lifecycle','回看','新连接重新建立观察边界'],['streaming','延伸','解码门禁与传输模式选择']],
  streaming:[['encoding','回看','传输选择不代表帧已呈现'],['congestion','延伸','有限缓冲与恢复边界']],
- congestion:[['encoding','回看','参考帧和独立帧处理不同'],['streaming','回看','画质调整与通路切换分离']],
+ congestion:[['encoding','回看','参考帧和独立帧处理不同'],['remote-control','延伸','媒体压力不改变动作权威']],
+ 'remote-control':[['connection-lifecycle','回看','命令就绪与动作派发不同'],['device-lease','延伸','等待期间核对独占权威']],
+ 'ui-automation':[['remote-control','回看','各入口共享控制边界'],['device-lease','延伸','未知写操作与会话清理']],
+ 'device-lease':[['remote-control','回看','动作门禁依赖有效租约'],['ui-automation','回看','旧会话清理与资源隔离']],
 } as const;
 export function knowledgeConnections(world:ProductSlug,id:string){
   const map:Readonly<Record<string,readonly (readonly [string,'回看'|'延伸',string])[]>>|undefined=world==='appserver'?appserverConnections:world==='fabric'?fabricConnections:world==='aether'?aetherConnections:undefined;

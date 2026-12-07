@@ -51,18 +51,18 @@ test.describe('知识星图原生导航',()=>{
     }
   });
   test('待建主题保留真实导读入口，不生成空页面',async({page})=>{
-    // 选用尚无独立章节且无导读的 Aether UI 自动化，明确检查当前规划契约。
+    // 选用尚无独立章节且无导读的 Aether 并行调度，明确检查当前规划契约。
     await page.goto('/microcosm/aether/#knowledge-plan');
-    const group=page.locator('[data-knowledge-domain="control"]');
+    const group=page.locator('[data-knowledge-domain="scheduling"]');
     await group.locator('summary').click();
-    const pending=group.locator('[data-planned-chapter="ui-automation"]');
-    expect(publishedChapterHref('aether','ui-automation')).toBeUndefined();
-    expect(plannedSeedHref(['aether','ui-automation'])).toBeUndefined();
+    const pending=group.locator('[data-planned-chapter="parallel-scheduling"]');
+    expect(publishedChapterHref('aether','parallel-scheduling')).toBeUndefined();
+    expect(plannedSeedHref(['aether','parallel-scheduling'])).toBeUndefined();
     await expect(pending).toContainText('待建设');
     await expect(pending.locator('a')).toHaveCount(0);
-    const seed=group.locator('[data-planned-chapter="remote-control"]');
-    await expect(seed.locator('[data-plan-seed]')).toHaveAttribute('href',plannedSeedHref(['aether','remote-control']));
-    const response=await page.request.get('/microcosm/aether/knowledge/control/');
+    const seed=group.locator('[data-planned-chapter="device-pool"]');
+    await expect(seed.locator('[data-plan-seed]')).toHaveAttribute('href',plannedSeedHref(['aether','device-pool']));
+    const response=await page.request.get('/microcosm/aether/knowledge/scheduling/');
     expect(response.status()).toBe(404);
   });
 });

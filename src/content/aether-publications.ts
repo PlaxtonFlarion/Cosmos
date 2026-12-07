@@ -14,4 +14,9 @@ export const aetherSignalPublications=[
  {id:'streaming',signature:'PARALLEL SIGNAL',question:'不同设备能力和浏览器支持如何决定视频通路？',insight:'浏览器优先选择支持的 WebRTC，再按能力选择 JPEG 或 H.264 播放方式。RTC 失败可切换到 WebCodecs 或 MSE 转发；其他错误的处理由独立恢复条件决定。',observation:'比较 RTC 能力、JPEG、浏览器解码能力和 RTC 失败时的目标模式，观察选择而非实际画面。',readout:'模式被选中并不证明连接建立、首帧呈现或真实设备可控。',boundary:'仅复现初始选择及 RTC 失败切换；不模拟所有错误、截图回退、ICE/TURN 或真实传输。'},
  {id:'congestion',signature:'SIGNAL PRESSURE',question:'为何视频积压时不能随意删除旧帧或立即切换画质？',insight:'中心订阅同时受 16 包等待槽及 16 MiB 计费上限约束；独立 JPEG 可替换待消费帧，H.264 与日志保持顺序。Android 带宽自适应分别要求降档与升档的持续时间和冷却期。',observation:'比较包数、字节边界、JPEG 替换及升降档时间条件，核对队列准入和目标档位。',readout:'计费字节与包槽数是独立上限，目标档位不是实测码率、帧率或端到端延迟。',boundary:'固定合成队列快照与连续候选假设，不模拟真实带宽、线程、消费速率或系统时钟。'},
 ] as const;
-export const aetherPublications=[...aetherConstellationPublications,...aetherConnectionPublications,...aetherSignalPublications] as const;
+export const aetherControlPublications=[
+ {id:'remote-control',signature:'AUTHORITY CROSSING',question:'等待设备执行门时，已经验证的控制权是否仍然有效？',insight:'中心与节点对设备动作串行准入，取得执行门后重新核对租约及上下文。续租与撤销有独立并发额度；通过动作门禁并不意味着设备已执行。',observation:'比较合法派发、初次拒绝、执行门占用、等待期间失效、取消和不支持动作，观察派发边界。',readout:'初次通过不代替再次校验；允许派发不代表动作完成或结果确认。',boundary:'只模拟代表性门禁组合，不执行真实动作、不模拟完整网络、调度或权限链路。'},
+ {id:'ui-automation',signature:'SESSION INTEGRITY',question:'为什么只读查询失败与未知写操作不能使用相同的恢复策略？',insight:'真实设备 UI 控制共用 Appium。已建立的 WebDriver 会话在锁内处理请求；只读查找的调用错误不设置失败锁，而其他调用错误会留下未知结果并锁定会话。',observation:'比较正常响应、只读错误、写操作错误、已有失败锁、缺少会话及已关闭条件，核对请求入口。',readout:'协议响应不等于业务成功；写操作未知不证明没有产生效果，不能盲目重试。',boundary:'代表性 WebDriver 已校验请求模型，不构造真实指令、设备凭据或会话，不模拟建会话和清理细节。'},
+ {id:'device-lease',signature:'TEMPORAL SOVEREIGNTY',question:'新的独占授权与迟到的续租如何保护当前控制权？',insight:'中心预留租约后请求节点授权，节点验证新 epoch、期限、设备状态与旧会话清理，再由中心激活记录。节点续租要求同身份与代次，现有和请求期限有效，并采用较大期限。',observation:'比较新旧授权、清理和隔离、中心激活与续租边界，核对节点确认和中心权威的区别。',readout:'未激活不能视为可执行租约，续租拒绝不改写本例期限；期限单调不保证外部动作已停止。',boundary:'使用固定逻辑秒和抽象授权条件；不模拟事务、真实时钟误差、撤销传播或设备控制。'},
+] as const;
+export const aetherPublications=[...aetherConstellationPublications,...aetherConnectionPublications,...aetherSignalPublications,...aetherControlPublications] as const;

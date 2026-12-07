@@ -70,3 +70,7 @@ Cosmos 中的 Aether 知识世界以连接、控制权与可核对的设备证�
 ## II.3 Signal · 媒体信号
 
 依据 Aether d2f29f7 的 video-players.js、video-session.js、transport/stream.go、model/video.go 和 media/adaptation.go，新增编码、流传输与拥塞三章、19 条独立条件。累计九章、51 条件、153 项读数、18 条关联。区分 WebCodecs 关键帧门禁、媒体模式选择、16 包/16 MiB 计费边界与独立 JPEG 替换、码率候选的非对称持续和冷却时间；不承诺真实帧率或端到端时延。复用现有静态 SVG 与五轨道证据布局，图形装饰不计为证据；无新增运行时或公共 CSS。09323fc 的普通与候选单测、类型检查和构建已通过，静态预算检查仍失败，既有 CSS 阻塞不放宽；此提交须独立验收。
+
+## II.4 Control · 控制权
+
+依据 Aether d2f29f7 的 core/control.go、runtime/commands.go、runtime/dispatch.go、runtime/lease_renewal.go、automation/session.go，新增远程操作、UI 自动化、独占租约三章及 21 个独立条件。累计 12 章、72 条件、216 项读数、24 条关联。明确等待后再校验、只读与未知写操作失败锁、节点授权与中心激活的分离、严格期限和单调续租。SVG 门与时限轨迹仅为装饰，不伪造实际控制。复用公共布局与原生选择，不增客户端运行时或公共 CSS。上一轮 dcabcd3 普通及候选单测、类型检查、构建、依赖审计通过；既有静态预算检查仍失败，未放宽门禁。当前提交须独立验收。
