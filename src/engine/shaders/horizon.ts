@@ -29,10 +29,14 @@ float fbm(vec2 p,float footprint){
 // 空间化渐显以局部相位错开细节，不采用全屏硬遮罩或闪烁式循环。
 float reveal(float start,float end,float delay){return smoothstep(start+delay,end+delay,uReveal);}
 // 星核按实际像素足迹过滤，降低低分辨率下的闪烁与锯齿。
-float stars(vec2 p,float scale,float twinkle,float speed){
-  // 固定机位延时：逆向采样使星野向右上方连续迁移，无旋转中心。
-  // 整格周期只约束随机种子及长时坐标精度，跨周期保持相同星位与亮度。
-  vec2 travel=mod(uTime*scale*speed*vec2(1.,.28),2048.);
+float stars(vec2 p,float scale,float twinkle,float speed,float slope){
+  // 各层连续前行，轻微错峰加减速；空间剪切有界，不随时间积累或形成旋转。
+  float flowTime=uTime;
+  float phase=scale*.03;
+  float journey=flowTime+2.*(sin(flowTime*.045+phase)-sin(phase));
+  p.x-=.012*speed/.0076*(sin(p.y*3.+flowTime*.035)-sin(p.y*3.));
+  // 仅整格平移取模；空间剪切在取模之外，避免相邻像素跨周期破坏导数。
+  vec2 travel=mod(journey*scale*speed*vec2(1.,slope),2048.);
   vec2 q=p*scale-travel,cell=mod(floor(q),2048.);
   vec2 pos=.15+.7*vec2(hash(cell+1.),hash(cell+17.));
   float d=length(fract(q)-pos),h=hash(cell+31.),r=.035+.045*h;
@@ -290,9 +294,9 @@ void main(){
   vec3 cloudLight=envelope*(cloudTint*broad*mix(.22,1.,cloudArrival)+filamentTint*core*cavity*filamentArrival*breath);
   cloudLight+=safe*envelope*filamentArrival*vec3(.18,.16,.19)*filament*(.12+.24*detail)*(1.+.45*response);
   // 三层星野始终同向流逝，速度按深度递增；观察视差与时间迁移独立叠加。
-  float farStars=stars(ref+vec2(3.,5.)-viewShift*.006+bend,154.,0.,.0032);
-  float midStars=stars(ref-viewShift*.018+bend*.48,78.,0.,.0046);
-  float nearStars=stars(ref+vec2(7.,9.)-viewShift*.036+bend*.12,39.,.06,.0064);
+  float farStars=stars(ref+vec2(3.,5.)-viewShift*.006+bend,154.,0.,.0032,.22);
+  float midStars=stars(ref-viewShift*.018+bend*.48,78.,0.,.005,.28);
+  float nearStars=stars(ref+vec2(7.,9.)-viewShift*.036+bend*.12,39.,.06,.0076,.34);
   float extinction=smoothstep(.035,.29,height);
   float delay=.38*clamp(uv.x+.3*(1.-uv.y),0.,1.);
   float farArrival=mix(.35,1.,reveal(0.,1.5,delay));

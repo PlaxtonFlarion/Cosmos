@@ -64,20 +64,27 @@ test('正文光量压缩保留暗部、色度和外围，并保持亮度单调',
 
 test('天穹流年三层同向迁移，整格周期不重置随机星位',()=>{
   const mod=(v,n)=>((v%n)+n)%n;
-  const layers=[[154,.0032],[78,.0046],[39,.0064]];
-  for(const [scale,speed] of layers){
-    for(const axis of [1,.28]){
-      const rate=scale*speed*axis,period=2048/rate;
+  const layers=[[154,.0032,.22],[78,.005,.28],[39,.0076,.34]];
+  for(const [scale,speed,slope] of layers){
+    const phase=scale*.03;
+    const journey=t=>t+2*(Math.sin(t*.045+phase)-Math.sin(phase));
+    const shear=(y,t)=>.012*speed/.0076*(Math.sin(y*3+t*.035)-Math.sin(y*3));
+    for(const axis of [1,slope]){
+      const rate=scale*speed*axis;
       for(const p of [-3,-.7,.13,1.1,7]){
         for(const t of [0,.25,1,5,10,180,3600,86400]){
-          const q=p*scale-mod(t*rate,2048),next=p*scale-mod((t+period)*rate,2048);
-          assert.ok(Math.abs(mod(q-next+1024,2048)-1024)<1e-8);
-          assert.ok(Math.abs(mod((q-(p*scale-mod((t+.01)*rate,2048)))+1024,2048)-1024-rate*.01)<1e-8);
+          const travel=journey(t)*rate,q=p*scale-mod(travel,2048);
+          const unwrapped=p*scale-travel;
+          assert.ok(Math.abs(mod(q-unwrapped+1024,2048)-1024)<1e-8);
+          const velocity=(journey(t+.01)-journey(t))/.01;
+          assert.ok(velocity>=.91-1e-7&&velocity<=1.09+1e-7);
+          assert.ok(Math.abs(shear(p,t))<=.024*speed/.0076+1e-12);
+          assert.ok(Math.abs(shear(p,t+.01)-shear(p,t))<=.00042*speed/.0076*.01+1e-12);
         }
       }
     }
   }
-  assert.ok(layers[0][1]<layers[1][1]&&layers[1][1]<layers[2][1]);
+  assert.ok(layers[0][1]*1.146<layers[1][1]*.854&&layers[1][1]*1.146<layers[2][1]*.854);
 });
 
 test('天穹流年星体的低频明暗错峰、有界且保持网格身份',()=>{

@@ -52,7 +52,7 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
       if(unprotectedSource===delivered)throw Error('缺少正文光量保护对照入口');
       const unprotected=link(vertex,compile(gl.FRAGMENT_SHADER,unprotectedSource));
       // 仅冻结时间迁移，保持同一帧的星芒、云层、视差和曝光；独立验证星野流动。
-      const stationarySource=delivered.replace('mod(uTime*scale*speed*vec2(1.,.28),2048.)','vec2(0.)');
+      const stationarySource=delivered.replace('float flowTime=uTime;','float flowTime=0.;');
       if(stationarySource===delivered)throw Error('缺少星野时间迁移对照入口');
       const stationary=link(vertex,compile(gl.FRAGMENT_SHADER,stationarySource));
       // 保留桌面、手机两种比例，采样使用较小绘制缓冲区，避免软件 WebGL 压垮 CI。
