@@ -50,7 +50,12 @@ export const fabricIntelligencePublications=[
   {id:'batch-throughput',signature:'BATCH WEAVE',question:'批量编码为何既有完整批次也有最后一个不足批次？',insight:'Fabric Embedding 调用编码器时指定 batch_size=16；输入数量决定完整批和末批。批次数量、占用率和吞吐属于不同指标，实际时间还受硬件与输入长度影响。',observation:'比较 8、16、35 个输入如何分配到容量为 16 的编码批次。',readout:'批次占用率是本例输入数除以总槽位数，不等于 GPU 利用率或实测吞吐。',boundary:'展示固定批量上限的理想划分，不模拟编码器内部重排、并发、耗时或真实性能。'},
   {id:'compute-resources',signature:'RESOURCE CONSTELLATION',question:'内存配置与容器数量上限能直接预测处理能力吗？',insight:'Fabric 按不同计算单元声明内存、容器数量及可选 GPU 配置。资源声明限定部署形态，不等价于单请求消耗、请求并发数或实际吞吐。',observation:'切换 Embedding、CrossEncoder、YOLO 与序列推理的源码配置，核对内存、容器上限和 GPU 声明。',readout:'GPU 未显式声明不等于测得零 GPU 用量；配置上限不等于实时占用。',boundary:'配置取自 Fabric 源码 87c8d67 的静态声明，不查询部署平台或实时资源。'},
 ] as const;
-export const fabricPublications=[...fabricGeometryPublications,...fabricCognitionPublications,...fabricIntelligencePublications] as const;
+export const fabricVisionPublications=[
+  {id:'detection',signature:'BOUNDING FIELD',question:'检测框如何转换为位置、大小与置信度描述？',insight:'Fabric 将检测框的中心坐标与面积除以图像尺寸，划分位置和大小，并依据返回评分划分置信度层级。空检测结果不证明画面中没有目标。',observation:'比较单框、多框与空结果，核对相对位置、面积分类及评分层级。',readout:'每条检测结果对应一个框与描述；置信度等级不是实际检测准确率。',boundary:'固定几何图形与合成检测框，不运行 YOLO，不承诺真实识别类别或质量。'},
+  {id:'classification',signature:'CHANNEL PRISM',question:'输入通道一致是否意味着分类必然正确？',insight:'序列推理先核对帧通道数与模型输入通道。分类阶段选取最大模型评分对应的类别，低于配置阈值时可返回未知类别。通道匹配只是必要条件之一。',observation:'比较彩色、灰度、通道不符及低于教学阈值的情况，核对候选评分与输出。',readout:'通道不匹配不产生分类结果；最高评分低于设定阈值时不确认类别。',boundary:'三项评分与阈值均为合成教学输入，不代表实际 Keras 模型类别数、默认阈值或准确率。'},
+  {id:'sequence-analysis',signature:'FRAME LATTICE',question:'有限采样能否完整证明连续帧之间的状态演化？',insight:'Fabric 的帧区间包含起止帧。非随机采样按照区间长度分配采样位置并取整，短区间可能产生重复帧号。采样记录不是连续状态的完整证明。',observation:'比较长区间、短区间和单帧区间，核对采样次数与不同帧数量。',readout:'采样次数可能大于独立帧数；未采样帧的类别与变化不可由本例确定。',boundary:'复现 VideoCutRange 的非随机采样公式，使用合成帧编号，不模拟真实分类、时间戳或视频解码。'},
+] as const;
+export const fabricPublications=[...fabricGeometryPublications,...fabricCognitionPublications,...fabricIntelligencePublications,...fabricVisionPublications] as const;
 export type PublishedChapter=typeof appserverPublications[number]|typeof fabricPublications[number];
 export function publishedChapters(world:ProductSlug):readonly PublishedChapter[]{return world==='appserver'?appserverPublications:world==='fabric'?fabricPublications:[];}
 const domains={
@@ -63,7 +68,7 @@ const domains={
   'event-replay':'continuum','context-compaction':'continuum','provider-stream':'continuum',
   failover:'eternity',reconciliation:'eternity',observability:'eternity',
 } as const satisfies Record<typeof appserverPublications[number]['id'],string>;
-const fabricDomains={'vector-representation':'geometry','high-dimensions':'geometry',similarity:'geometry',embedding:'cognition',retrieval:'cognition',rerank:'cognition',inference:'intelligence','batch-throughput':'intelligence','compute-resources':'intelligence'} as const satisfies Record<typeof fabricPublications[number]['id'],string>;
+const fabricDomains={'vector-representation':'geometry','high-dimensions':'geometry',similarity:'geometry',embedding:'cognition',retrieval:'cognition',rerank:'cognition',inference:'intelligence','batch-throughput':'intelligence','compute-resources':'intelligence',detection:'vision',classification:'vision','sequence-analysis':'vision'} as const satisfies Record<typeof fabricPublications[number]['id'],string>;
 const domainRegistry={appserver:domains,fabric:fabricDomains} as const;
 export function publishedDomain(world:ProductSlug,id:string){
   const map:Readonly<Record<string,string>>|undefined=world==='appserver'||world==='fabric'?domainRegistry[world]:undefined;

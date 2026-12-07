@@ -65,7 +65,10 @@ const fabricConnections={
   rerank:[['retrieval','回看','候选集合与排名边界'],['inference','延伸','评分依赖已装载的计算单元']],
   inference:[['embedding','回看','编码方法与模型生命周期'],['compute-resources','延伸','实例配置与就绪边界']],
   'batch-throughput':[['embedding','回看','编码输入与批次划分'],['compute-resources','延伸','批量槽位与资源声明不同']],
-  'compute-resources':[['inference','回看','实例就绪不等于请求完成'],['batch-throughput','回看','批次占用不等于硬件利用率']],
+  'compute-resources':[['inference','回看','实例就绪不等于请求完成'],['detection','延伸','资源配置与实际检测结果分离']],
+  detection:[['compute-resources','回看','检测单元的资源声明'],['classification','延伸','检测框与类别评分的不同语义']],
+  classification:[['inference','回看','模型装载与输入门禁'],['sequence-analysis','延伸','从单帧分类到有限采样']],
+  'sequence-analysis':[['classification','回看','预测标签不等于真实阶段'],['detection','回看','区分图面结果与实际对象']],
 } as const satisfies Record<typeof fabricPublications[number]['id'],readonly [readonly [typeof fabricPublications[number]['id'],'回看'|'延伸',string],readonly [typeof fabricPublications[number]['id'],'回看'|'延伸',string]]>;
 export function knowledgeConnections(world:ProductSlug,id:string){
   const map:Readonly<Record<string,readonly (readonly [string,'回看'|'延伸',string])[]>>|undefined=world==='appserver'?appserverConnections:world==='fabric'?fabricConnections:undefined;
