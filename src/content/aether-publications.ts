@@ -1,6 +1,12 @@
 /** Aether 独立教程发布内容；合成模型与产品运行环境分离。 */
-export const aetherPublications=[
+export const aetherConstellationPublications=[
  {id:'hybrid-topology',signature:'BINARY CONSTELLATION',question:'节点连接中心后，设备已经可以被控制了吗？',insight:'Aether 采用单活动中心与分布式节点。节点主动连接，中心先提交设备清单才建立该连接的命令就绪事实；设备还须满足控制条件。共享数据库不等于多中心高可用。',observation:'比较断线、已连接、清单提交和控制就绪四种独立快照，观察连接桥与设备的不同状态。',readout:'连接数、有效清单数与控制候选数分别计数；控制候选仍不等于租约已取得。',boundary:'固定一个中心、两个节点及四台合成设备；不模拟真实网络、设备在线率、授权或高可用。'},
  {id:'node-identity',signature:'PERSISTENT STAR',question:'重连、重新注册和中心变更会如何影响节点身份？',insight:'节点持久身份绑定中心。首次注册使用持久候选，只有完整且与候选一致的回执才能提交身份；保存的身份在同中心重启时复用。',observation:'比较同中心复用、中心变更、首次注册成功、回执不完整及回执不匹配，核对本地身份提交。',readout:'候选存在不等于已提交身份；拒绝复用不意味着历史中心记录已经删除。',boundary:'使用 N1、N2 等抽象标识，不显示凭据、不发起真实注册；成功场景假设本地写入成功。'},
  {id:'device-discovery',signature:'DISCOVERY HORIZON',question:'发现轮次结束，是否意味着全部驱动都已停止？',insight:'设备发现为有界并行轮次，每个驱动仅有一个在途调用。超时不会强制停止驱动；迟到结果不能跨轮发布。整轮超过清单上限时没有可发布清单。',observation:'比较全部完成、驱动超时、前轮仍在途和清单超过上限，观察可发布设备与在途驱动数。',readout:'可发布数量来自本轮有效结果；超时驱动的设备未知，不能计为零台真实设备。',boundary:'固定两个合成驱动；采用源码整轮 256 台上限，不测量发现耗时、不访问 USB 或设备。'},
 ] as const;
+export const aetherConnectionPublications=[
+ {id:'android',signature:'ANDROID ATTACHMENT',question:'ADB 已发现设备，是否已经具备远程 UI 控制能力？',insight:'Android Provider 仅将 ADB device 状态映射为 ready。节点另行检查 Appium 可用性、平台支持和会话隔离，才形成真实设备的 WebDriver 控制候选；最终仍须获得租约。',observation:'比较正常接入、未授权、离线、Appium 未就绪及会话回收未确认，核对设备就绪与控制候选。',readout:'发现、设备 ready 和控制候选是不同证据；候选不代表 UI 操作成功。',boundary:'合成状态不访问 ADB 或 Appium，不展示真实设备标识；省略账号权限和实际租约。'},
+ {id:'ios',signature:'IOS ATTACHMENT',question:'WDA 短暂探测失败时，既有设备快照应如何解释？',insight:'iOS Provider 以 USB 附着、WDA 就绪和有效尺寸确定正常快照。仅同一附着的暂时失败可有限保留既有快照；明确未就绪不使用宽限。Appium 桥接和设备隔离独立于 WDA 观察。',observation:'比较有效尺寸、缺失尺寸、暂时失败、期限超限、新附着、明确未就绪与缺少桥接，观察快照边界。',readout:'待复查表示历史快照被暂保，不是新的实时健康证明；控制候选仍不等于授权。',boundary:'使用固定逻辑秒和合成条件，复现代表性源码分支；不运行 WDA 或连接真实手机。'},
+ {id:'connection-lifecycle',signature:'GENERATION BRIDGE',question:'重连后的结果如何与原命令区分？',insight:'中心仅在存储接受有效清单后建立当前连接的命令就绪标志与 generation。结果按代次和等待命令身份关联，旧连接被替换后不能作为当前连接使用。',observation:'比较断线、等待清单、就绪、当前回执、旧代次回执及被替换连接，核对命令与回执的独立边界。',readout:'通道可用不是执行成功；回执匹配只说明可关联，仍需检查实际结果。',boundary:'固定合成连接与代次，不模拟并发竞态、重连时延、网络传输或真实设备执行。'},
+] as const;
+export const aetherPublications=[...aetherConstellationPublications,...aetherConnectionPublications] as const;

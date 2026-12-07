@@ -62,3 +62,7 @@ Cosmos 中的 Aether 知识世界以连接、控制权与可核对的设备证�
 ## II.1 Constellation · 首域实现
 
 三章、十四个独立合成条件、42 项证据读数和六条世界内关联进入实际发布注册表，剩余 21 章仍为规划。复用公共章节、原生单选、五轨道证据布局及响应式审计；新增 AetherVisualFrame 与纯模型，无新增客户端脚本或公共 CSS。保留五个历史导读入口。节点拓扑、身份和发现均为合成快照，不接触真实设备；实际同版本 CI 与人工视觉检查尚待完成。
+
+## II.2 Connection · 双平台连接
+
+依据固定 Aether d2f29f7 的 android/android.go、ios/ios.go、runtime/inventory.go、model/contracts.go、transport/hub.go 及 inventory_commit.go，新增 Android、iOS、连接生命周期三章 18 个独立条件。累计六章、32 条件、96 项读数、12 条知识关联。复用星群装配与视觉框架，统一构建期实验索引，无新增公共 CSS 或客户端运行时。iOS 宽限快照不等于实时健康；回执匹配不等于动作成功。上轮普通构建 32be387 的预算档案 16033261656：非渲染 JS 30606/30720 B、WebGL 153226/153600 B、CSS 12385/12288 B、最大 HTML 24072/24576 B。Aether 仅文档版本 fae0ee2 的档案 16032684692 四项数字完全相同，CSS 超限 97 B 为既有全站阻塞；不改变无关世界、预算或门禁。当前版本验收仍以同提交 CI 为准。

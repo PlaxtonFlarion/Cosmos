@@ -17,8 +17,8 @@ test('Aether 身份回执与发现上限',()=>{
  for(const state of ['timeout','busy'])assert.deepEqual(discovery(3,2,state),{published:3,overflow:false,inflight:1});
 });
 test('Aether 首域三章十四条件与六条真实关联',()=>{
- const chapters=publishedChapters('aether');assert.deepEqual(chapters.map(c=>c.id),Object.keys(aetherConstellation));
+ const chapters=publishedChapters('aether').filter(c=>Object.hasOwn(aetherConstellation,c.id));assert.deepEqual(chapters.map(c=>c.id),Object.keys(aetherConstellation));
  assert.equal(Object.values(aetherConstellation).flat().length,14);
  for(const c of chapters){assert.equal(knowledgeConnections('aether',c.id).length,2);assert.ok(publishedChapterHref('aether',c.id));const trials=aetherConstellation[c.id];assert.equal(new Set(trials.map(t=>t.id)).size,trials.length);for(const t of trials){assert.equal(t.values.length,3);assert.deepEqual(t.nodes,t.labels);}}
- assert.equal(publishedChapterHref('aether','android'),undefined);
+ assert.equal(publishedChapterHref('aether','encoding'),undefined);
 });

@@ -37,7 +37,7 @@ const chapters=publishedChapters(world).filter(c=>publishedDomain(world,c.id)===
         {chapters.map(c=><a href={publishedChapterHref(world,c.id)}>{getPlanChapter([world,c.id]).title}</a>)}
       </nav>
       {world==='appserver'&&<><GenesisOrder domain={domain}/><AuthorityDynamics domain={domain}/><PersistenceCausality domain={domain}/><ContinuumEternity domain={domain}/></>}
-      {world==='aether'&&domain==='constellation'&&<AetherConstellation/>}
+      {world==='aether'&&<AetherConstellation domain={domain}/>}
       {world==='fabric'&&domain==='gateway'&&<FabricGateway/>}
       {world==='fabric'&&domain==='geometry'&&<FabricGeometry/>}
       {world==='fabric'&&domain==='cognition'&&<FabricCognition/>}

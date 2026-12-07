@@ -51,18 +51,18 @@ test.describe('知识星图原生导航',()=>{
     }
   });
   test('待建主题保留真实导读入口，不生成空页面',async({page})=>{
-    // 选用尚无独立章节且无导读的 Aether Android 接入，明确检查当前规划契约。
+    // 选用尚无独立章节且无导读的 Aether 视频编码，明确检查当前规划契约。
     await page.goto('/microcosm/aether/#knowledge-plan');
-    const group=page.locator('[data-knowledge-domain="connection"]');
+    const group=page.locator('[data-knowledge-domain="signal"]');
     await group.locator('summary').click();
-    const pending=group.locator('[data-planned-chapter="android"]');
-    expect(publishedChapterHref('aether','android')).toBeUndefined();
-    expect(plannedSeedHref(['aether','android'])).toBeUndefined();
+    const pending=group.locator('[data-planned-chapter="encoding"]');
+    expect(publishedChapterHref('aether','encoding')).toBeUndefined();
+    expect(plannedSeedHref(['aether','encoding'])).toBeUndefined();
     await expect(pending).toContainText('待建设');
     await expect(pending.locator('a')).toHaveCount(0);
-    const seed=group.locator('[data-planned-chapter="connection-lifecycle"]');
-    await expect(seed.locator('[data-plan-seed]')).toHaveAttribute('href',plannedSeedHref(['aether','connection-lifecycle']));
-    const response=await page.request.get('/microcosm/aether/knowledge/connection/');
+    const seed=group.locator('[data-planned-chapter="streaming"]');
+    await expect(seed.locator('[data-plan-seed]')).toHaveAttribute('href',plannedSeedHref(['aether','streaming']));
+    const response=await page.request.get('/microcosm/aether/knowledge/signal/');
     expect(response.status()).toBe(404);
   });
 });

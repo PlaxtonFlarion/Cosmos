@@ -5,11 +5,14 @@ import KnowledgeSceneOption from './KnowledgeSceneOption.astro';
 import KnowledgeEvidence from './KnowledgeEvidence.astro';
 import AetherVisualFrame from './AetherVisualFrame.astro';
 import {aetherPublications} from '../content/aether-publications';
-import {aetherConstellation} from '../engine/aether-constellation';
-const titles={'hybrid-topology':'观察连接与设备就绪','node-identity':'观察身份确认边界','device-discovery':'观察本轮清单与在途发现'};
+import {aetherExperiments} from '../engine/aether-experiments';
+import {publishedDomain} from '../content/knowledge-publications';
+interface Props {domain:string}
+const {domain}=Astro.props;
+const titles={'hybrid-topology':'观察连接与设备就绪','node-identity':'观察身份确认边界','device-discovery':'观察本轮清单与在途发现',android:'观察 Android 控制候选',ios:'观察 iOS 快照与控制候选','connection-lifecycle':'观察连接代次与回执'};
 ---
-{aetherPublications.map(chapter=>{
- const trials=aetherConstellation[chapter.id];
+{aetherPublications.filter(c=>publishedDomain('aether',c.id)===domain).map(chapter=>{
+ const trials=aetherExperiments[chapter.id];
  return <KnowledgeChapter chapter={chapter} world="aether">
   <KnowledgeScene kind={chapter.id} options={trials.length} attributes={{'data-aether-lab':chapter.id}} signature="EXPERIMENT / BINARY RADIANCE" title={titles[chapter.id]} description={chapter.observation} readout={chapter.readout} notice={chapter.boundary}>
    {trials.map((trial,i)=><KnowledgeSceneOption kind={chapter.id} value={trial.id} choice={trial.choice} selected={i===0} aligned attributes={{'data-aether-case':trial.id}}>

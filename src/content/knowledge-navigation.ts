@@ -86,7 +86,10 @@ const fabricConnections={
 const aetherConnections={
  'hybrid-topology':[['node-identity','延伸','从连接拓扑到稳定节点身份'],['device-discovery','延伸','从节点连接到有效设备清单']],
  'node-identity':[['hybrid-topology','回看','身份绑定所属中心'],['device-discovery','延伸','稳定驱动身份与发现轮次']],
- 'device-discovery':[['hybrid-topology','回看','清单不等于控制就绪'],['node-identity','回看','设备发现依赖稳定身份边界']],
+ 'device-discovery':[['hybrid-topology','回看','清单不等于控制就绪'],['connection-lifecycle','延伸','清单提交后进入连接生命周期']],
+ android:[['device-discovery','回看','驱动发现与控制候选分离'],['ios','延伸','比较另一平台的就绪证据']],
+ ios:[['android','回看','两平台共用 Appium 控制边界'],['connection-lifecycle','延伸','有效快照进入连接清单']],
+ 'connection-lifecycle':[['hybrid-topology','回看','在线与清单就绪不是同一事实'],['ios','回看','历史快照不等于实时连接']],
 } as const;
 export function knowledgeConnections(world:ProductSlug,id:string){
   const map:Readonly<Record<string,readonly (readonly [string,'回看'|'延伸',string])[]>>|undefined=world==='appserver'?appserverConnections:world==='fabric'?fabricConnections:world==='aether'?aetherConnections:undefined;

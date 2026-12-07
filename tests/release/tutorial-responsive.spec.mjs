@@ -3,7 +3,7 @@ import {writeFile} from 'node:fs/promises';
 import {getPlanChapter} from '../../src/content/knowledge-plan.ts';
 import {knowledgeNavigation,knowledgeConnections} from '../../src/content/knowledge-navigation.ts';
 import {publishedChapters} from '../../src/content/knowledge-publications.ts';
-import {aetherCases} from '../../src/engine/aether-constellation.ts';
+import {aetherCases} from '../../src/engine/aether-experiments.ts';
 import {fabricCases} from '../../src/engine/fabric-experiments.ts';
 import {genesisScenes} from '../../src/engine/genesis-order.ts';
 import {authorityTrials} from '../../src/engine/authority-trials.ts';
