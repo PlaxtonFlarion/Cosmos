@@ -18,11 +18,15 @@ const awakening=Array.from({length:4},(_,i)=>{
  ['两个教学节点已启动，尚未连接中心。','同一节点身份建立连接，清单尚未持久接受。','中心已接受两个节点清单，控制仍未就绪。','三台合成设备满足控制候选条件；仍须独立授权及租约。'][i],
  [node('nodes','节点',t.online?'已连接':'已启动',t.online?'done':'active',i<=1),node('inventory','清单',t.inventory?'已提交':'待提交',t.inventory?'done':'idle',i===2),node('control','候选',String(t.candidates),t.candidates?'done':'idle',i===3)]);
 });
+// 授权及派发只定义一次合法历史；释放后的帧保留旧响应，不重新派发。
+const historicalGrant=leaseGrant(true,true,true,true,false,true,true);
+const historicalResponse=actionAdmission(historicalGrant.active,true,historicalGrant.active,true,true)==='dispatch';
 const sovereignty=Array.from({length:5},(_,i)=>{
- const grant=leaseGrant(true,true,true,true,false,i>=2,i>=2),admission=actionAdmission(grant.active,true,grant.active,true,true);
+ const active=i>=2&&i<4&&historicalGrant.active;
+ const response=i>=3&&historicalResponse;
  return frame('Sovereignty','lease-'+i,['资源可用','申请与预留','独占授权','动作响应','释放与清理'][i],['可用','预留','授权','响应','释放'][i],
  ['设备具备控制候选条件，尚无租约。','中心持久预留同一租约 L1，尚不能派发动作。','节点确认新代次授权，中心激活 L1，尚未执行本例动作。','在有效租约及再次校验后派发一个动作，本例取得协议响应；不推断其他外部效果。','本例收到释放确认，旧会话清理完毕，中心完成释放；设备可重新参与候选选择。'][i],
- [node('device','设备',i===0||i===4?'可用':i===1?'预留':'独占',i===0||i===4?'done':'active',i===0||i===4),node('lease','租约',i===0?'无':i===1?'待激活':i===4?'已释放':grant.active?'L1 有效':'未激活',i===0?'idle':i===1?'active':'done',i===1||i===2||i===4),node('action','动作',i>=3&&admission==='dispatch'?'有响应':'未派发',i>=3?'done':'idle',i===3)]);
+ [node('device','设备',i===0||i===4?'可用':i===1?'预留':'独占',i===0||i===4?'done':'active',i===0||i===4),node('lease','租约',i===0?'无':i===1?'待激活':i===4?'已释放':active?'L1 有效':'未激活',i===0?'idle':i===1?'active':'done',i===1||i===2||i===4),node('action','动作',response?'有响应':'未派发',response?'done':'idle',i===3)]);
 });
 const rebirth=Array.from({length:5},(_,i)=>{
  const admission=upgradeSwitch(i>=2,i>=2,i>=2,i<2?1:0,0,false,i>=2);
