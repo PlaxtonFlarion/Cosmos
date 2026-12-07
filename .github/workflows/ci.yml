@@ -42,6 +42,7 @@ jobs:
           name: cosmos-brand-sculptures
           path: |
             test-results/**/*-sculpture.png
+            test-results/**/horizon-mastering.json
             test-results/**/*-failed-*.png
             test-results/**/trace.zip
             test-results/**/error-context.md
@@ -136,6 +137,7 @@ jobs:
           name: cosmos-candidate-browser-evidence
           path: |
             test-results/**/*-sculpture.png
+            test-results/**/horizon-mastering.json
             test-results/**/*-failed-*.png
             test-results/**/trace.zip
             test-results/**/error-context.md

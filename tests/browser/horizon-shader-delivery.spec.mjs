@@ -24,7 +24,7 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
   expect(delivered).not.toContain(original);
   // 使用真实交付的 Three.js Shader 前缀，只替换原始字面量，排除运行时、时间及 GPU 差异。
   const restored=delivered.replace(compact,original);
-  const times=[0,2.6,7.5,10,25.5,28,17.5,37.5,5,15,45,3600,86400,86401];
+  const times=[0,2.6,7.5,10,25.5,28,17.5,37.5,5,15,45,3600,86400,86401,15.25,15.5,15.75,16];
   const travelByTime=Object.fromEntries(times.map(time=>[time,[0,1,2].flatMap(layer=>horizonTravelAt(time,layer))]));
   const evidence=await page.evaluate(({delivered,restored,travelByTime})=>{
     const canvas=document.createElement('canvas');
@@ -183,6 +183,25 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
         }
         previous={time,pixels};
       }
+      // 在一秒内以四个固定间隔复查连续变化，避免仅凭远隔时相判断运动。
+      const cadence=[],cadenceTiles=[0,0,0,0,0,0];
+      let last=draw(a,{...fixed,time:15});
+      for(const time of [15.25,15.5,15.75,16]){
+        const pixels=draw(a,{...fixed,time});
+        let changed=0,ground=0,delta=0;
+        for(let i=0;i<pixels.length;i+=4){
+          const difference=Math.abs(pixels[i]-last[i])+Math.abs(pixels[i+1]-last[i+1])+Math.abs(pixels[i+2]-last[i+2]);
+          if(!difference)continue;
+          const x=(i/4%w+.5)/w,y=(Math.floor(i/4/w)+.5)/h;
+          if(y<=.04)ground++;
+          if(y>=.45){
+            changed++;delta+=difference;
+            cadenceTiles[Math.min(2,Math.floor(x*3))+(y>=.725?3:0)]++;
+          }
+        }
+        cadence.push({time,changed,ground,meanDelta:delta/(3*w*(h-Math.ceil(.45*h-.5)))});
+        last=pixels;
+      }
       // 复用实际三档绘制比例，固定时间与构图，量化天幕星光平均值与恢复后的像素一致性。
       function starFrame(scale,detail){
         const width=Math.round(w*3*scale),height=Math.round(h*3*scale);
@@ -216,18 +235,49 @@ test('Horizon 实际交付 Shader 与未压缩源码在同帧逐像素一致',as
       // 保存较高分辨率的固定机位连续相位，复用现有 CI 截图归档规则。
       canvas.width=w*2;canvas.height=h*2;
       gl.viewport(0,0,w*2,h*2);
+      function luminance(pixels,width,height){
+        const center=[],sky=[];
+        for(let i=0;i<pixels.length;i+=4){
+          const x=(i/4%width+.5)/width,y=(Math.floor(i/4/width)+.5)/height;
+          // 8 位显示编码亮度代理，不等同于线性光强或正文 WCAG 对比度。
+          const value=.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2];
+          if(Math.abs(x-.5)<.2&&Math.abs(y-.52)<.16)center.push(value);
+          if(y>=.45)sky.push(value);
+        }
+        const summary=values=>{
+          values.sort((a,b)=>a-b);
+          return {mean:values.reduce((sum,v)=>sum+v,0)/values.length,p99:values[Math.floor(.99*(values.length-1))]};
+        };
+        return {center:summary(center),sky:summary(sky)};
+      }
       const frames=[5,15,45].map(time=>{
-        draw(a,{...fixed,time},w*2,h*2);
-        return {time,png:canvas.toDataURL('image/png')};
+        const pixels=draw(a,{...fixed,time},w*2,h*2);
+        return {time,luminance:luminance(pixels,w*2,h*2),png:canvas.toDataURL('image/png')};
       });
       gl.deleteVertexArray(vao);
-      return {parity:result,sequence,frames,adaptive,roundtrip,veilPixels,veilIncrease,veilGround};
+      return {parity:result,sequence,frames,adaptive,roundtrip,veilPixels,veilIncrease,veilGround,cadence,cadenceTiles};
     }finally{
       for(const p of programs)gl.deleteProgram(p);
       for(const s of shaders)gl.deleteShader(s);
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     }
   },{delivered,restored,travelByTime});
+  // 先归档数值证据，即使后续断言失败仍可定位实际光学回归。
+  const mastering={parity:evidence.parity,sequence:evidence.sequence,adaptive:evidence.adaptive,
+    roundtrip:evidence.roundtrip,veilPixels:evidence.veilPixels,veilIncrease:evidence.veilIncrease,veilGround:evidence.veilGround,
+    cadence:evidence.cadence,cadenceTiles:evidence.cadenceTiles,frames:evidence.frames.map(({time,luminance})=>({time,luminance}))};
+  const masteringPath=info.outputPath('horizon-mastering.json');
+  writeFileSync(masteringPath,JSON.stringify(mastering,null,2));
+  await info.attach('horizon-mastering',{path:masteringPath,contentType:'application/json'});
+  for(const sample of evidence.cadence){
+    expect(sample.changed,JSON.stringify(sample)).toBeGreaterThan(0);
+    expect(sample.ground,JSON.stringify(sample)).toBe(0);
+  }
+  for(const count of evidence.cadenceTiles)expect(count).toBeGreaterThan(0);
+  for(const region of ['center','sky']){
+    const means=evidence.frames.map(frame=>frame.luminance[region].mean);
+    expect(Math.max(...means)-Math.min(...means),region).toBeLessThan(6);
+  }
   for(const frame of evidence.parity){
     expect(frame.different,JSON.stringify(frame)).toBe(0);
     expect(frame.max-frame.min).toBeGreaterThan(8);
