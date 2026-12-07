@@ -39,8 +39,11 @@ float stars(vec2 p,float scale,float twinkle,float speed){
   float aa=max(.004,length(fwidth(q))*.5);
   // 闪烁相位绑定星体所属单元，而不是屏幕像素；复用已有随机值。
   float shimmer=1.-twinkle*(1.-sin(uTime*.65+h*6.2831853));
+  // 星体自身的低频明暗相位：大多数保持微弱起伏，少数经历较深的渐隐与回归。
+  float amplitude=mix(.16,.62,smoothstep(.72,.86,pos.y));
+  float life=1.-amplitude*(.5+.5*cos(uTime*(.055+.045*pos.x)+pos.y*6.2831853));
   // 随机星位距网格边缘至少 .15；限制光核支撑，防止跨格采样时突然跳变。
-  float star=(1.-smoothstep(max(0.,r-aa),min(.15,r+aa),d))*min(1.,r*r/(aa*aa))*step(.76,h)*(.5+.5*h)*shimmer;
+  float star=(1.-smoothstep(max(0.,r-aa),min(.15,r+aa),d))*min(1.,r*r/(aa*aa))*step(.76,h)*(.5+.5*h)*shimmer*life;
   // 亚像素星野逐渐转为低亮度积分近似，不新增采样或不连续的随机细节。
   return mix(star,.0039,smoothstep(.18,.5,aa));
 }
@@ -260,7 +263,8 @@ void main(){
   // 在变形前统一估计足迹，避免对已经过滤的密度再次求高阶导数。
   vec2 laneFoot=fwidth(lane);
   float haze=fbm(lane*vec2(4.,10.)+vec2(.16*sin(uTime*.034),.04*cos(uTime*.027)),length(laneFoot*vec2(4.,10.)));
-  vec2 fold=lane+vec2((haze-.5)*.07,.018*sin(lane.x*9.+uTime*.042));
+  // 细尘相对广域云层缓慢剪切，幅度有界且相位随空间变化，不造成整体往返拖动。
+  vec2 fold=lane+vec2((haze-.5)*.07+.035*sin(uTime*.024+lane.y*3.),.018*sin(lane.x*9.+uTime*.042));
   float dust=fbm(fold*vec2(15.,28.)+3.,1.25*length(laneFoot*vec2(15.,28.)));
   float band=lane.y+(haze-.5)*.12+.012*sin(lane.x*12.+dust*3.);
   float envelope=exp(-lane.x*lane.x*1.5)*smoothstep(.04,.22,height);

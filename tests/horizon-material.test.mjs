@@ -79,3 +79,22 @@ test('天穹流年三层同向迁移，整格周期不重置随机星位',()=>{
   }
   assert.ok(layers[0][1]<layers[1][1]&&layers[1][1]<layers[2][1]);
 });
+
+test('天穹流年星体的低频明暗错峰、有界且保持网格身份',()=>{
+  const life=(x,y,t)=>{
+    const amplitude=.16+.46*smooth(.72,.86,y);
+    return 1-amplitude*(.5+.5*Math.cos(t*(.055+.045*x)+y*6.2831853));
+  };
+  for(let i=0;i<=20;i++)for(let j=0;j<=20;j++){
+    const x=.15+.7*i/20,y=.15+.7*j/20;
+    for(let t=0;t<=240;t+=.5){
+      const v=life(x,y,t);
+      assert.ok(v>=.38-1e-12&&v<=1);
+      assert.ok(Math.abs(life(x,y,t+.016)-v)<.0005);
+    }
+  }
+  assert.notEqual(life(.2,.2,10),life(.8,.8,10));
+  assert.ok(life(.5,.2,0)>=.84);
+  // 粗足迹仍向原积分光量收束，不把星体明暗变化放大成整片背景闪烁。
+  for(const v of [.38,.62,1])assert.equal(v*(1-smooth(.18,.5,.5))+.0039*smooth(.18,.5,.5),.0039);
+});
