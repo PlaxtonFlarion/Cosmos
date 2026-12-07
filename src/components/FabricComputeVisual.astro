@@ -1,0 +1,56 @@
+---
+import type {ComputeCase} from '../engine/fabric-compute';
+interface Props {kind:string;trial:ComputeCase}
+const {kind,trial:t}=Astro.props;
+const light='#c2e8e9',blue='#7fa9c8',amber='#eac09a',muted='#567b8d';
+const prefix='fabric-'+kind+'-'+t.id;
+const caption={'compute-run':'身份复用不是原子去重','sync-async-run':'受理与终态结果分离',quota:'静态时限 · 非实时耗时','result-retention':'返回文本与原始输出分离','compute-recovery':'记录缺失不等于执行失败'}[kind as keyof typeof import('../engine/fabric-compute').fabricCompute];
+---
+<svg viewBox="0 0 360 252" width="100%" role="img" data-fabric-visual={kind} aria-label={t.result+'；'+t.labels.map((l,i)=>l+' '+t.values[i]).join('；')}>
+  <defs><linearGradient id={prefix+'-plane'} x2=".8" y2="1"><stop stop-color="#173546"/><stop offset="1" stop-color="#0b1723"/></linearGradient></defs>
+  <rect x="12" y="12" width="336" height="200" rx="12" fill={'url(#'+prefix+'-plane)'} stroke="#385766"/>
+  <g aria-hidden="true" stroke={muted} stroke-opacity=".25" fill="none">
+    {Array.from({length:12},(_,i)=><path d={`M${30+i*27} 20V204`}/>)}
+    {Array.from({length:7},(_,i)=><path d={`M20 ${28+i*27}H340`}/>)}
+  </g>
+  {t.kind==='route'?<>
+    <text x="180" y="34" font-size="14" text-anchor="middle" fill={blue}>运行身份与观察证据</text>
+    <path d="M52 109H307M52 69Q180 28 307 69M52 149Q180 190 307 149" fill="none" stroke={muted} stroke-dasharray="3 5"/>
+    {t.nodes.map((item,i)=>{
+      const x=52+i*85,color=item.state==='blocked'?amber:item.state==='done'?light:blue;
+      return <g data-compute-node={i} data-node-state={item.state}>
+        <circle cx={x} cy="109" r="27" fill={item.state==='done'?'#1b4150':'#122532'} stroke={color} stroke-dasharray={item.state==='unknown'?'3 4':undefined}/>
+        <path d={`M${x} 91l15 9v18l-15 9-15-9v-18Z`} fill="none" stroke={color} stroke-opacity=".8"/>
+        <text x={x} y="62" font-size="14" fill={light} text-anchor="middle">{item.label}</text>
+        <text x={x} y="160" font-size="14" fill={color} text-anchor="middle">{item.value}</text>
+      </g>;
+    })}
+  </>:t.kind==='limit'?<>
+    <text x="28" y="37" font-size="14" fill={light}>最小时限 {t.minimum} s</text>
+    <g data-minimum={t.minimum}>
+      <rect x="28" y="51" width={t.run/240*304} height="30" fill="#82c3ce" data-limit-segment="run"/>
+      <rect x={28+t.run/240*304} y="51" width={t.buffer/240*304} height="30" fill="#567f9a" data-limit-segment="startup"/>
+      {t.dependency>0&&<rect x={28+(t.run+t.buffer)/240*304} y="51" width={t.dependency/240*304} height="30" fill="#9d8c6c" data-limit-segment="dependency"/>}
+    </g>
+    <g font-size="13" fill={light}><text x="28" y="106">运行 {t.run}s</text><text x="132" y="106">启动 {t.buffer}s</text><text x="233" y="106">依赖 {t.dependency}s</text></g>
+    <text x="28" y="139" font-size="14" fill={light}>配置时限 {t.available} s</text>
+    <rect x="28" y="151" width="304" height="30" rx="3" fill="#102331" stroke={muted}/>
+    <rect x="28" y="151" width={t.available/240*304} height="30" rx="3" fill={t.allowed?'#6da7b7':'#9d8c6c'} data-available={t.available}/>
+    <path d={`M${28+t.minimum/240*304} 141V190`} stroke={light} stroke-dasharray="3 4"/>
+    <text x="180" y="202" data-limit-allowed={String(t.allowed)} text-anchor="middle" font-size="13" fill={t.allowed?light:amber}>{t.allowed?'满足最低时限':'低于最低时限'}</text>
+  </>:<>
+    {([t.stdout,t.stderr] as const).map((length,i)=>{
+      const y=55+i*70,scale=270/320;
+      return <g data-output-channel={i} data-returned={t.returned[i]} data-truncated={String(t.truncated[i])}>
+        <text x="28" y={y-10} font-size="14" fill={light}>{i===0?'stdout':'stderr'} · {length}</text>
+        <rect x="28" y={y} width={length*scale} height="21" rx="3" fill="#102331" stroke={muted}/>
+        <rect x="28" y={y} width={t.returned[i]*scale} height="21" rx="3" fill="#82c3ce"/>
+        {t.truncated[i]&&<rect x={28+t.returned[i]*scale} y={y} width={(length-t.returned[i])*scale} height="21" fill="#9d8c6c" stroke={amber} stroke-dasharray="3 4"/>}
+        <path d={`M${28+t.limit*scale} ${y-4}v29`} stroke={light} stroke-dasharray="3 4"/>
+        <text x="28" y={y+40} font-size="13" fill={t.truncated[i]?amber:light}>返回 {t.returned[i]} · {t.truncated[i]?'截断':'完整'}</text>
+      </g>;
+    })}
+    <text x="180" y="201" font-size="13" text-anchor="middle" fill={blue} data-run-ttl={t.ttl}>保存 TTL · {t.ttl} s</text>
+  </>}
+  <text x="180" y="239" data-reading-label text-anchor="middle" font-size="14" fill={light}>{caption}</text>
+</svg>

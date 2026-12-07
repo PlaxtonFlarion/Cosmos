@@ -1,0 +1,21 @@
+---
+import KnowledgeChapter from './KnowledgeChapter.astro';
+import KnowledgeScene from './KnowledgeScene.astro';
+import KnowledgeSceneOption from './KnowledgeSceneOption.astro';
+import KnowledgeEvidence from './KnowledgeEvidence.astro';
+import FabricComputeVisual from './FabricComputeVisual.astro';
+import {fabricComputePublications} from '../content/knowledge-publications';
+import {fabricCompute} from '../engine/fabric-compute';
+const titles={'compute-run':'观察运行身份与映射','sync-async-run':'观察交付与终态',quota:'观察计算时限边界','result-retention':'观察返回与留存证据','compute-recovery':'观察记录查找与结果恢复'};
+---
+{fabricComputePublications.map(chapter=>{
+ const trials=fabricCompute[chapter.id];
+ return <KnowledgeChapter chapter={chapter} world="fabric">
+   <KnowledgeScene kind={chapter.id} options={trials.length} attributes={{'data-fabric-lab':chapter.id}} signature="EXPERIMENT / DIMENSIONAL WEAVE" title={titles[chapter.id]} description={chapter.observation} readout={chapter.readout} notice={chapter.boundary}>
+     {trials.map((trial,i)=><KnowledgeSceneOption kind={chapter.id} value={trial.id} choice={trial.choice} selected={i===0} attributes={{'data-fabric-case':trial.id}}>
+       <FabricComputeVisual kind={chapter.id} trial={trial}/>
+       <KnowledgeEvidence outcome={trial.result} explanation={trial.note} attributes={{'data-fabric-result':''}} labels={trial.labels} values={trial.values} markers="data-fabric-value"/>
+     </KnowledgeSceneOption>)}
+   </KnowledgeScene>
+ </KnowledgeChapter>;
+})}

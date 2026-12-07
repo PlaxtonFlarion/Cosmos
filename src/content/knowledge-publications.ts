@@ -62,7 +62,14 @@ export const fabricIsolationPublications=[
   {id:'dependency-boundary',signature:'DEPENDENCY MEMBRANE',question:'依赖声明通过校验后，是否一定可以安装？',insight:'Fabric 的项目执行路径对依赖声明实施格式和来源限制。需要安装依赖而网络被阻断时，执行准备被拒绝；准入通过不代表软件包可信或安装成功。',observation:'比较无依赖、允许准备、网络阻断及来源不符合限制的情况。',readout:'依赖准入只说明本例门禁结论，不表示网络连接或安装成功。',boundary:'仅展示抽象策略结果，不提供依赖安装命令、真实地址或规避网络限制的方法。'},
   {id:'execution-security',signature:'EXECUTION GATE',question:'输入合法是否可以证明沙箱执行安全？',insight:'Fabric 对普通执行请求校验代码与文件的互斥、输入规模及入口参数；命令交接具有独立契约。输入门禁是纵深防御的一环，不替代实际隔离、权限和资源治理。',observation:'比较单一输入、互斥冲突、缺少输入与超出教学规模限制，观察准入结论。',readout:'准入通过仅意味着满足本例输入门禁，不证明内容可信或执行安全。',boundary:'固定合成输入和教学规模标志，不执行任何代码，不代表真实服务全部安全检查。'},
 ] as const;
-export const fabricPublications=[...fabricGeometryPublications,...fabricCognitionPublications,...fabricIntelligencePublications,...fabricVisionPublications,...fabricIsolationPublications] as const;
+export const fabricComputePublications=[
+  {id:'compute-run',signature:'IDENTITY ORBIT',question:'同一个沙箱中的两次运行是否拥有相同身份？',insight:'Fabric 为 Run 分配独立身份，并关联 Sandbox。已有幂等映射和对应记录均存在时可复用 Run；映射缺失或记录缺失时不能据此证明历史没有执行。',observation:'比较有效映射、另一会话与记录缺失，核对身份复用和新增记录。',readout:'新增 Run 身份不等于首次外部执行；映射查询不是原子去重证明。',boundary:'仅模拟顺序查询与记录创建，不执行任务，不承诺并发幂等或 exactly-once。'},
+  {id:'sync-async-run',signature:'DUAL TRAJECTORY',question:'异步请求返回时，计算是否已经完成？',insight:'同步路径等待执行结果，异步派发返回 pending 记录，后续查询可能观察 running 或终态。返回时机和执行状态必须独立。',observation:'比较同步完成、异步受理、运行中及失败终态，核对状态与结果证据。',readout:'只有终态才展示本例终态结果；pending 和 running 不证明成功。',boundary:'采用合成状态快照，不模拟真实调度、派发延迟或 worker 可用性。'},
+  {id:'quota',signature:'CAPACITY ENVELOPE',question:'为什么新建沙箱的存活时限必须覆盖 Run 与准备时间？',insight:'Fabric 的 start_run 检查 sandbox_timeout 至少等于 run_timeout 加 30 秒启动余量，有依赖声明时再加 120 秒。API 请求限流是另一独立门禁，并不等同于计算配额。',observation:'比较无依赖、依赖准备、余量不足及恰好满足边界，核对最小时限。',readout:'时限检查通过仅表示这一项配置关系成立，不保证实际执行会在期限内结束。',boundary:'复现 start_run 静态时限公式，不模拟请求限流、实时 CPU/内存或全局调度。'},
+  {id:'result-retention',signature:'EVIDENCE VAULT',question:'执行成功后，返回文本与产物记录是否完整保留？',insight:'Fabric 分别截断 stdout 与 stderr，并保存截断标志、退出码、产物列表等结果。Run 记录保存使用 run_timeout 加一天的 TTL；列表中存在路径不保证沙箱终止后文件仍可读取。',observation:'比较完整文本、单侧截断和双侧截断，核对返回长度、截断标志与静态 TTL。',readout:'字符数是返回长度，不是全部原始输出；TTL 是保存时的设置，不是永久可访问承诺。',boundary:'使用 ASCII 合成输出长度；不读取真实产物，不模拟 TTL 刷新或外部存储。'},
+  {id:'compute-recovery',signature:'RECOVERY HORIZON',question:'查询不到 Run 记录，是否可以判定执行失败？',insight:'Fabric 先通过 Run 查找映射定位记录，记录缺失会返回未找到。对 pending 或 running 记录，查询时发现 Sandbox 已终止可形成失败记录；已完成记录与沙箱状态分别观察。',observation:'比较终态记录、运行中、会话终止及记录缺失，辨认可观察事实。',readout:'未找到不是执行结果；会话终止时形成的失败记录不证明外部效果未发生。',boundary:'只模拟查找和状态核对的代表性分支，不重试真实任务或承诺无限恢复。'},
+] as const;
+export const fabricPublications=[...fabricGeometryPublications,...fabricCognitionPublications,...fabricIntelligencePublications,...fabricVisionPublications,...fabricIsolationPublications,...fabricComputePublications] as const;
 export type PublishedChapter=typeof appserverPublications[number]|typeof fabricPublications[number];
 export function publishedChapters(world:ProductSlug):readonly PublishedChapter[]{return world==='appserver'?appserverPublications:world==='fabric'?fabricPublications:[];}
 const domains={
@@ -75,7 +82,7 @@ const domains={
   'event-replay':'continuum','context-compaction':'continuum','provider-stream':'continuum',
   failover:'eternity',reconciliation:'eternity',observability:'eternity',
 } as const satisfies Record<typeof appserverPublications[number]['id'],string>;
-const fabricDomains={'vector-representation':'geometry','high-dimensions':'geometry',similarity:'geometry',embedding:'cognition',retrieval:'cognition',rerank:'cognition',inference:'intelligence','batch-throughput':'intelligence','compute-resources':'intelligence',detection:'vision',classification:'vision','sequence-analysis':'vision',sandbox:'isolation',workspace:'isolation','workspace-materialization':'isolation','dependency-boundary':'isolation','execution-security':'isolation'} as const satisfies Record<typeof fabricPublications[number]['id'],string>;
+const fabricDomains={'vector-representation':'geometry','high-dimensions':'geometry',similarity:'geometry',embedding:'cognition',retrieval:'cognition',rerank:'cognition',inference:'intelligence','batch-throughput':'intelligence','compute-resources':'intelligence',detection:'vision',classification:'vision','sequence-analysis':'vision',sandbox:'isolation',workspace:'isolation','workspace-materialization':'isolation','dependency-boundary':'isolation','execution-security':'isolation','compute-run':'compute','sync-async-run':'compute',quota:'compute','result-retention':'compute','compute-recovery':'compute'} as const satisfies Record<typeof fabricPublications[number]['id'],string>;
 const domainRegistry={appserver:domains,fabric:fabricDomains} as const;
 export function publishedDomain(world:ProductSlug,id:string){
   const map:Readonly<Record<string,string>>|undefined=world==='appserver'||world==='fabric'?domainRegistry[world]:undefined;

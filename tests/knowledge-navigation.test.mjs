@@ -17,7 +17,7 @@ test('知识星图由真实发布记录生成，八领域各三章，空间位�
     assert.equal(c.href,publishedChapterHref('appserver',c.id));
     assert.ok(c.question&&c.title);
   }
-  assert.deepEqual(knowledgeNavigation('fabric').map(d=>d.id),['geometry','cognition','intelligence','vision','isolation']);
+  assert.deepEqual(knowledgeNavigation('fabric').map(d=>d.id),['geometry','cognition','intelligence','vision','isolation','compute']);
 });
 test('连续阅读覆盖 24 章，跨域前后互逆，首尾不环绕',()=>{
   const chapters=knowledgeNavigation('appserver').flatMap(d=>d.chapters);
@@ -30,7 +30,7 @@ test('连续阅读覆盖 24 章，跨域前后互逆，首尾不环绕',()=>{
     assert.equal(t.next?.id,chapters[i+1]?.id);
     if(t.next)assert.equal(chapterTrail('appserver',t.next.id).previous.id,c.id);
   }
-  assert.throws(()=>chapterTrail('fabric','compute-run'),/未发布章节/);
+  assert.throws(()=>chapterTrail('fabric','service-topology'),/未发布章节/);
 });
 
 test('24章各有独立观察任务，且与已发布章节一一对应',()=>{
@@ -70,16 +70,16 @@ test('知识关联覆盖24章48条已发布链接，方向明确、无自环及�
     if(reached.has(to))reached.add(from);
   }
   assert.equal(reached.size,24);
-  assert.deepEqual(knowledgeConnections('fabric','compute-run'),[]);
+  assert.deepEqual(knowledgeConnections('fabric','service-topology'),[]);
   assert.deepEqual(knowledgeConnections('appserver','missing'),[]);
 });
 
-test('Fabric 十七章独立发布，导航与 AppServer 隔离',()=>{
+test('Fabric 二十二章独立发布，导航与 AppServer 隔离',()=>{
  const chapters=knowledgeNavigation('fabric').flatMap(d=>d.chapters);
- assert.deepEqual(chapters.map(c=>c.id),['vector-representation','high-dimensions','similarity','embedding','retrieval','rerank','inference','batch-throughput','compute-resources','detection','classification','sequence-analysis','sandbox','workspace','workspace-materialization','dependency-boundary','execution-security']);
+ assert.deepEqual(chapters.map(c=>c.id),['vector-representation','high-dimensions','similarity','embedding','retrieval','rerank','inference','batch-throughput','compute-resources','detection','classification','sequence-analysis','sandbox','workspace','workspace-materialization','dependency-boundary','execution-security','compute-run','sync-async-run','quota','result-retention','compute-recovery']);
  for(const [i,c] of chapters.entries()){
    assert.equal(chapterTrail('fabric',c.id).ordinal,i+1);
-   assert.equal(chapterTrail('fabric',c.id).total,17);
+   assert.equal(chapterTrail('fabric',c.id).total,22);
    assert.equal(publishedChapterHref('appserver',c.id),undefined);
    const links=knowledgeConnections('fabric',c.id);
    assert.equal(links.length,2);

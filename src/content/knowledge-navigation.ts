@@ -73,7 +73,12 @@ const fabricConnections={
   workspace:[['sandbox','回看','会话与文件空间'],['workspace-materialization','延伸','从相对路径到来源准备']],
   'workspace-materialization':[['workspace','回看','文件与工作目录约束'],['dependency-boundary','延伸','物化之后的依赖准备门禁']],
   'dependency-boundary':[['workspace-materialization','回看','来源准备不等于依赖安装'],['execution-security','延伸','准入通过不等于执行安全']],
-  'execution-security':[['sandbox','回看','执行与会话生命周期分离'],['dependency-boundary','回看','网络与依赖策略属于独立门禁']],
+  'execution-security':[['dependency-boundary','回看','网络与依赖策略属于独立门禁'],['compute-run','延伸','准入之后建立独立运行身份']],
+  'compute-run':[['sandbox','回看','会话与运行身份分离'],['sync-async-run','延伸','身份跨越异步状态']],
+  'sync-async-run':[['compute-run','回看','同一运行身份贯穿观察'],['result-retention','延伸','终态结果与返回证据']],
+  quota:[['dependency-boundary','回看','依赖准备影响启动余量'],['result-retention','延伸','运行时限与留存时限不同']],
+  'result-retention':[['quota','回看','从执行时限到记录 TTL'],['compute-recovery','延伸','留存记录与可恢复事实']],
+  'compute-recovery':[['compute-run','回看','记录缺失不证明从未执行'],['result-retention','回看','结果与产物证据边界']],
 } as const satisfies Record<typeof fabricPublications[number]['id'],readonly [readonly [typeof fabricPublications[number]['id'],'回看'|'延伸',string],readonly [typeof fabricPublications[number]['id'],'回看'|'延伸',string]]>;
 export function knowledgeConnections(world:ProductSlug,id:string){
   const map:Readonly<Record<string,readonly (readonly [string,'回看'|'延伸',string])[]>>|undefined=world==='appserver'?appserverConnections:world==='fabric'?fabricConnections:undefined;
