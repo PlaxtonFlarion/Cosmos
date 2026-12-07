@@ -1,8 +1,9 @@
 ---
 import {chapterTrail} from '../content/knowledge-navigation';
-interface Props {chapter:{id:string;signature:string;question:string;insight:string};title:string}
-const {chapter,title}=Astro.props;
-const {ordinal,total}=chapterTrail('appserver',chapter.id);
+import type {ProductSlug} from '../content/microcosm-schema';
+interface Props {chapter:{id:string;signature:string;question:string;insight:string};title:string;world?:ProductSlug}
+const {chapter,title,world='appserver'}=Astro.props;
+const {ordinal,total}=chapterTrail(world,chapter.id);
 ---
 <!-- 共享教程阅读层；局部使用现有排版令牌，不扩大公共样式表。 -->
 <header data-tutorial-intro style="max-width:762px;margin:clamp(40px,6vw,72px) auto 24px;border-top:1px solid var(--line);padding-top:20px">

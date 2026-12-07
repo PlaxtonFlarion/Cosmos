@@ -1,9 +1,11 @@
 ---
 import {chapterTrail,knowledgeConnections} from '../content/knowledge-navigation';
-interface Props {chapter:string}
-const {chapter}=Astro.props;
-const t=chapterTrail('appserver',chapter);
-const connections=knowledgeConnections('appserver',chapter);
+import type {ProductSlug} from '../content/microcosm-schema';
+interface Props {chapter:string;world?:ProductSlug}
+const {chapter,world='appserver'}=Astro.props;
+const t=chapterTrail(world,chapter);
+const connections=knowledgeConnections(world,chapter);
+const home='/microcosm/'+world+'/#'+(world==='appserver'?'knowledge-orbits':'knowledge-plan');
 ---
 <nav data-chapter-connections={chapter} aria-label={t.current.title+' 知识关联'} style="display:grid;gap:8px;max-width:720px;margin:24px auto 12px">
   <p class="eyebrow" style="margin:0">知识关联 / CONNECTIONS</p>
@@ -12,5 +14,5 @@ const connections=knowledgeConnections('appserver',chapter);
 <nav aria-label={t.current.title+' 连续阅读'} data-chapter-trail={chapter} class="engineering-transport" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:720px;margin:16px auto;align-items:stretch">
   {t.previous?<a class="action" style="grid-column:1;grid-row:1;padding:8px 12px;border-radius:8px;justify-content:flex-start;overflow-wrap:anywhere;min-width:0" data-chapter-previous href={t.previous.href}>← {t.previous.title}</a>:<span aria-hidden="true" style="grid-column:1;grid-row:1"/>}
   {t.next&&<a class="action" style="grid-column:2;grid-row:1;padding:8px 12px;border-radius:8px;justify-content:flex-end;text-align:right;overflow-wrap:anywhere;min-width:0" data-chapter-next href={t.next.href}>{t.next.title} →</a>}
-  <a class="action" style="grid-column:1/-1;grid-row:2;border-radius:8px" href="/microcosm/appserver/#knowledge-orbits">星图 · {t.ordinal}/{t.total}</a>
+  <a class="action" style="grid-column:1/-1;grid-row:2;border-radius:8px" href={home}>星图 · {t.ordinal}/{t.total}</a>
 </nav>

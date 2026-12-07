@@ -56,10 +56,16 @@ const appserverConnections={
   observability:[['event-replay','回看','事件去重不是重新执行'],['reconciliation','回看','完成事实须有权威依据']],
 } as const satisfies Record<PublishedId,readonly [Connection,Connection]>;
 
+const fabricConnections={
+  'vector-representation':[['high-dimensions','延伸','从分量到空间投影'],['similarity','延伸','从向量长度到方向评分']],
+  'high-dimensions':[['vector-representation','回看','有序分量与向量身份'],['similarity','延伸','完整空间中的方向关系']],
+  similarity:[['vector-representation','回看','向量长度和方向'],['high-dimensions','回看','投影不能替代原空间']],
+} as const;
 export function knowledgeConnections(world:ProductSlug,id:string){
-  if(world!=='appserver'||!Object.hasOwn(appserverConnections,id))return [];
+  const map:Readonly<Record<string,readonly (readonly [string,'回看'|'延伸',string])[]>>|undefined=world==='appserver'?appserverConnections:world==='fabric'?fabricConnections:undefined;
+  if(!map||!Object.hasOwn(map,id))return [];
   const chapters=knowledgeNavigation(world).flatMap(domain=>domain.chapters);
-  return appserverConnections[id as PublishedId].map(([target,direction,reason])=>{
+  return map[id].map(([target,direction,reason])=>{
     const chapter=chapters.find(c=>c.id===target);
     if(!chapter)throw new Error('关联章节未发布：'+world+'/'+target);
     return {...chapter,direction,reason};

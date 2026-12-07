@@ -1,5 +1,6 @@
 ---
 import Base from '../../../../layouts/Base.astro';
+import FabricGeometry from '../../../../components/FabricGeometry.astro';
 import GenesisOrder from '../../../../components/GenesisOrder.astro';
 import PersistenceCausality from '../../../../components/PersistenceCausality.astro';
 import ContinuumEternity from '../../../../components/ContinuumEternity.astro';
@@ -23,15 +24,13 @@ const chapters=publishedChapters(world).filter(c=>publishedDomain(world,c.id)===
         <p class="eyebrow">微观宇宙 / {universe.name} / {universe.theme}</p>
         <h1 style="font-size:clamp(32px,5vw,56px)">{title}</h1>
         <p class="notice prose">原创合成工程实验，不连接真实服务。每个案例的图形与证据由确定性模型生成。</p>
-        <a class="action" href={'/microcosm/'+world+'/#knowledge-orbits'}>返回知识星图 ↗</a>
+        <a class="action" href={'/microcosm/'+world+'/#'+(world==='appserver'?'knowledge-orbits':'knowledge-plan')}>返回知识星图 ↗</a>
       </header>
       <nav aria-label="领域知识章节" class="knowledge-index" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,124px),1fr));max-width:762px;margin:12px auto">
         {chapters.map(c=><a href={publishedChapterHref(world,c.id)}>{getPlanChapter([world,c.id]).title}</a>)}
       </nav>
-      <GenesisOrder domain={domain}/>
-      <AuthorityDynamics domain={domain}/>
-      <PersistenceCausality domain={domain}/>
-      <ContinuumEternity domain={domain}/>
+      {world==='appserver'&&<><GenesisOrder domain={domain}/><AuthorityDynamics domain={domain}/><PersistenceCausality domain={domain}/><ContinuumEternity domain={domain}/></>}
+      {world==='fabric'&&domain==='geometry'&&<FabricGeometry/>}
       <nav aria-label="知识领域" class="engineering-transport" style="max-width:762px;margin:24px auto">
         {publishedDomainRoutes().filter(r=>r.world===world).map(r=><a class="action" href={r.href} aria-current={r.domain===domain?'page':undefined}>{getDomains(world).find(d=>d[0]===r.domain)![1]} ↗</a>)}
       </nav>

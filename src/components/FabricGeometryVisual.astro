@@ -1,0 +1,34 @@
+---
+import type {GeometryCase} from '../engine/fabric-geometry';
+interface Props {kind:string;trial:GeometryCase}
+const {kind,trial:t}=Astro.props;
+const projection=kind==='high-dimensions';
+const px=(v:readonly number[])=>180+v[0]*25;
+const py=(v:readonly number[])=>112-v[1]*25;
+const light='#c2e8e9',blue='#7fa9c8',muted='#567b8d',amber='#eac09a';
+const overlap=t.a[0]===t.b[0]&&t.a[1]===t.b[1];
+const aLabel=overlap?'A / B':'A',bLabel='B';
+---
+<svg viewBox="0 0 360 232" width="100%" role="img" data-fabric-visual={kind} aria-label={t.result+'；'+t.labels.map((l,i)=>l+' '+t.values[i]).join('；')}>
+  <rect x="12" y="12" width="336" height="200" rx="12" fill="#0d1b27" stroke="#385766"/>
+  <g aria-hidden="true" stroke={muted} stroke-opacity=".32" fill="none">
+    {Array.from({length:13},(_,i)=><path d={`M${30+i*25} 16V208`}/>)}
+    {Array.from({length:8},(_,i)=><path d={`M16 ${12+i*25}H344`}/>)}
+    <path d="M16 112H344M180 16V208" stroke={blue} stroke-opacity=".85"/>
+  </g>
+  <g fill={light} font-size="11"><text x="333" y="105">x</text><text x="187" y="27">y</text></g>
+  {projection?<g stroke={blue} stroke-dasharray="3 4" fill="none">
+    <path d={`M${px(t.a)} ${py(t.a)}l-16 -16M${px(t.b)} ${py(t.b)}l${-16-(t.depth?.[1]??0)*8} ${-16-(t.depth?.[1]??0)*8}`}/>
+    <circle cx={px(t.b)-16-(t.depth?.[1]??0)*8} cy={py(t.b)-16-(t.depth?.[1]??0)*8} r="5"/>
+  </g>:<g fill="none" stroke-linecap="round">
+    <path d={`M180 112L${px(t.a)} ${py(t.a)}`} stroke={blue} stroke-width="4" stroke-opacity=".65"/>
+    <path d={`M180 112L${px(t.b)} ${py(t.b)}`} stroke={light} stroke-width="2.3"/>
+  </g>}
+  <circle data-vector="a" cx={px(t.a)} cy={py(t.a)} r="5" fill={blue}/>
+  <circle data-vector="b" cx={px(t.b)} cy={py(t.b)} r={overlap?8:5} fill={overlap?'none':light} stroke={light}/>
+  <g fill={light} text-anchor="middle" font-size="14">
+    <text x={px(t.a)} y={py(t.a)-11}>{aLabel}</text>
+    {!overlap&&<text x={px(t.b)} y={py(t.b)+19}>{bLabel}</text>}
+    <text x="180" y="226" fill={t.values[2]==='未定义'?amber:light} data-reading-label>{projection?'XY 投影 · z 独立读数':kind==='similarity'?'原始向量 · 同一坐标尺度':'分量网格 · 同一坐标尺度'}</text>
+  </g>
+</svg>

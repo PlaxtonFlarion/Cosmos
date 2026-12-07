@@ -8,7 +8,7 @@ test('知识星图由真实发布记录生成，八领域各三章，空间位�
   assert.equal(orderOrbit.length,domains.length);
   assert.equal(new Set(orderOrbit.map(p=>p.join('/'))).size,8);
   assert.ok(orderOrbit.every(([r,c])=>r>=1&&r<=3&&c>=1&&c<=3&&!(r===2&&c===2)));
-  assert.deepEqual(domains.map(d=>d.href),publishedDomainRoutes().map(r=>r.href));
+  assert.deepEqual(domains.map(d=>d.href),publishedDomainRoutes().filter(r=>r.world==='appserver').map(r=>r.href));
   assert.ok(domains.every(d=>d.chapters.length===3));
   const chapters=domains.flatMap(d=>d.chapters);
   assert.equal(chapters.length,24);
@@ -17,7 +17,7 @@ test('知识星图由真实发布记录生成，八领域各三章，空间位�
     assert.equal(c.href,publishedChapterHref('appserver',c.id));
     assert.ok(c.question&&c.title);
   }
-  assert.deepEqual(knowledgeNavigation('fabric'),[]);
+  assert.deepEqual(knowledgeNavigation('fabric').map(d=>d.id),['geometry']);
 });
 test('连续阅读覆盖 24 章，跨域前后互逆，首尾不环绕',()=>{
   const chapters=knowledgeNavigation('appserver').flatMap(d=>d.chapters);
@@ -72,4 +72,17 @@ test('知识关联覆盖24章48条已发布链接，方向明确、无自环及�
   assert.equal(reached.size,24);
   assert.deepEqual(knowledgeConnections('fabric','compute-run'),[]);
   assert.deepEqual(knowledgeConnections('appserver','missing'),[]);
+});
+
+test('Fabric 三章独立发布，导航与 AppServer 隔离',()=>{
+ const chapters=knowledgeNavigation('fabric').flatMap(d=>d.chapters);
+ assert.deepEqual(chapters.map(c=>c.id),['vector-representation','high-dimensions','similarity']);
+ for(const [i,c] of chapters.entries()){
+   assert.equal(chapterTrail('fabric',c.id).ordinal,i+1);
+   assert.equal(chapterTrail('fabric',c.id).total,3);
+   assert.equal(publishedChapterHref('appserver',c.id),undefined);
+   const links=knowledgeConnections('fabric',c.id);
+   assert.equal(links.length,2);
+   assert.ok(links.every(l=>l.id!==c.id&&l.href.startsWith('/microcosm/fabric/knowledge/geometry/')));
+ }
 });
