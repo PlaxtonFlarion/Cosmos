@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import { siteRoutes } from '../../src/content/site-routes.ts';
+import {knowledgeNavigation} from '../../src/content/knowledge-navigation.ts';
 import {measureChapterLayout,layoutDifferences} from '../chapter-layout.mjs';
 
 for (const width of [390, 1440]) {
@@ -74,7 +75,11 @@ for (const width of [390, 1440]) {
         const tutorial=page.locator('[data-tutorial]');
         await expect(tutorial).toHaveCount(1);
         const chapters=tutorial.locator('[data-published-chapter]');
-        await expect(chapters).toHaveCount(3);
+        const [, ,world, ,domain]=route.split('/');
+        const expected=knowledgeNavigation(world).find(d=>d.id===domain);
+        expect(expected,route+' 已发布领域').toBeDefined();
+        await expect(chapters).toHaveCount(expected.chapters.length);
+        expect(await chapters.evaluateAll(nodes=>nodes.map(n=>n.dataset.publishedChapter))).toEqual(expected.chapters.map(c=>c.id));
         const readings=await tutorial.evaluate(root=>{
           // 验证可见首行，不把页眉用于避让导航的空白内边距误判为内容重叠。
           const pageHead=root.querySelector('.page-head>.eyebrow').getBoundingClientRect();

@@ -4,6 +4,7 @@ import FabricGeometry from '../../../../components/FabricGeometry.astro';
 import FabricCognition from '../../../../components/FabricCognition.astro';
 import FabricIntelligence from '../../../../components/FabricIntelligence.astro';
 import FabricVision from '../../../../components/FabricVision.astro';
+import FabricIsolation from '../../../../components/FabricIsolation.astro';
 import GenesisOrder from '../../../../components/GenesisOrder.astro';
 import PersistenceCausality from '../../../../components/PersistenceCausality.astro';
 import ContinuumEternity from '../../../../components/ContinuumEternity.astro';
@@ -37,6 +38,7 @@ const chapters=publishedChapters(world).filter(c=>publishedDomain(world,c.id)===
       {world==='fabric'&&domain==='cognition'&&<FabricCognition/>}
       {world==='fabric'&&domain==='intelligence'&&<FabricIntelligence/>}
       {world==='fabric'&&domain==='vision'&&<FabricVision/>}
+      {world==='fabric'&&domain==='isolation'&&<FabricIsolation/>}
       <nav aria-label="知识领域" class="engineering-transport" style="max-width:762px;margin:24px auto">
         {publishedDomainRoutes().filter(r=>r.world===world).map(r=><a class="action" href={r.href} aria-current={r.domain===domain?'page':undefined}>{getDomains(world).find(d=>d[0]===r.domain)![1]} ↗</a>)}
       </nav>

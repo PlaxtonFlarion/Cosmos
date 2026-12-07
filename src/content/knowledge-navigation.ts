@@ -68,7 +68,12 @@ const fabricConnections={
   'compute-resources':[['inference','回看','实例就绪不等于请求完成'],['detection','延伸','资源配置与实际检测结果分离']],
   detection:[['compute-resources','回看','检测单元的资源声明'],['classification','延伸','检测框与类别评分的不同语义']],
   classification:[['inference','回看','模型装载与输入门禁'],['sequence-analysis','延伸','从单帧分类到有限采样']],
-  'sequence-analysis':[['classification','回看','预测标签不等于真实阶段'],['detection','回看','区分图面结果与实际对象']],
+  'sequence-analysis':[['classification','回看','预测标签不等于真实阶段'],['sandbox','延伸','从计算过程到独立执行边界']],
+  sandbox:[['compute-resources','回看','配置与实例生命周期分离'],['workspace','延伸','沙箱内部的文件边界']],
+  workspace:[['sandbox','回看','会话与文件空间'],['workspace-materialization','延伸','从相对路径到来源准备']],
+  'workspace-materialization':[['workspace','回看','文件与工作目录约束'],['dependency-boundary','延伸','物化之后的依赖准备门禁']],
+  'dependency-boundary':[['workspace-materialization','回看','来源准备不等于依赖安装'],['execution-security','延伸','准入通过不等于执行安全']],
+  'execution-security':[['sandbox','回看','执行与会话生命周期分离'],['dependency-boundary','回看','网络与依赖策略属于独立门禁']],
 } as const satisfies Record<typeof fabricPublications[number]['id'],readonly [readonly [typeof fabricPublications[number]['id'],'回看'|'延伸',string],readonly [typeof fabricPublications[number]['id'],'回看'|'延伸',string]]>;
 export function knowledgeConnections(world:ProductSlug,id:string){
   const map:Readonly<Record<string,readonly (readonly [string,'回看'|'延伸',string])[]>>|undefined=world==='appserver'?appserverConnections:world==='fabric'?fabricConnections:undefined;

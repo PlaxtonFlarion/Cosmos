@@ -7,6 +7,7 @@ import {fabricGeometry} from '../../src/engine/fabric-geometry.ts';
 import {fabricCognition} from '../../src/engine/fabric-cognition.ts';
 import {fabricIntelligence} from '../../src/engine/fabric-intelligence.ts';
 import {fabricVision} from '../../src/engine/fabric-vision.ts';
+import {fabricIsolation} from '../../src/engine/fabric-isolation.ts';
 import {genesisScenes} from '../../src/engine/genesis-order.ts';
 import {authorityTrials} from '../../src/engine/authority-trials.ts';
 import {persistenceTrials} from '../../src/engine/persistence-causality.ts';
@@ -18,18 +19,18 @@ function expectedEvidence(kind,id){
     const c=genesisScenes[kind][Number(id)],s=c.state,queue=s.queue.join(' → ')||'空',gate=s.gate??'空闲';
     return {outcome:c.outcome,explanation:c.explanation,labels:['持久轮次','执行门','待执行队列'],values:[String(s.turns.length),gate,queue],accessible:c.title+'；'+c.outcome+'；执行门 '+gate+'；队列 '+(s.queue.join('、')||'空')+'；观察 '+(s.connected?'连接':'断开')};
   }
-  const c=(authorityTrials[kind]??persistenceTrials[kind]??eternityTrials[kind]??fabricGeometry[kind]??fabricCognition[kind]??fabricIntelligence[kind]??fabricVision[kind]).find(t=>t.id===id);
+  const c=(authorityTrials[kind]??persistenceTrials[kind]??eternityTrials[kind]??fabricGeometry[kind]??fabricCognition[kind]??fabricIntelligence[kind]??fabricVision[kind]??fabricIsolation[kind]).find(t=>t.id===id);
   return {outcome:c.result,explanation:c.note,labels:[...c.labels],values:[...c.values],accessible:c.result+'；'+c.labels.map((label,i)=>label+' '+c.values[i]).join('；')+(c.detail?'；'+c.detail.join(' '):'')};
 }
 
 // 窄屏与桌面：真实单选切换，记录各切面相对于同章实验容器的稳定坐标。
-for(const width of [320,390,1440])test('教程响应式阅读与原生条件切换 '+width,async({page},testInfo)=>{
+for(const world of ['appserver','fabric'])for(const width of [320,390,1440])test((world==='fabric'?'Fabric ':'')+'教程响应式阅读与原生条件切换 '+width,async({page},testInfo)=>{
   await page.setViewportSize({width,height:844});
   // 桌面检查真实动效，窄屏保留减少动效验收；隐藏切面在两种模式下均不得播放。
   const reducedMotion=width===1440?'no-preference':'reduce';
   await page.emulateMedia({reducedMotion});
   const evidence=[],editorialEvidence=[],interactionEvidence=[];
-  for(const world of ['appserver','fabric'])for(const domain of knowledgeNavigation(world)){
+  for(const domain of knowledgeNavigation(world)){
     await page.goto(domain.href);
     for(const chapter of domain.chapters){
       const article=page.locator('#chapter-'+chapter.id),scene=article.locator('[data-living-scene]');
@@ -209,5 +210,5 @@ for(const width of [320,390,1440])test('教程响应式阅读与原生条件切�
       for(const link of await links.all())await expect(link).toBeVisible();
     }
   }
-  await writeFile(testInfo.outputPath('tutorial-responsive.json'),JSON.stringify({width,browser:testInfo.project.name,reducedMotion,chapters:editorialEvidence,interactions:interactionEvidence,scenes:evidence},null,2));
+  await writeFile(testInfo.outputPath('tutorial-responsive.json'),JSON.stringify({world,width,browser:testInfo.project.name,reducedMotion,chapters:editorialEvidence,interactions:interactionEvidence,scenes:evidence},null,2));
 });

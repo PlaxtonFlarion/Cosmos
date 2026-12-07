@@ -2,7 +2,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {describeBox,classify,sampleFrames,fabricVision} from '../src/engine/fabric-vision.ts';
 test('检测框位置、面积与置信度的分段边界',()=>{
- assert.deepEqual(describeBox([0,0,10,10],.9,100,100),{position:'top-left',area:.010000000000000002,size:'small',level:'high'});
+ const {area,...description}=describeBox([0,0,10,10],.9,100,100);
+ assert.ok(Math.abs(area-.01)<1e-12);
+ assert.deepEqual(description,{position:'top-left',size:'small',level:'high'});
  assert.equal(describeBox([25,25,45,45],.7,100,100).position,'center-center');
  assert.equal(describeBox([25,25,45,45],.7,100,100).size,'medium');
  assert.equal(describeBox([0,0,50,50],.69,100,100).level,'low');

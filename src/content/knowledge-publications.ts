@@ -55,7 +55,14 @@ export const fabricVisionPublications=[
   {id:'classification',signature:'CHANNEL PRISM',question:'输入通道一致是否意味着分类必然正确？',insight:'序列推理先核对帧通道数与模型输入通道。分类阶段选取最大模型评分对应的类别，低于配置阈值时可返回未知类别。通道匹配只是必要条件之一。',observation:'比较彩色、灰度、通道不符及低于教学阈值的情况，核对候选评分与输出。',readout:'通道不匹配不产生分类结果；最高评分低于设定阈值时不确认类别。',boundary:'三项评分与阈值均为合成教学输入，不代表实际 Keras 模型类别数、默认阈值或准确率。'},
   {id:'sequence-analysis',signature:'FRAME LATTICE',question:'有限采样能否完整证明连续帧之间的状态演化？',insight:'Fabric 的帧区间包含起止帧。非随机采样按照区间长度分配采样位置并取整，短区间可能产生重复帧号。采样记录不是连续状态的完整证明。',observation:'比较长区间、短区间和单帧区间，核对采样次数与不同帧数量。',readout:'采样次数可能大于独立帧数；未采样帧的类别与变化不可由本例确定。',boundary:'复现 VideoCutRange 的非随机采样公式，使用合成帧编号，不模拟真实分类、时间戳或视频解码。'},
 ] as const;
-export const fabricPublications=[...fabricGeometryPublications,...fabricCognitionPublications,...fabricIntelligencePublications,...fabricVisionPublications] as const;
+export const fabricIsolationPublications=[
+  {id:'sandbox',signature:'CONTAINMENT SHELL',question:'一次执行完成是否意味着沙箱已经销毁？',insight:'Fabric 将 Sandbox 会话与单次执行区分。命令执行结束后，根据 auto_terminate 决定是否终止沙箱；已终止会话不能再接收新 Run。',observation:'比较保留会话、执行后终止与已终止会话的请求，观察执行和会话状态。',readout:'完成次数属于单次教学执行；会话终止与请求返回是不同事实。',boundary:'只模拟成功路径与已终止门禁，不连接 Modal，也不保证实际销毁时延或错误恢复。'},
+  {id:'workspace',signature:'LOCAL COORDINATES',question:'为什么工作空间的相对路径必须与外部路径区分？',insight:'Fabric 在项目文件写入与命令工作目录准备时执行词法路径校验，拒绝绝对路径和父级越界分量。相对路径通过校验不代表实际文件系统已安全隔离。',observation:'比较工作空间内文件、绝对路径类别和父级路径类别，核对是否进入写入准备。',readout:'通过数表示词法校验结果，不是实际写入成功或运行时权限证明。',boundary:'采用抽象路径类别，不生成真实文件、执行命令或演示绕过；实际隔离需独立验证。'},
+  {id:'workspace-materialization',signature:'MATERIALIZATION LAYERS',question:'声明需要工作空间物化，是否已经具备可执行的内容？',insight:'Fabric 先准备工作空间根，再按归档、仓库引用、文件的顺序处理存在的来源。准备失败会停止后续步骤；要求物化但没有具体来源时，当前实现返回，不等于内容已准备。',observation:'比较单一文件来源、多来源、准备失败及缺少来源，观察有序准备边界。',readout:'已完成来源数与请求声明分开，根目录存在不证明任何来源已经物化。',boundary:'只模拟源码控制流，来源为抽象教学输入，不访问网络、仓库、归档或真实文件系统。'},
+  {id:'dependency-boundary',signature:'DEPENDENCY MEMBRANE',question:'依赖声明通过校验后，是否一定可以安装？',insight:'Fabric 的项目执行路径对依赖声明实施格式和来源限制。需要安装依赖而网络被阻断时，执行准备被拒绝；准入通过不代表软件包可信或安装成功。',observation:'比较无依赖、允许准备、网络阻断及来源不符合限制的情况。',readout:'依赖准入只说明本例门禁结论，不表示网络连接或安装成功。',boundary:'仅展示抽象策略结果，不提供依赖安装命令、真实地址或规避网络限制的方法。'},
+  {id:'execution-security',signature:'EXECUTION GATE',question:'输入合法是否可以证明沙箱执行安全？',insight:'Fabric 对普通执行请求校验代码与文件的互斥、输入规模及入口参数；命令交接具有独立契约。输入门禁是纵深防御的一环，不替代实际隔离、权限和资源治理。',observation:'比较单一输入、互斥冲突、缺少输入与超出教学规模限制，观察准入结论。',readout:'准入通过仅意味着满足本例输入门禁，不证明内容可信或执行安全。',boundary:'固定合成输入和教学规模标志，不执行任何代码，不代表真实服务全部安全检查。'},
+] as const;
+export const fabricPublications=[...fabricGeometryPublications,...fabricCognitionPublications,...fabricIntelligencePublications,...fabricVisionPublications,...fabricIsolationPublications] as const;
 export type PublishedChapter=typeof appserverPublications[number]|typeof fabricPublications[number];
 export function publishedChapters(world:ProductSlug):readonly PublishedChapter[]{return world==='appserver'?appserverPublications:world==='fabric'?fabricPublications:[];}
 const domains={
@@ -68,7 +75,7 @@ const domains={
   'event-replay':'continuum','context-compaction':'continuum','provider-stream':'continuum',
   failover:'eternity',reconciliation:'eternity',observability:'eternity',
 } as const satisfies Record<typeof appserverPublications[number]['id'],string>;
-const fabricDomains={'vector-representation':'geometry','high-dimensions':'geometry',similarity:'geometry',embedding:'cognition',retrieval:'cognition',rerank:'cognition',inference:'intelligence','batch-throughput':'intelligence','compute-resources':'intelligence',detection:'vision',classification:'vision','sequence-analysis':'vision'} as const satisfies Record<typeof fabricPublications[number]['id'],string>;
+const fabricDomains={'vector-representation':'geometry','high-dimensions':'geometry',similarity:'geometry',embedding:'cognition',retrieval:'cognition',rerank:'cognition',inference:'intelligence','batch-throughput':'intelligence','compute-resources':'intelligence',detection:'vision',classification:'vision','sequence-analysis':'vision',sandbox:'isolation',workspace:'isolation','workspace-materialization':'isolation','dependency-boundary':'isolation','execution-security':'isolation'} as const satisfies Record<typeof fabricPublications[number]['id'],string>;
 const domainRegistry={appserver:domains,fabric:fabricDomains} as const;
 export function publishedDomain(world:ProductSlug,id:string){
   const map:Readonly<Record<string,string>>|undefined=world==='appserver'||world==='fabric'?domainRegistry[world]:undefined;
