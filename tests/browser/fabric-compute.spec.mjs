@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 import {fabricCompute} from '../../src/engine/fabric-compute.ts';
 test.describe('Fabric 计算秩序原生实验',()=>{
  test.use({javaScriptEnabled:false,reducedMotion:'reduce'});
- test('五章十八切面与身份、时限、留存证据一致',async({page})=>{
+ test('五章十九切面与身份、时限、留存证据一致',async({page})=>{
   await page.goto('/microcosm/fabric/knowledge/compute/');
   await expect(page.locator('[data-published-chapter]')).toHaveCount(5);
   for(const [kind,trials] of Object.entries(fabricCompute)){

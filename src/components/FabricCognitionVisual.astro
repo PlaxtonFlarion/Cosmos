@@ -27,7 +27,7 @@ const y=(i:number)=>58+i*39;
       <path d={`M155 ${cy}H170l-4 -3m4 3l-4 3`} fill="none" stroke={blue} stroke-opacity=".8"/>
       {!embedding&&row.score!==null&&<rect x={219+Math.min(0,row.score*24)} y={cy+9} width={Math.abs(row.score*24)} height="3" rx="1.5" fill={row.score<0?amber:blue}/>}
       <text x="219" y={cy+4} fill={row.score===null?blue:light} text-anchor="middle" font-size="14">{row.value}</text>
-      <text x="314" y={cy+5} fill={row.selected?light:blue} text-anchor="middle" font-size="14">{embedding?(row.score===0?'0':'≈1'):row.rank??'—'}</text>
+      <text x="314" y={cy+5} fill={row.selected?light:blue} text-anchor="middle" font-size="14">{embedding?(row.score===null?'—':Math.abs(row.score-1)<.001?'≈1':row.score.toPrecision(3)):row.rank??'—'}</text>
     </g>:<rect x="21" y={cy-15} width="318" height="32" rx="5" fill="none" stroke="#385766" stroke-dasharray="3 4" stroke-opacity=".6"/>})
   }
   <text x="180" y="239" data-reading-label text-anchor="middle" font-size="14" fill={light}>{embedding?'输入行与编码行一一对应':rerank?'响应顺序 ≠ 调用方派生排名':'候选集合固定 · 评分与截取分离'}</text>

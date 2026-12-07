@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 import {fabricCognition} from '../../src/engine/fabric-cognition.ts';
 test.describe('Fabric 认知空间原生实验',()=>{
  test.use({javaScriptEnabled:false,reducedMotion:'reduce'});
- test('三章十个切面保持评分身份、顺序和模型证据',async({page})=>{
+ test('三章十一个切面保持评分身份、顺序和模型证据',async({page})=>{
   await page.goto('/microcosm/fabric/knowledge/cognition/');
   await expect(page.locator('[data-published-chapter]')).toHaveCount(3);
   for(const [kind,trials] of Object.entries(fabricCognition)){

@@ -17,10 +17,10 @@ const prefix='fabric-'+kind+'-'+t.id;
     <rect x="27" y="82" width="94" height="60" rx="8" fill="#1b4150" stroke={light}/>
     <text x="74" y="118" fill={light} font-size="15" text-anchor="middle">API</text>
     {routes.map((route,i)=>{
-      const cy=45+i*44,active=route.id===t.route.id;
+      const cy=36+i*38,active=route.id===t.route.id;
       return <g data-gateway-route={route.id} data-route-active={String(active)}>
         <path d={`M121 112C167 112 167 ${cy} 209 ${cy}`} fill="none" stroke={active?light:muted} stroke-width={active?2:1} stroke-dasharray={active?undefined:'3 5'}/>
-        <rect x="209" y={cy-17} width="127" height="34" rx="5" fill={active?'#1b4150':'#102331'} stroke={active?light:muted}/>
+        <rect x="209" y={cy-15} width="127" height="30" rx="5" fill={active?'#1b4150':'#102331'} stroke={active?light:muted}/>
         <text x="272.5" y={cy+5} font-size="13" text-anchor="middle" fill={active?light:blue}>{route.unit}</text>
       </g>;
     })}

@@ -5,7 +5,8 @@ export const routes=[
  {id:'tensor',label:'编码',unit:'Embedding',response:'JSON'},
  {id:'rerank',label:'交叉评分',unit:'CrossENC',response:'JSON'},
  {id:'yolo',label:'目标检测',unit:'Yolo',response:'JSON'},
- {id:'predict',label:'序列预测',unit:'InferenceColor',response:'SSE'},
+ {id:'predict',label:'彩色序列',unit:'InferenceColor',response:'SSE'},
+ {id:'predict-gray',label:'灰度序列',unit:'InferenceFaint',response:'SSE'},
 ] as const;
 type Route=typeof routes[number];
 type TopologyCase=Evidence&Readonly<{kind:'topology';route:Route}>;
@@ -13,7 +14,7 @@ type ContractCase=Evidence&Readonly<{kind:'contract';route:Route;fields:readonly
 type AdmissionCase=Evidence&Readonly<{kind:'admission';authenticated:boolean;rate:'allow'|'wait'|'reject';decision:'reject-auth'|'reject-rate'|'wait'|'allow'}>;
 export type GatewayCase=TopologyCase|ContractCase|AdmissionCase;
 function topology(route:Route):TopologyCase{
- return {kind:'topology',id:route.id,choice:route.label,route,result:route.label+' → '+route.unit,note:route.id==='predict'?'本例固定三通道输入，调用彩色序列计算单元，返回事件流。灰度通道由另一计算单元处理。':'API 路由向对应计算类发起远程调用，结构化响应不等于实际服务已完成。',labels:['接口语义','计算单元','响应形式'],values:[route.label,route.unit,route.response]};
+ return {kind:'topology',id:route.id,choice:route.label,route,result:route.label+' → '+route.unit,note:route.response==='SSE'?'同一序列预测接口按通道选择计算单元；本例为'+(route.id==='predict'?'三通道彩色':'单通道灰度')+'输入，响应为事件流。':'API 路由向对应计算类发起远程调用，结构化响应不等于实际服务已完成。',labels:['接口语义','计算单元','响应形式'],values:[route.label,route.unit,route.response]};
 }
 export function tensorContract(query:boolean,candidates:boolean){return query||candidates;}
 export function rerankContract(query:boolean,candidates:boolean){return query&&candidates;}

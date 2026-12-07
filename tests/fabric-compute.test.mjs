@@ -17,10 +17,15 @@ test('启动时限与输出留存公式保留边界',()=>{
  }
 });
 test('缺失记录不冒充失败，未完成记录与会话终止分别观察',()=>{
- for(const status of ['pending','running','succeeded','failed'])for(const running of [false,true]){
+ for(const status of ['pending','running','succeeded','failed','timed_out'])for(const running of [false,true]){
   assert.equal(observeRun(false,true,status,running),'not-found');
   assert.equal(observeRun(true,false,status,running),'not-found');
   assert.equal(observeRun(true,true,status,running),!running&&['pending','running'].includes(status)?'failed':status);
  }
- assert.equal(Object.values(fabricCompute).flat().length,18);
+ const running=fabricCompute['sync-async-run'].find(c=>c.id==='running');
+ assert.equal(running.nodes[1].state,'waiting');
+ const timeout=fabricCompute['sync-async-run'].find(c=>c.id==='timeout');
+ assert.deepEqual(timeout.values,['async','timed_out','存在']);
+ assert.equal(timeout.nodes[3].value,'超时');
+ assert.equal(Object.values(fabricCompute).flat().length,19);
 });

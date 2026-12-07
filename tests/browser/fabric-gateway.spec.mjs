@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 import {fabricGateway} from '../../src/engine/fabric-gateway.ts';
 test.describe('Fabric 接入架构原生实验',()=>{
  test.use({javaScriptEnabled:false,reducedMotion:'reduce'});
- test('三章十二切面与路由、输入、准入证据一致',async({page})=>{
+ test('三章十三切面与路由、输入、准入证据一致',async({page})=>{
   await page.goto('/microcosm/fabric/knowledge/gateway/');
   await expect(page.locator('[data-published-chapter]')).toHaveCount(3);
   for(const [kind,trials] of Object.entries(fabricGateway)){
